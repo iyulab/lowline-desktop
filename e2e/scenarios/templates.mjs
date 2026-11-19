@@ -716,6 +716,38 @@ export default {
       await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '문의')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
     }
   },
+
+  async 'brings a sample pack into the vault as plain files, and again writes only what is missing'(app, vault) {
+    const written = []
+    try {
+      await app.sidebar('견본에서 서식 더하기')
+      await app.cdp.waitFor(`!!__e2e.one('ll-packs')?.shadowRoot?.querySelector('[data-pack="work-requests"]')`, 'the sample packs', { timeoutMs: 15_000 })
+      const packs = `__e2e.one('ll-packs').shadowRoot`
+      await app.cdp.evaluate(`${packs}.querySelector('[data-pack="work-requests"]').click()`)
+      // What comes in, and how its judgment field starts — before anything is written.
+      const detail = await app.cdp.waitFor(`${packs}.querySelector('.detail #pack-title')?.textContent === '업무 요청 접수' && ${packs}.querySelector('.detail').innerText`, 'the pack shown')
+      assert.match(detail, /서식\/부서 코드\.fd\.md/)
+      assert.match(detail, /이 볼트에서 확정한 기록이 쌓인 뒤부터/)
+      await app.cdp.evaluate(`${packs}.querySelector('#bring-in').click()`)
+      // Brought in, the pack's form is shown, its documents empty, ready for a first one.
+      await app.cdp.waitFor(`!!__e2e.one('button.item:not(.group-toggle)', '업무 요청')`, 'the pack template in the sidebar', { timeoutMs: 60_000 })
+      await app.cdp.waitFor(`__e2e.all('p.notice').some((p) => p.textContent.includes('업무 요청 접수'))`, 'the pack said to be in')
+      const names = await documentsIn(vault)
+      for (const code of ['D-01 총무팀.md', 'D-14 홍보팀.md']) assert.ok(names.includes(code), `${code} among the documents`)
+      written.push('서식/업무 요청.fd.md', '서식/부서 코드.fd.md', ...names.filter((n) => /^D-\d\d /.test(n)).map((n) => `문서/${n}`))
+      assert.equal(written.length, 16, 'two templates and fourteen records')
+      // Again: everything is in, nothing is written twice.
+      await app.sidebar('견본에서 서식 더하기')
+      await app.cdp.evaluate(`${packs}.querySelector('[data-pack="work-requests"]').click()`)
+      await app.cdp.waitFor(`${packs}.querySelector('.detail')?.innerText.includes('이 팩은 이미 모두 들어와 있습니다')`, 'the pack said to be in', { timeoutMs: 30_000 })
+      assert.equal(await app.cdp.evaluate(`${packs}.querySelector('#bring-in').disabled`), true)
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      for (const file of written) await rm(join(vault, file), { force: true })
+      await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '업무 요청')`, 'the pack templates gone from the sidebar', { timeoutMs: 30_000 })
+    }
+  },
 }
 
 const CUSTOMER = { name: '고객', ref: 'customer@1', path: '서식/고객.fd.md' }

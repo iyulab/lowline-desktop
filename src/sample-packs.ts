@@ -1,0 +1,212 @@
+// Sample packs: a folder of templates — and, for a template other templates' fields name (a code list, an item list),
+// its records — that a person brings into the vault as plain files. Nothing of the pack stays behind once its files
+// are in: they are the vault's own templates and documents, to change or delete. A template may carry, under
+// `lowline.prior`, thresholds measured on sample records kept elsewhere; the sample records themselves never come in.
+
+import { parseFormdown } from '@formdown/core'
+import { documentFrontMatter, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
+
+export interface PackFile {
+  /** The file's name in the pack — the name it comes in under. */
+  name: string
+  source: string
+}
+
+export interface SamplePack {
+  id: string
+  title: string
+  group: string
+  blurb: string
+  templates: PackFile[]
+  records: PackFile[]
+}
+
+/** How a judgment field of a pack's template starts suggesting. */
+export type FieldStart =
+  | { kind: 'prior'; source: string; records: number; promise: number | null; coarse: number | null }
+  | { kind: 'own' }
+  /** Turned on and off on the field (`suggest:policy=off`): a judgment about a person comes in off. */
+  | { kind: 'off' }
+
+export interface PackTemplate {
+  file: PackFile
+  id: string
+  ref: string
+  /** The name it shows under: its file name without `.fd.md`. */
+  name: string
+  fields: number
+  /** Another template of the pack names it from a field: a code list, an item list. */
+  referred: boolean
+  /** Its records in the pack. */
+  records: number
+  judged: { field: string; label: string; start: FieldStart }[]
+}
+
+const TEMPLATE_SUFFIX = '.fd.md'
+
+/** The packs the app carries, from `src/packs/<id>/` — `pack.json`, `templates/*.fd.md`, `records/*.md`. */
+export function bundledPacks(): SamplePack[] {
+  const raw = import.meta.glob('./packs/*/**/*', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  const byPack = new Map<string, { path: string; source: string }[]>()
+  for (const [path, source] of Object.entries(raw)) {
+    const [, , id, ...rest] = path.split('/')
+    byPack.set(id, [...(byPack.get(id) ?? []), { path: rest.join('/'), source }])
+  }
+  return [...byPack].map(([id, files]) => packFromFiles(id, files)).sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.title.localeCompare(b.title, 'ko'))
+}
+
+/** A pack from its files, by their paths inside the pack folder. */
+export function packFromFiles(id: string, files: readonly { path: string; source: string }[]): SamplePack {
+  const meta = files.find((f) => f.path === 'pack.json')
+  const said = meta ? (JSON.parse(meta.source) as Partial<SamplePack>) : {}
+  const named = (dir: string, suffix: string) =>
+    files
+      .filter((f) => f.path.startsWith(`${dir}/`) && f.path.endsWith(suffix))
+      .map((f) => ({ name: f.path.slice(dir.length + 1), source: f.source }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true }))
+  return {
+    id,
+    title: said.title ?? id,
+    group: said.group ?? '',
+    blurb: said.blurb ?? '',
+    templates: named('templates', TEMPLATE_SUFFIX),
+    records: named('records', '.md'),
+  }
+}
+
+/** The pack's templates as a person reads them before bringing them in: what each holds and how its judgments start. */
+export function packTemplates(pack: SamplePack): PackTemplate[] {
+  const read = pack.templates.map((file) => {
+    const { id, ref } = templateInfo(file.source)
+    return { file, id, ref, parsed: parseFormdown(file.source) }
+  })
+  const referredIds = new Set(read.flatMap((t) => t.parsed.forms.flatMap((f) => (f.relation?.type === 'fk' ? [f.relation.target] : []))))
+  const recordsOf = new Map<string, number>()
+  for (const record of pack.records) {
+    const ref = documentFrontMatter(record.source).template
+    if (ref) recordsOf.set(ref, (recordsOf.get(ref) ?? 0) + 1)
+  }
+  return read.map(({ file, id, ref, parsed }) => {
+    const data = parsed.frontMatter?.data
+    const said = saidOf(parsed.forms)
+    const judged = suggestFields(data, parsed.forms, said)
+    const { prior } = readPrior(data, judged)
+    const label = (name: string) => parsed.forms.find((f) => f.name === name)?.label ?? name
+    const start = (field: string): FieldStart => {
+      const promises = prior?.[field]?.promises as { source?: unknown; records?: unknown; key?: unknown; coarse?: unknown } | undefined
+      if (!promises) return { kind: 'own' }
+      const num = (v: unknown) => (typeof v === 'number' ? v : null)
+      return { kind: 'prior', source: String(promises.source ?? ''), records: num(promises.records) ?? 0, promise: num(promises.key), coarse: num(promises.coarse) }
+    }
+    const off = parsed.forms.filter((f) => f.suggest?.role === 'judged' && f.suggest.policy === 'off').map((f) => f.name)
+    return {
+      file,
+      id,
+      ref,
+      name: file.name.slice(0, -TEMPLATE_SUFFIX.length),
+      fields: new Set(parsed.forms.map((f) => f.name)).size,
+      referred: referredIds.has(id),
+      records: recordsOf.get(ref) ?? 0,
+      judged: [
+        ...judged.map((field) => ({ field, label: label(field), start: start(field) })),
+        ...off.map((field) => ({ field, label: label(field), start: { kind: 'off' } as const })),
+      ],
+    }
+  })
+}
+
+/** What the vault holds that a pack's files could meet. */
+export interface VaultHolds {
+  templates: readonly { id: string; name: string }[]
+  documentIds: ReadonlySet<string>
+}
+
+export interface PackPlan {
+  /** Templates to write. `taken`: a template of another id has its name — it comes in under that name numbered. */
+  templates: { file: PackFile; id: string; taken: boolean }[]
+  records: PackFile[]
+  /** Already in the vault — a template by its id, a record by its document id — and not written again. */
+  present: { templates: number; records: number }
+}
+
+/**
+ * What bringing the pack in writes: its templates whose id the vault does not have, and its records whose id no
+ * document has — so bringing a pack in again writes only what is missing. `skip` leaves out templates whose name a
+ * template of another id has (and their records); otherwise those come in under their name numbered.
+ */
+export function planPackImport(pack: SamplePack, holds: VaultHolds, skip = false): PackPlan {
+  const ids = new Set(holds.templates.map((t) => t.id))
+  const names = new Set(holds.templates.map((t) => t.name))
+  const skipped = new Set<string>()
+  const templates: PackPlan['templates'] = []
+  let presentTemplates = 0
+  for (const file of pack.templates) {
+    const { id } = templateInfo(file.source)
+    if (ids.has(id)) {
+      presentTemplates++
+      continue
+    }
+    const taken = names.has(file.name.slice(0, -TEMPLATE_SUFFIX.length))
+    if (taken && skip) {
+      skipped.add(id)
+      continue
+    }
+    templates.push({ file, id, taken })
+  }
+  const records: PackFile[] = []
+  let presentRecords = 0
+  for (const file of pack.records) {
+    const { template, id } = documentFrontMatter(file.source)
+    if (template && skipped.has(template.split('@')[0])) continue
+    if (id && holds.documentIds.has(id)) presentRecords++
+    else records.push(file)
+  }
+  return { templates, records, present: { templates: presentTemplates, records: presentRecords } }
+}
+
+/** Where a pack's files go, and how they are written — `create`, never replacing a file, numbering a name taken. */
+export interface PackWriter {
+  templatesDir: string
+  documentsDir: string
+  create: (dir: string, name: string, source: string) => Promise<string>
+}
+
+export type PackWriteResult =
+  | { kind: 'done'; written: number; templatePaths: string[] }
+  | { kind: 'stopped'; written: number; left: number; templatePaths: string[] }
+  | { kind: 'failed'; written: number; left: number; error: unknown; templatePaths: string[] }
+
+/**
+ * Writes the plan's files — its templates first, then its records — one at a time, saying how far it got. It stops
+ * before the next file once `stop` says so, and at the first file it cannot write; what was written stays.
+ */
+export async function writePack(
+  plan: PackPlan,
+  writer: PackWriter,
+  progress: (written: number, total: number) => void,
+  stop: () => boolean = () => false,
+): Promise<PackWriteResult> {
+  const files = [
+    ...plan.templates.map((t) => ({ dir: writer.templatesDir, file: t.file, template: true })),
+    ...plan.records.map((file) => ({ dir: writer.documentsDir, file, template: false })),
+  ]
+  const templatePaths: string[] = []
+  let written = 0
+  for (const { dir, file, template } of files) {
+    if (stop()) return { kind: 'stopped', written, left: files.length - written, templatePaths }
+    try {
+      const path = await writer.create(dir, file.name, file.source)
+      if (template) templatePaths.push(path)
+    } catch (error) {
+      return { kind: 'failed', written, left: files.length - written, error, templatePaths }
+    }
+    written++
+    progress(written, files.length)
+  }
+  return { kind: 'done', written, templatePaths }
+}
+
+/** The templates of a pack's main form first: those no other template of it names, then the lists they name. */
+export function mainTemplate(templates: readonly PackTemplate[]): PackTemplate | undefined {
+  return templates.find((t) => !t.referred) ?? templates[0]
+}

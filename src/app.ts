@@ -24,7 +24,9 @@ import './documents-view.js'
 import type { LlDocuments, Opening } from './documents-view.js'
 import type { FieldValues } from './documents.js'
 import './table-view.js'
+import { templateId } from './template-revision.js'
 import './learning-view.js'
+import './packs-view.js'
 import './about-dialog.js'
 
 /** What of a template shows: its table, its source, or its documents. */
@@ -457,6 +459,16 @@ export class LlApp extends LitElement {
     }
   }
 
+  /** A sample pack came in: its form's template is shown, its documents empty, ready for a first one. */
+  private async packImported({ pack, id }: { pack: string; id?: string }) {
+    await this.refreshPlaces()
+    const made = this.templates.find((t) => templateId(t.ref) === id)
+    if (!made) return
+    this.place = { kind: 'template', ref: made.ref }
+    this.tab = 'documents'
+    this.notice = strings.packImported(pack)
+  }
+
   private async openVault() {
     if (!(await confirmDiscard())) return
     try {
@@ -535,6 +547,7 @@ export class LlApp extends LitElement {
     const place = this.place
     if (place?.kind === 'learning') return strings.navLearning
     if (place?.kind === 'orphans') return strings.orphanDocuments
+    if (place?.kind === 'packs') return strings.packsTitle
     if (place?.kind === 'template') return this.templates.find((t) => t.ref === place.ref)?.name ?? place.ref
     return ''
   }
@@ -548,6 +561,7 @@ export class LlApp extends LitElement {
       </div>`
     if (place.kind === 'learning') return html`<ll-learning .vaultInfo=${info}></ll-learning>`
     if (place.kind === 'orphans') return html`<ll-documents .vaultInfo=${info} .scope=${null}></ll-documents>`
+    if (place.kind === 'packs') return html`<ll-packs .vaultInfo=${info} @pack-imported=${(e: CustomEvent<{ pack: string; id?: string }>) => void this.packImported(e.detail)}></ll-packs>`
     const template = this.templates.find((t) => t.ref === place.ref)
     if (!template) return nothing
     return html`<div class="place">
@@ -591,6 +605,7 @@ export class LlApp extends LitElement {
             ? sidebarEntries(this.templates, this.hasOrphans, {
                 templates: strings.navTemplates,
                 newTemplate: strings.makeTemplate,
+                packs: strings.packsTitle,
                 learning: strings.navLearning,
                 orphans: strings.orphanDocuments,
                 references: strings.navReferences,

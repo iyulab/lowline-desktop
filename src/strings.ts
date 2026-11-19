@@ -1,5 +1,6 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
 import type { TemplateProblem } from './documents.js'
+import type { FieldStart } from './sample-packs.js'
 import type { Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
 interface Replayed {
@@ -94,6 +95,66 @@ export const strings = {
   unsavedKeep: '계속 편집',
   removedOutside: '이 파일이 밖에서 지워졌습니다. 저장하면 다시 만듭니다.',
   makeTemplate: '새 서식 만들기',
+  // Sample packs (packs-view.ts): templates — and the records of the lists their forms name — brought into the vault as plain files.
+  packsTitle: '견본에서 서식 더하기',
+  packsList: '견본 팩',
+  packsReading: '볼트를 읽는 중 — 이미 들어온 것을 보고 남은 것만 들입니다',
+  packsReadFailed: '볼트를 읽지 못해 무엇이 이미 들어와 있는지 알 수 없습니다. 아무것도 쓰지 않았습니다.',
+  packsReadAgain: '다시 읽기',
+  packTemplates: (n: number) => `서식 ${n}`,
+  packRecords: (n: number) => `기준 기록 ${n.toLocaleString('ko-KR')}건`,
+  packHasPrior: '견본 문턱',
+  packHasOff: '제안 꺼짐',
+  packFilesHeading: '볼트에 들어오는 파일',
+  packStartHeading: '제안은 어떻게 시작하나',
+  packTemplatePath: (file: string) => `서식/${file}`,
+  packRecordPath: (file: string) => `문서/${file}`,
+  packNameTaken: (name: string) => ` — 이미 있는 「${name}」 옆에 번호를 붙여`,
+  packReferredTemplate: '기준 서식',
+  packFields: (n: number) => `칸 ${n}`,
+  packRecord: '기록',
+  packMoreRecords: (n: number, templates: string[]) => `그 밖에 기록 ${n.toLocaleString('ko-KR')}건 — 모두 「${templates.join('」 · 「')}」 문서로 들어옵니다`,
+  packNoJudged: '이 팩의 서식에는 판단 칸이 없습니다 — 제안 없이 기록만 씁니다.',
+  packColField: '판단 칸',
+  packColTemplate: '서식',
+  packColStart: '처음 제안은',
+  packColPromise: '약속',
+  packStart: (start: FieldStart) =>
+    start.kind === 'off'
+      ? '제안하지 않음 — 사람에 관한 칸이라 꺼진 채 들어옵니다. 서식 화면에서 켤 수 있습니다.'
+      : start.kind === 'prior'
+        ? `${start.source}에서 잰 문턱으로`
+        : '이 볼트에서 확정한 기록이 쌓인 뒤부터',
+  packNoPromise: '아직 없음',
+  packCoarsePromise: '분류만',
+  packPriorNote: '견본 기록은 이 볼트에 들어오지 않습니다. 견본에서 잰 문턱만 서식 파일에 실립니다.',
+  packPriorNoteMore:
+    '제안은 이 볼트에서 사람이 확정한 기록으로 배웁니다. 칸마다 자기 문턱이 서면 그것으로 바뀌고, 그때까지 약속 옆에 「견본 기록에서 잰 약속」이라고 밝힙니다.',
+  packRecordsNote: (template: string, n: number) =>
+    `「${template}」 기록 ${n.toLocaleString('ko-KR')}건은 이 볼트의 문서가 됩니다. 고치거나 지워도 되고, 들인 뒤에는 팩과 이어지지 않습니다.`,
+  packPartlyIn: (templates: number, records: number, left: number) =>
+    `이미 들어와 있는 것(서식 ${templates} · 기록 ${records.toLocaleString('ko-KR')}건)은 다시 쓰지 않고, 남은 파일 ${left.toLocaleString('ko-KR')}개만 씁니다.`,
+  packAllIn: '이 팩은 이미 모두 들어와 있습니다.',
+  packBringIn: '볼트에 들이기',
+  packWhere: '서식/ · 문서/ 아래에 보통 파일로 들어옵니다',
+  packTakenTitle: '같은 이름의 서식이 있습니다',
+  packTakenBody: (names: string[]) => `이 볼트에 「${names.join('」 · 「')}」이(가) 이미 있습니다. 들이는 서식은 다른 서식입니다.`,
+  packBeside: '옆에 두기 — 이름에 번호를 붙여 들입니다',
+  packBesideMore: '있던 서식과 문서는 그대로입니다. 이름은 나중에 바꿀 수 있습니다.',
+  packSkip: '그 서식은 빼고 들이기',
+  packSkipMore: '빼는 서식의 기록도 들이지 않습니다. 그 서식을 가리키는 칸은 고를 문서가 없게 됩니다.',
+  packWritingTitle: (pack: string) => `「${pack}」 들이는 중`,
+  packWritingCount: (written: number, total: number) => `파일 ${written.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')}`,
+  packStopNote: '멈추면 쓴 파일은 그대로 남고, 무엇이 들어왔는지 알려 드립니다.',
+  packStop: '멈추기',
+  packStoppedTitle: '멈췄습니다',
+  packFailedTitle: (left: number) => `파일 ${left.toLocaleString('ko-KR')}개를 쓰지 못했습니다`,
+  packEndedBody: (written: number, left: number) =>
+    `파일 ${written.toLocaleString('ko-KR')}개는 들어왔고 ${left.toLocaleString('ko-KR')}개는 쓰지 않았습니다. 들어온 것은 지우지 않았습니다 — 다시 하면 남은 것만 씁니다.`,
+  packWriteIo: '볼트 폴더에 쓸 수 없습니다. 동기화 프로그램이 폴더를 잠갔거나, 폴더가 읽기 전용일 수 있습니다 — 동기화가 끝난 뒤 다시 해 보세요.',
+  packKeepWritten: '들어온 것만 두기',
+  packWriteRest: '남은 파일 쓰기',
+  packImported: (pack: string) => `「${pack}」을(를) 들였습니다 — 첫 문서를 써 보세요. 판단 칸은 이 볼트에서 확정한 기록으로 배웁니다.`,
   newTemplateName: '새 서식',
   noTemplates: '서식이 없습니다. 새 서식을 만드세요.',
   templateSource: '서식 원문',
