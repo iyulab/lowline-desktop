@@ -1,6 +1,7 @@
 mod credentials;
 mod host;
 mod navigation;
+mod pack;
 mod report;
 mod update;
 mod vault;
@@ -380,6 +381,36 @@ async fn pick_folder(title: String, app: AppHandle) -> CommandResult<Option<Stri
             .map(|p| vec![p])
     })?;
     Ok(picked.and_then(|p| p.first().map(|p| path_text(p))))
+}
+
+/// The sample pack in the folder the person picks in the system's folder dialog, titled `title`;
+/// `None` when the dialog was closed. The folder is read here so the page never names a path
+/// outside the vault.
+#[tauri::command]
+async fn pick_pack_folder(
+    title: String,
+    app: AppHandle,
+) -> CommandResult<Option<pack::PackFolder>> {
+    use tauri_plugin_dialog::DialogExt;
+    let ask = tauri_kit_dialog::Ask {
+        kind: tauri_kit_dialog::Kind::Folder,
+        title: &title,
+        default_path: None,
+        filters: &[],
+    };
+    let picked = ask_dialog(&ask, || {
+        app.dialog()
+            .file()
+            .set_title(&title)
+            .blocking_pick_folder()
+            .map(|p| vec![p])
+    })?;
+    let Some(folder) = picked.and_then(|p| p.into_iter().next()) else {
+        return Ok(None);
+    };
+    Ok(Some(
+        pack::read_pack_folder(&folder).map_err(VaultError::from)?,
+    ))
 }
 
 /// The file the person picks in the system's open dialog, titled `title` and offering `filter`
@@ -1186,6 +1217,7 @@ pub fn run() {
             remove_file,
             export_file,
             pick_folder,
+            pick_pack_folder,
             pick_file,
             host_status,
             host_ingest,

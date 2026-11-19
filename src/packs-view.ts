@@ -4,6 +4,7 @@ import { describeError } from './errors.js'
 import {
   bundledPacks,
   mainTemplate,
+  packFromFolder,
   packTemplates,
   planPackImport,
   writePack,
@@ -13,6 +14,7 @@ import {
   type SamplePack,
 } from './sample-packs.js'
 import { strings } from './strings.js'
+import { templateInfo } from './documents.js'
 import { templateId } from './template-revision.js'
 import { failureKind, vault, type VaultInfo } from './vault-client.js'
 import { readVaultAgain, type ReadVault } from './vault-snapshot.js'
@@ -93,6 +95,11 @@ export class LlPacks extends LitElement {
       color: var(--dc-color-text-muted);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
+    }
+    .open-folder {
+      margin-top: auto;
+      padding: var(--dc-space-3) var(--dc-space-2) var(--dc-space-1);
+      border-top: 1px solid var(--dc-color-border);
     }
     .tag {
       padding: 0 6px;
@@ -288,8 +295,11 @@ export class LlPacks extends LitElement {
 
   @property({ attribute: false }) vaultInfo?: VaultInfo
 
-  private readonly packs: { pack: SamplePack; templates: PackTemplate[] }[] = bundledPacks().map((pack) => ({ pack, templates: packTemplates(pack) }))
+  /** The app's packs, then those opened from folders (`unread`: files of the folder not read). */
+  @state() private packs: { pack: SamplePack; templates: PackTemplate[]; unread?: number }[] = bundledPacks().map((pack) => ({ pack, templates: packTemplates(pack) }))
   @state() private selected = this.packs[0]?.pack.id ?? ''
+  /** A folder that held no pack, or whose pack could not be read — shown in place of a pack. */
+  @state() private folderNote?: { name: string; failed?: string }
   /** The vault as read when the gallery opened, or why it could not be read. */
   @state() private holds?: ReadVault | { failed: string }
   @state() private step: Step = { kind: 'choose' }
@@ -333,6 +343,13 @@ export class LlPacks extends LitElement {
   private renderList() {
     const groups = [...new Set(this.packs.map((p) => p.pack.group))]
     return html`<nav class="packs" aria-label=${strings.packsList} @keydown=${this.onListKey}>
+      ${this.renderPacks(groups)}
+      <div class="open-folder"><dc-button id="open-pack-folder" variant="secondary" @click=${() => void this.openFolder()}>${strings.packOpenFolder}</dc-button></div>
+    </nav>`
+  }
+
+  private renderPacks(groups: string[]) {
+    return html`
       ${groups.map(
         (g) => html`<div class="group">${g}</div>
           ${this.packs
@@ -355,8 +372,49 @@ export class LlPacks extends LitElement {
                 </span>
               </button>`,
             )}`,
-      )}
-    </nav>`
+      )}`
+  }
+
+  /** Opens the pack in a folder the person picks: it joins the list, chosen; a folder with no template says what a pack is. */
+  private async openFolder() {
+    if (this.step.kind !== 'choose') return
+    let folder
+    try {
+      folder = await vault.pickPackFolder(strings.packOpenFolderTitle)
+    } catch (e) {
+      this.folderNote = { name: '', failed: describeError(e) }
+      return
+    }
+    if (!folder) return
+    let pack: SamplePack
+    try {
+      pack = { ...packFromFolder(folder), group: strings.packsFromFolder }
+    } catch (e) {
+      // Only pack.json is parsed here: the rest is read as text.
+      this.folderNote = { name: folder.name, failed: strings.packJsonUnreadable(describeError(e)) }
+      return
+    }
+    if (!pack.templates.length) {
+      this.folderNote = { name: folder.name }
+      return
+    }
+    try {
+      const entry = { pack, templates: packTemplates(pack), unread: folder.unread }
+      this.packs = [...this.packs.filter((p) => p.pack.id !== pack.id), entry]
+      this.folderNote = undefined
+      this.selected = pack.id
+    } catch (e) {
+      // Name the template that does not read, so the person knows which file to fix.
+      const bad = pack.templates.find((t) => {
+        try {
+          templateInfo(t.source)
+          return false
+        } catch {
+          return true
+        }
+      })
+      this.folderNote = { name: folder.name, failed: bad ? strings.packTemplateUnreadable(bad.name, describeError(e)) : describeError(e) }
+    }
   }
 
   private readonly onListKey = (e: KeyboardEvent) => {
@@ -371,11 +429,28 @@ export class LlPacks extends LitElement {
 
   private choose(id: string) {
     if (this.step.kind !== 'choose') return
+    this.folderNote = undefined
     this.selected = id
   }
 
+  private renderFolderNote(note: { name: string; failed?: string }) {
+    const back = () => (this.folderNote = undefined)
+    return html`<section class="detail" aria-labelledby="folder-title">
+      <header>
+        <h2 id="folder-title">${note.failed ? strings.packFolderUnreadable : strings.packFolderEmpty(note.name)}</h2>
+        ${note.failed ? html`<p class="lead" role="alert">${note.failed}</p>` : nothing}
+      </header>
+      <div class="note"><p>${strings.packWhatIsPack}</p><p>${strings.packWhatIsPackMore}</p></div>
+      <div class="actions">
+        <dc-button variant="primary" @click=${() => void this.openFolder()}>${strings.packOtherFolder}</dc-button>
+        <dc-button variant="secondary" @click=${back}>${strings.packBackToList}</dc-button>
+      </div>
+    </section>`
+  }
+
   private renderDetail() {
-    const { pack, templates } = this.current
+    if (this.folderNote) return this.renderFolderNote(this.folderNote)
+    const { pack, templates, unread } = this.current
     const holds = this.holds
     if (!holds) return html`<section class="detail" aria-busy="true"><p class="lead" role="status">${strings.packsReading}</p><div class="loading" aria-hidden="true">${['45%', '80%', '100%', '100%', '70%'].map((w) => html`<div class="sk" style="width:${w}"></div>`)}</div></section>`
     if ('failed' in holds)
@@ -397,6 +472,7 @@ export class LlPacks extends LitElement {
         <h3>${strings.packStartHeading}</h3>
         ${this.renderStarts(templates)}
       </div>
+      ${unread ? html`<div class="note" role="status"><p>${strings.packFolderUnread(unread)}</p></div>` : nothing}
       ${priors.length ? html`<div class="note"><p>${strings.packPriorNote}</p><p>${strings.packPriorNoteMore}</p></div>` : nothing}
       ${templates
         .filter((t) => t.records)

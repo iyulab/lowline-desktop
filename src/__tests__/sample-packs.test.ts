@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { documentFrontMatter, referenceProblems, templateProblems } from '../documents.js'
 import { templateSnapshot } from '../projection.js'
-import { bundledPacks, mainTemplate, packFromFiles, packTemplates, planPackImport, writePack, type PackWriter } from '../sample-packs.js'
+import { bundledPacks, mainTemplate, packFromFiles, packFromFolder, packTemplates, planPackImport, writePack, type PackWriter } from '../sample-packs.js'
 
 const packs = bundledPacks()
 const byId = (id: string) => packs.find((p) => p.id === id)!
@@ -142,5 +142,60 @@ describe('bringing a sample pack in', () => {
     const result = await writePack(planPackImport(big, empty), w, () => {})
     expect(result).toMatchObject({ kind: 'done', written: 2402 })
     expect(new Set(w.made).size).toBe(2402)
+  })
+})
+
+describe('a pack opened from a folder', () => {
+  const work = byId('work-requests')
+  const template = work.templates[0]
+  const record = work.records[0] ?? byId('equipment-faults').records[0]
+
+  it('reads templates/ and records/ as the app packs are laid out, titled by pack.json', () => {
+    const pack = packFromFolder({
+      name: '내 팩',
+      unread: 0,
+      files: [
+        { path: 'pack.json', source: '{ "title": "우리 팀 요청" }' },
+        { path: `templates/${template.name}`, source: template.source },
+        { path: 'loose.md', source: 'not part of a laid-out pack' },
+      ],
+    })
+    expect(pack.title).toBe('우리 팀 요청')
+    expect(pack.templates.map((t) => t.name)).toEqual([template.name])
+    expect(pack.records).toEqual([])
+  })
+
+  it('reads templates and records side by side at the top, titled by the folder', () => {
+    const pack = packFromFolder({
+      name: '내 팩',
+      unread: 0,
+      files: [
+        { path: template.name, source: template.source },
+        { path: record.name, source: record.source },
+      ],
+    })
+    expect(pack.title).toBe('내 팩')
+    expect(pack.id).toBe('folder:내 팩')
+    expect(pack.templates.map((t) => t.name)).toEqual([template.name])
+    expect(pack.records.map((r) => r.name)).toEqual([record.name])
+    expect(pack.records[0].source).toBe(record.source)
+  })
+
+  it('gives a record without an id one from its name and text, the same each time it is read', () => {
+    const bare = '---\ntemplate: x@1\n---\n# 기록\n'
+    const read = () => packFromFolder({ name: 'f', unread: 0, files: [{ path: template.name, source: template.source }, { path: 'a.md', source: bare }] })
+    const id = documentFrontMatter(read().records[0].source).id
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
+    expect(documentFrontMatter(read().records[0].source).id).toBe(id)
+    const other = packFromFolder({ name: 'f', unread: 0, files: [{ path: 'b.md', source: bare }] })
+    expect(documentFrontMatter(other.records[0].source).id).not.toBe(id)
+    // Once in the vault, it is found and not written again.
+    const plan = planPackImport(read(), { templates: [], documentIds: new Set([id!]) })
+    expect(plan.records).toEqual([])
+    expect(plan.present.records).toBe(1)
+  })
+
+  it('is a pack with no templates when the folder holds none', () => {
+    expect(packFromFolder({ name: 'photos', unread: 3, files: [] }).templates).toEqual([])
   })
 })

@@ -4,7 +4,7 @@
 // `lowline.prior`, thresholds measured on sample records kept elsewhere; the sample records themselves never come in.
 
 import { parseFormdown } from '@formdown/core'
-import { documentFrontMatter, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
+import { documentFrontMatter, readPrior, saidOf, setDocumentId, suggestFields, templateInfo } from './documents.js'
 
 export interface PackFile {
   /** The file's name in the pack — the name it comes in under. */
@@ -72,6 +72,52 @@ export function packFromFiles(id: string, files: readonly { path: string; source
     templates: named('templates', TEMPLATE_SUFFIX),
     records: named('records', '.md'),
   }
+}
+
+/** A pack folder as the shell reads it (`pick_pack_folder`): its files by their paths inside the folder. */
+export interface PackFolder {
+  name: string
+  files: { path: string; source: string }[]
+  /** Files it could hold that were not read: too large, not text, or past the most a pack is read with. */
+  unread: number
+}
+
+/**
+ * A pack read from a folder outside the vault: laid out as the app's own packs (`templates/`, `records/`), or —
+ * without those folders — its templates (`*.fd.md`) and records (other `*.md`) side by side at the top. Its title is
+ * `pack.json`'s, or the folder's name. A folder with no template is a pack with no templates.
+ */
+export function packFromFolder(folder: PackFolder): SamplePack {
+  const nested = folder.files.some((f) => f.path.startsWith('templates/') || f.path.startsWith('records/'))
+  const files = nested
+    ? folder.files
+    : folder.files.map((f) =>
+        f.path === 'pack.json' || f.path.includes('/') ? f : { ...f, path: `${f.path.endsWith(TEMPLATE_SUFFIX) ? 'templates' : 'records'}/${f.path}` },
+      )
+  const id = `folder:${folder.name}`
+  const pack = packFromFiles(id, files)
+  // A record a person wrote may have no id; it gets one from its name and text, so bringing the pack in again finds
+  // it in the vault instead of writing it twice.
+  const records = pack.records.map((r) => (documentFrontMatter(r.source).id ? r : { ...r, source: setDocumentId(r.source, contentId(`${r.name}\n${r.source}`)) }))
+  return { ...pack, title: pack.title === id ? folder.name : pack.title, records }
+}
+
+/** An id in the shape of a UUID that the same text always gets (cyrb128 — not for secrets, only to tell files apart). */
+function contentId(text: string): string {
+  let h1 = 1779033703, h2 = 3144134277, h3 = 1013904242, h4 = 2773480762
+  for (let i = 0; i < text.length; i++) {
+    const k = text.charCodeAt(i)
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067)
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233)
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213)
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179)
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067)
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233)
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213)
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179)
+  const hex = [h1 ^ h2 ^ h3 ^ h4, h2 ^ h1, h3 ^ h1, h4 ^ h1].map((h) => (h >>> 0).toString(16).padStart(8, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
 /** The pack's templates as a person reads them before bringing them in: what each holds and how its judgments start. */

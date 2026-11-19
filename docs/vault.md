@@ -55,6 +55,8 @@ On a template's page:
 
 What comes in is plain files under `서식/` and `문서/` — the vault's own, to change or delete; nothing of the pack stays. A template whose name another template has comes in beside it, numbered, or is left out with its records. Bringing a pack in again writes only what is missing: a template the vault has by its `id`, a record by its document id. Writing can be stopped, and a file that cannot be written stops it; what came in stays, and trying again writes the rest.
 
+**Open a pack from a folder** reads a pack kept outside the vault: a folder of templates (`*.fd.md`) and records (`*.md`) — side by side, or under `templates/` and `records/` with an optional `pack.json` giving its `title` and `blurb`, the way the app's own packs are laid out. A record with no document id is given one from its name and text, so bringing the folder in again finds it. A folder with no template brings nothing in and says what a pack holds; a file too large to be a template or a record, or not text, is left out and counted.
+
 ### Versions
 
 A template's versions are revisions of one template: its identity is its `id`. Raising the version keeps its documents in its list and its table, and what they confirmed keeps suggesting. The table's columns are the fields of the version now.

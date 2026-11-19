@@ -2,6 +2,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, VaultSnapshot } from './projection.js'
+import type { PackFolder } from './sample-packs.js'
 
 export interface VaultInfo {
   root: string
@@ -133,6 +134,8 @@ export const vault = {
     invoke<string | null>('export_file', { name, content, filter, extension }),
   /** The folder the person picks in the folder dialog the shell opens, or null when it was closed. */
   pickFolder: (title: string) => invoke<string | null>('pick_folder', { title }),
+  /** The sample pack in the folder the person picks in the folder dialog the shell opens, read there; null when it was closed. */
+  pickPackFolder: (title: string) => invoke<PackFolder | null>('pick_pack_folder', { title }),
   /** The file the person picks in the open dialog the shell opens, offering `filter`; null when it was closed. */
   pickFile: (title: string, filter: string, extensions: string[]) =>
     invoke<string | null>('pick_file', { title, filter, extensions }),
