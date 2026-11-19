@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NEW_TEMPLATE, documentsOf, newestFirst, placeId, placeOf, sidebarEntries, templatesAfterRead, type TemplateItem } from '../template-scope.js'
+import { NEW_TEMPLATE, documentsOf, newestFirst, placeId, placeOf, placeStands, sidebarEntries, templatesAfterRead, type TemplateItem } from '../template-scope.js'
 import type { VaultEntry } from '../vault-client.js'
 
 const intake: TemplateItem = { ref: 'intake@1', name: '접수', path: '서식/접수.fd.md' }
@@ -107,5 +107,21 @@ describe('newestFirst', () => {
       '문서/2026-10-01-노트북 (충돌 사본).md',
       '문서/2026-09-30-휴가.md',
     ])
+  })
+})
+
+describe('which places a read of the vault keeps', () => {
+  const templates = [{ ref: 'intake@1', name: '접수', path: 'templates/접수.md' }]
+
+  it('keeps the sample packs and the learning view whatever the vault holds', () => {
+    expect(placeStands({ kind: 'packs' }, { hasOrphans: false, templates: [] })).toBe(true)
+    expect(placeStands({ kind: 'learning' }, { hasOrphans: false, templates: [] })).toBe(true)
+  })
+
+  it('keeps a template while it is listed and the orphans while there are any', () => {
+    expect(placeStands({ kind: 'template', ref: 'intake@1' }, { hasOrphans: false, templates })).toBe(true)
+    expect(placeStands({ kind: 'template', ref: 'gone@1' }, { hasOrphans: false, templates })).toBe(false)
+    expect(placeStands({ kind: 'orphans' }, { hasOrphans: true, templates })).toBe(true)
+    expect(placeStands({ kind: 'orphans' }, { hasOrphans: false, templates })).toBe(false)
   })
 })

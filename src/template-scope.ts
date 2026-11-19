@@ -12,8 +12,27 @@ export interface TemplateItem {
   path: string
 }
 
-/** Where the app is: a template, the learning view, or the documents that name no template in the vault. */
+/** Where the app is: a template, the learning view, the documents that name no template in the vault, or the sample packs. */
 export type Place = { kind: 'template'; ref: string } | { kind: 'learning' } | { kind: 'orphans' } | { kind: 'packs' }
+
+/**
+ * Whether the vault as read now can still show `place`: the learning view and the sample packs always, the documents
+ * that name no template while there are any, a template while it is listed. Every kind of place is answered here, so a
+ * new one cannot be left out of what a read keeps.
+ */
+export function placeStands(place: Place, vault: { hasOrphans: boolean; templates: readonly TemplateItem[] }): boolean {
+  switch (place.kind) {
+    case 'learning':
+    case 'packs':
+      return true
+    case 'orphans':
+      return vault.hasOrphans
+    case 'template':
+      return vault.templates.some((t) => t.ref === place.ref)
+    default:
+      return place satisfies never
+  }
+}
 
 /** The sidebar item that makes a template rather than going somewhere. */
 export const NEW_TEMPLATE = 'new-template'
