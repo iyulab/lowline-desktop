@@ -297,6 +297,14 @@ export class LlLearning extends LitElement {
     }
   }
 
+  /**
+   * The prior the field is answered from while its own strengths do not stand — its promise was measured on a sample, not
+   * on this vault — or why the template's prior is not used.
+   */
+  private renderPrior(curve: FieldCurve) {
+    return curve.prior ? html`<p class="secondary prior">${strings.learningPrior(curve.prior)}</p>` : nothing
+  }
+
   /** What the field's precision is counted on, and the checks that decide it. */
   private renderCounting(curve: FieldCurve) {
     const counting = curve.counting
@@ -317,7 +325,7 @@ export class LlLearning extends LitElement {
             ? strings.learningReplay(curve.replay)
             : this.noReplay(curve)}${curve.rechoosing ? ` ${strings.learningRechoosing}` : nothing}
         </p>
-        ${this.renderCounting(curve)}
+        ${this.renderCounting(curve)}${this.renderPrior(curve)}
         ${this.renderDependsOn(curve)}${this.renderSimilar(curve)}${this.renderTyping(curve)}${this.renderClass(curve)}
       </section>`
     const last = points[points.length - 1]
@@ -342,7 +350,7 @@ export class LlLearning extends LitElement {
           ? strings.learningReplay(curve.replay)
           : this.noReplay(curve)}${curve.rechoosing ? ` ${strings.learningRechoosing}` : nothing}
       </p>
-      ${this.renderCounting(curve)}
+      ${this.renderCounting(curve)}${this.renderPrior(curve)}
       ${this.renderDependsOn(curve)}${this.renderSimilar(curve)}${this.renderTyping(curve)}${this.renderClass(curve)}
       ${this.renderChart(curve, label)}
       <details>

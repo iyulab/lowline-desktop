@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFormdown, readFrontMatter } from '@formdown/core'
-import { judgedFields } from '../projection.js'
+import { judgedFields, templateSnapshot } from '../projection.js'
 import {
   TemplateError,
   documentFileName,
@@ -495,5 +495,45 @@ describe('a document written with its front matter alone', () => {
     expect(documentFrontMatter(filled)).toEqual({ template: 'intake@1', values: { 요청: '밖에서 쓴 요청' } })
     expect(parseFormdown(filled).forms.map((f) => f.name)).toEqual(['요청', '담당'])
     expect(updateDocument(filled, { 요청: '밖에서 쓴 요청', 담당: '장비' }).endsWith('@담당: [select options="장비,인사"]\n')).toBe(true)
+  })
+})
+
+describe('a template carrying lowline.prior for its judgment fields', () => {
+  const template = (prior: string) => `---
+id: intake
+version: 1
+lowline:
+  prior:
+${prior}
+---
+@부서: [select options="영업,개발"]
+@담당: [select options="장비,총무" suggest:role=judged]
+`
+  const measured = `    담당: { gil: '0.13', keyFields: [부서], keyThreshold: 0.8, promises: { source: 견본 기록, records: 30, key: 0.9 } }`
+
+  it('hands the lowline.prior of a judgment field on as written, naming its field', () => {
+    expect(templateSnapshot(template(measured)).prior).toEqual({
+      담당: { gil: '0.13', keyFields: ['부서'], keyThreshold: 0.8, promises: { source: '견본 기록', records: 30, key: 0.9 }, field: '담당' },
+    })
+    expect(templateProblems(template(measured))).toEqual([])
+  })
+
+  it('says a lowline.prior name that is not a judgment field, and does not hand it on', () => {
+    const source = template(`${measured}\n    부서: { gil: '0.13', promises: { source: 견본, records: 3 } }`)
+    expect(templateSnapshot(source).prior).toEqual({ 담당: expect.objectContaining({ field: '담당' }) })
+    expect(templateProblems(source)).toEqual([{ kind: 'unknown-prior', name: '부서' }])
+    expect(strings.templateProblem({ kind: 'unknown-prior', name: '부서' })).toContain('판단 칸이 아니라')
+  })
+
+  it('says a lowline.prior it cannot read rather than dropping it in silence', () => {
+    expect(templateSnapshot(template(`    담당: 0.9`)).prior).toBeUndefined()
+    expect(templateProblems(template(`    담당: 0.9`))).toEqual([{ kind: 'invalid-prior', name: '담당' }])
+    const listed = template('    - 담당').replace('  prior:\n', '  prior:\n')
+    expect(templateProblems(listed)).toEqual([{ kind: 'invalid-prior', name: '' }])
+    expect(strings.templateProblem({ kind: 'invalid-prior', name: '' })).toContain('lowline.prior를 읽을 수 없어')
+  })
+
+  it('carries no prior when the template has no lowline.prior', () => {
+    expect(templateSnapshot(template('    {}').replace('  prior:\n    {}\n', '')).prior).toBeUndefined()
   })
 })

@@ -71,6 +71,7 @@ const curve: Shape<FieldCurve> = {
   },
   rechoosing: 'required',
   counting: { presence: 'optional', inside: { counting: 'required', checks: 'required', countOnFrom: 'required', rate: 'required' } },
+  prior: { presence: 'optional', inside: { source: 'optional', records: 'required', promise: 'optional', refused: 'optional' } },
   similar: {
     presence: 'optional',
     inside: {
@@ -107,6 +108,7 @@ const suggestion: Shape<Suggestion> = {
   probability: 'optional',
   held: 'optional',
   promise: 'optional',
+  prior: 'optional',
 }
 
 const hit: Shape<CaseHit> = { path: 'required', template: 'required', text: 'required', conflicted: 'required', score: 'required' }

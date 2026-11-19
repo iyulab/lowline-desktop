@@ -844,8 +844,16 @@ export class LlDocuments extends LitElement {
     return html`<p class="message judgment">${strings.judgmentFields(template.suggest.map((f) => this.judgment.label(f)))}</p>`
   }
 
-  /** What a suggestion rests on, in words: the value it was settled with, or the similar document by its name. */
+  /**
+   * What a suggestion rests on, in words: the value it was settled with, or the similar document by its name — and, when
+   * its promise was measured on a sample the template carries (`lowline.prior`), where.
+   */
   private sourceOf(s: Suggestion): string {
+    const basis = this.basisOf(s)
+    return s.prior ? strings.suggestionPrior(basis, s.prior) : basis
+  }
+
+  private basisOf(s: Suggestion): string {
     if (!s.source) return strings.suggestion
     if (s.mode === 'memory') {
       const path = this.vaultDocuments.find((d) => d.id === s.source)?.path

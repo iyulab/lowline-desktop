@@ -38,6 +38,32 @@ export function suggestFields(
   return [...new Set([...fromList, ...fromFields])]
 }
 
+/**
+ * The priors a template carries for its judgment fields, by field (front matter `lowline.prior`): thresholds measured on
+ * records kept elsewhere — a sample's — answering a field until its own thresholds stand. Each is the engine's own
+ * shape and is handed on as written; the engine says whether it fits (another version of the decider, keys the form
+ * does not have). What cannot be handed on is said, never dropped in silence: a name that is not a judgment field of
+ * the template, or a prior that is not an object with its `promises`.
+ */
+export function readPrior(
+  data: Record<string, unknown> | undefined,
+  judged: readonly string[],
+): { prior?: Record<string, Record<string, unknown>>; problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' }>[] } {
+  const lowline = data?.lowline
+  const named = typeof lowline === 'object' && lowline !== null ? (lowline as { prior?: unknown }).prior : undefined
+  if (named === undefined || named === null) return { problems: [] }
+  if (typeof named !== 'object' || Array.isArray(named)) return { problems: [{ kind: 'invalid-prior', name: '' }] }
+  const prior: Record<string, Record<string, unknown>> = {}
+  const problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' }>[] = []
+  for (const [name, value] of Object.entries(named as Record<string, unknown>)) {
+    if (!judged.includes(name)) problems.push({ kind: 'unknown-prior', name })
+    else if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof (value as { promises?: unknown }).promises !== 'object')
+      problems.push({ kind: 'invalid-prior', name })
+    else prior[name] = { ...(value as Record<string, unknown>), field: name }
+  }
+  return Object.keys(prior).length > 0 ? { prior, problems } : { problems }
+}
+
 /** A field's value: text, a list of texts (checkbox group), or a boolean (single checkbox). */
 export type FieldValue = string | string[] | boolean
 export type FieldValues = Record<string, FieldValue>
@@ -373,6 +399,8 @@ export type TemplateProblem =
   | { kind: 'invalid-compute'; field: string }
   | { kind: 'unrecognized-field'; name: string; line?: number; fix?: SourceFix }
   | { kind: 'unknown-suggest'; name: string }
+  | { kind: 'unknown-prior'; name: string }
+  | { kind: 'invalid-prior'; name: string }
   | { kind: 'stray-values'; name: string; count: number }
   | { kind: 'shared-id'; id: string; names: string[] }
   | { kind: 'unknown-reference'; field: string; target: string }
@@ -489,5 +517,7 @@ export function templateProblems(source: string): TemplateProblem[] {
   for (const name of Array.isArray(suggest) ? suggest : []) {
     if (!names.includes(String(name))) problems.push({ kind: 'unknown-suggest', name: String(name) })
   }
+  const judged = suggestFields(parsed.frontMatter?.data, parsed.forms, saidOf(parsed.forms))
+  problems.push(...readPrior(parsed.frontMatter?.data, judged).problems)
   return problems
 }

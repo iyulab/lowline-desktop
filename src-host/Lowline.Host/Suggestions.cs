@@ -29,11 +29,12 @@ public sealed record SuggestRequest(
 /// to be checked (<see cref="SuggestionMode.Check"/>) is shown no value: <see cref="Held"/> is the one held back, to record
 /// with what the person enters, and <see cref="Probability"/> the chance it was drawn with. <see cref="Promise"/> is
 /// the precision the layer that gave the value promised when it was shown (for a check, the value held back), to be
-/// recorded with what the person does with it; absent when the engine reported none.
+/// recorded with what the person does with it; absent when the engine reported none. <see cref="Prior"/> says where that
+/// promise was measured when it is a prior's — records kept elsewhere, a sample's — not the field's own; absent otherwise.
 /// </summary>
 public sealed record Suggestion(
     string? Value, string Mode, string? Source, string? Reason = null, double? Probability = null, string? Held = null,
-    double? Promise = null);
+    double? Promise = null, string? Prior = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -170,15 +171,19 @@ public sealed class Suggestions : IDisposable
     /// only the documents that changed, and the last build to let go frees it. <see cref="Learned"/> says what each
     /// document it learned was made from, so a later build can tell which changed.
     /// </summary>
-    private sealed class Lease(Engine.LowlineEngine engine, string definition)
+    private sealed class Lease(Engine.LowlineEngine engine, string definition, IReadOnlyDictionary<string, string>? refused = null)
     {
         private int _holders = 1;
         private int _building;
 
         public Engine.LowlineEngine Engine { get; } = engine;
 
-        /// <summary>The engine's form, as <see cref="Suggestions.Definition"/> wrote it.</summary>
+        /// <summary>The engine's form, as <see cref="Suggestions.Definition"/> wrote it, and the priors put back on it
+        /// (<see cref="Suggestions.Priors"/>) — an engine is gone on with only for the same of both.</summary>
         public string Definition { get; } = definition;
+
+        /// <summary>By judgment field, why the template's prior for it was not put back.</summary>
+        public IReadOnlyDictionary<string, string> Refused { get; } = refused ?? new Dictionary<string, string>();
 
         /// <summary>By document id, what its record was made from, the record, and the judgment fields it confirmed.</summary>
         public Dictionary<string, Learnt> Learned { get; } = new(StringComparer.Ordinal);
@@ -292,9 +297,11 @@ public sealed class Suggestions : IDisposable
                     .OrderBy(d => d.Modified ?? 0)
                     .ThenBy(d => d.Identity, StringComparer.Ordinal)
                     .ToList();
-                var lease = Continued(previous, template.Ref, definition, saved);
+                var priors = Priors(template, judged);
+                var engineKey = priors.Count == 0 ? definition : definition + '\u0000' + string.Join('\u0001', priors.Select(p => p.Key + '\u0002' + p.Value));
+                var lease = Continued(previous, template.Ref, engineKey, saved);
                 var learning = lease is null;
-                lease ??= new Lease(Engine.LowlineEngine.Create(definition), definition);
+                lease ??= Started(definition, engineKey, priors);
                 try
                 {
                     var confirmed = judged.ToDictionary(f => f, _ => 0, StringComparer.Ordinal);
@@ -354,6 +361,37 @@ public sealed class Suggestions : IDisposable
     /// it is on the same form, no other build is learning into it, it learned what it was built on, and no document
     /// is among <paramref name="saved"/> twice.
     /// </summary>
+    /// <summary>
+    /// The priors the template carries for its judgment fields, by field in name order, as JSON for the engine: a field
+    /// that is not one of them has none.
+    /// </summary>
+    private static SortedDictionary<string, string> Priors(TemplateSnapshot template, IReadOnlyList<string> judged) =>
+        new((template.Prior ?? new Dictionary<string, JsonElement>())
+            .Where(p => judged.Contains(p.Key))
+            .ToDictionary(p => p.Key, p => p.Value.GetRawText(), StringComparer.Ordinal), StringComparer.Ordinal);
+
+    /// <summary>
+    /// A new engine on the template's form, with each of its priors put back; one the engine does not take — measured with
+    /// another version of the decider, keyed on fields the form does not have — is left out, and why is kept to say.
+    /// </summary>
+    private static Lease Started(string definition, string made, IReadOnlyDictionary<string, string> priors)
+    {
+        var engine = Engine.LowlineEngine.Create(definition);
+        var refused = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (field, prior) in priors)
+        {
+            try
+            {
+                engine.RestorePrior(prior);
+            }
+            catch (ArgumentException e)
+            {
+                refused[field] = e.Message;
+            }
+        }
+        return new Lease(engine, made, refused);
+    }
+
     private static Lease? Continued(Suggestions? previous, string template, string definition, IReadOnlyList<DocumentSnapshot> saved)
     {
         if (previous?._forms.GetValueOrDefault(template)?.Lease is not { } lease || lease.Definition != definition) return null;
@@ -654,6 +692,17 @@ public sealed class Suggestions : IDisposable
     public Engine.FieldReport? Report(string template, string field) =>
         _forms.TryGetValue(template, out var form) ? form.Report.GetValueOrDefault(field) : null;
 
+    /// <summary>Why the template's prior for a judgment field was not put back, or null when it was or there is none.</summary>
+    public string? PriorRefused(string template, string field) =>
+        _forms.TryGetValue(template, out var form) ? form.Lease.Refused.GetValueOrDefault(field) : null;
+
+    /// <summary>
+    /// A judgment field's thresholds as a prior measured on this vault's documents, described as <paramref name="source"/>
+    /// — what a template carries under `lowline.prior` for another vault — or null while its own thresholds do not stand.
+    /// </summary>
+    internal string? PriorOf(string template, string field, string source) =>
+        _forms.TryGetValue(template, out var form) ? form.Engine.Prior(field, source) : null;
+
     /// <summary>The records built for a template's documents, as the lines the engine learned from.</summary>
     internal IReadOnlyList<string> RecordsOf(string template) => _forms.TryGetValue(template, out var form) ? form.Records : [];
 
@@ -677,7 +726,7 @@ public sealed class Suggestions : IDisposable
         var typed = string.IsNullOrEmpty(request.Typed) ? null : request.Typed;
         var proposal = form.Engine.ProposeField(request.Document ?? Unsaved, held, request.Field, typed);
         if (proposal is not null && request.Roll is { } roll && Recheck.Draw(proposal, roll) is { } probability)
-            return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Check, null, null, probability, proposal.Suggestion!.Value, proposal.Promise));
+            return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Check, null, null, probability, proposal.Suggestion!.Value, proposal.Promise, proposal.Prior));
         if (proposal?.Together is { } group && request.Rolls is { } rolls
             && rolls.Any(r => r.Key != request.Field && PartnerDrawn(template, request, held, group, r.Key, r.Value)))
             return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Abstain, null, Abstention.CheckedTogether));
@@ -686,7 +735,8 @@ public sealed class Suggestions : IDisposable
                 offered.Value,
                 offered.Fit == "prefix" ? SuggestionMode.Coarse : proposal.Layer == Engine.Layer.Similar ? SuggestionMode.Memory : SuggestionMode.Key,
                 SourceOf(proposal),
-                Promise: proposal.Promise)
+                Promise: proposal.Promise,
+                Prior: proposal.Prior)
             : proposal?.Abstain == Engine.Abstain.Together
                 ? new Suggestion(null, SuggestionMode.Abstain, null, Abstention.Together)
                 : Abstain(request.Template, request.Field);
@@ -736,8 +786,11 @@ public sealed class Suggestions : IDisposable
     /// </summary>
     public string? WhyNoReplay(string template, string field)
     {
-        if (!_forms.ContainsKey(template) || _templates[template].Suggest?.Contains(field) != true) return null;
-        return Report(template, field) switch
+        if (!_forms.TryGetValue(template, out var form) || _templates[template].Suggest?.Contains(field) != true) return null;
+        // A field a template prior answers is reported before its own thresholds were ever chosen: until they were, that
+        // report says nothing of its own replay.
+        var report = Report(template, field) is { Prior: not null } && form.Tuning is null ? null : Report(template, field);
+        return report switch
         {
             { Key: not null } => null,
             { Lookups: var lookups } when lookups >= MinimumAnswered => Abstention.BelowTarget,

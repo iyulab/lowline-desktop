@@ -40,11 +40,13 @@ public sealed record CountColumn(
 /// A template: its `id@version`, its fields in template order, the judgment fields its author
 /// turned suggestions on for (none unless named), and for those whose values name a broader class in their leading
 /// characters, how many characters (<see cref="Coarse"/> — front matter `lowline.coarse`) — and formdown's schema of
-/// those fields (<see cref="Schema"/>, its <c>getSchema</c>), which the projection declares their columns from.
+/// those fields (<see cref="Schema"/>, its <c>getSchema</c>), which the projection declares their columns from. For judgment
+/// fields it carries a prior for (<see cref="Prior"/> — front matter `lowline.prior`), the engine's prior as written: thresholds
+/// measured on records kept elsewhere, answering the field until its own thresholds stand.
 /// </summary>
 public sealed record TemplateSnapshot(
     string Ref, IReadOnlyList<TemplateField> Fields, IReadOnlyList<string>? Suggest = null, IReadOnlyDictionary<string, int>? Coarse = null,
-    JsonElement? Schema = null)
+    JsonElement? Schema = null, IReadOnlyDictionary<string, JsonElement>? Prior = null)
 {
     /// <summary>
     /// The template's declaration as Formbase's formdown adapter reads the schema, so a formdown type has one reading:
@@ -558,7 +560,7 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
                     Closest = _suggestions?.Report(c.Template, c.Field)?.Closest is { } closest
                         ? new FieldShortfall(closest.Precision, closest.AnswerRate, closest.Answered, closest.Lookups, Suggestions.TargetPrecision)
                         : null,
-                }).Select(Counted).Select(Rechoosing)];
+                }).Select(Counted).Select(Prior).Select(Rechoosing)];
         }
         finally
         {
@@ -606,6 +608,17 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
                 .OfType<TypedReplay>()],
         }
         : curve;
+
+    /// <summary>
+    /// A curve with the prior its field is answered from while its own strengths do not stand — what it promises and where
+    /// it was measured — or why the template's prior for it could not be put back.
+    /// </summary>
+    private FieldCurve Prior(FieldCurve curve) =>
+        _suggestions?.Report(curve.Template, curve.Field)?.Prior is { } prior
+            ? curve with { Prior = new FieldPrior(prior.Source, prior.Records, prior.Key) }
+            : _suggestions?.PriorRefused(curve.Template, curve.Field) is { } refused
+                ? curve with { Prior = new FieldPrior(null, 0, null, refused) }
+                : curve;
 
     /// <summary>What the field's precision was counted on when its strengths were last chosen; unchanged until they were.</summary>
     private FieldCurve Counted(FieldCurve curve) => _suggestions?.Report(curve.Template, curve.Field) is { } report

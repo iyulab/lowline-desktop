@@ -74,6 +74,21 @@
       "describe": [
         "요청"
       ],
+      "prior": {
+        "담당": {
+          "gil": "0.13",
+          "keyFields": [
+            "부서"
+          ],
+          "keyThreshold": 0.8,
+          "promises": {
+            "source": "견본 기록",
+            "records": 30,
+            "key": 0.9
+          },
+          "field": "담당"
+        }
+      },
       "schema": {
         "요청": {
           "type": "textarea",

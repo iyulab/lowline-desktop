@@ -2,7 +2,7 @@
 // The UI parses (Formdown lives here); the sidecar projects. Neither re-reads the other's work.
 
 import { getSchema, parseFormdown, type FieldSuggest, type FormDownSchema } from '@formdown/core'
-import { documentFrontMatter, holdsValue, saidOf, suggestFields, templateInfo } from './documents.js'
+import { documentFrontMatter, holdsValue, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
 import { documentId } from './identity.js'
 import { templateId } from './template-revision.js'
 import type { SuggestionEvent } from './events.js'
@@ -73,6 +73,12 @@ export interface TemplateSnapshot {
    */
   describe?: string[]
   /**
+   * For judgment fields the template carries a prior for (front matter `lowline.prior`, see `readPrior`): thresholds
+   * measured on records kept elsewhere, in the engine's own shape, answering the field until its own thresholds stand —
+   * its promises said with where they were measured. Absent when the template carries none it can hand on.
+   */
+  prior?: Record<string, Record<string, unknown>>
+  /**
    * formdown's schema of exactly `fields`, in their order (`getSchema`): what the sidecar declares the template's columns
    * from — their types and headings — through Formbase's formdown adapter, so formdown's types have one reading.
    */
@@ -138,8 +144,9 @@ export function templateSnapshot(source: string): TemplateSnapshot {
   const suggest = suggestFields(parsed.frontMatter?.data, fields, said)
   const coarse = coarseFields(parsed.frontMatter?.data, fields, suggest, said)
   const describe = describeFields(parsed.frontMatter?.data, fields)
+  const { prior } = readPrior(parsed.frontMatter?.data, suggest)
   const schema = getSchema({ ...parsed, forms: unique })
-  return { ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), schema }
+  return { ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), ...(prior ? { prior } : {}), schema }
 }
 
 /**
@@ -409,6 +416,13 @@ export interface FieldCurve {
    * until its strengths were first chosen.
    */
   counting?: { counting: 'settled' | 'unprompted'; checks: number; countOnFrom: number; rate: number } | null
+  /**
+   * The prior the field is answered from while its own strengths do not stand (the template's `lowline.prior`): where it
+   * was measured, on how many settled records, and the precision it promises for values settled alongside — or, in
+   * `refused`, why the template's prior could not be used (measured with another version, keyed on fields the template
+   * does not have), the rest then empty. Absent when the template carries none for it.
+   */
+  prior?: { source?: string | null; records: number; promise?: number | null; refused?: string | null } | null
   similar?: {
     threshold: number
     precision: number
@@ -479,4 +493,9 @@ export interface Suggestion {
    * recorded with the event; absent when the engine reported none.
    */
   promise?: number | null
+  /**
+   * Where that promise was measured when it is a prior's — records kept elsewhere, a sample's, that the template carries
+   * under `lowline.prior` — not the field's own; absent or null otherwise.
+   */
+  prior?: string | null
 }

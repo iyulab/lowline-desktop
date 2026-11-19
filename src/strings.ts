@@ -137,6 +137,12 @@ export const strings = {
             ? `칸 "${p.field}"의 "<-> ${p.target}"(여러 문서를 가리킴)은 아직 읽지 않습니다 — 이 칸은 적힌 타입 그대로 쓰입니다. 한 문서를 가리키려면 "->"를 쓰세요.`
           : p.kind === 'stray-values'
             ? `문서 ${p.count}건에 칸 "${p.name}"의 값이 있는데 이 서식에는 그 칸이 없습니다. 값은 파일에 남지만 표와 제안에서 빠집니다 — 보이는 이름만 바꾸려면 칸 이름은 두고 칸 목록의 "이름 바꾸기"를 쓰세요.`
+          : p.kind === 'unknown-prior'
+            ? `lowline.prior의 "${p.name}"은(는) 이 서식의 판단 칸이 아니라 쓰이지 않습니다 — 견본 기록에서 잰 문턱은 제안 받는 칸에만 씁니다.`
+          : p.kind === 'invalid-prior'
+            ? p.name
+              ? `lowline.prior의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 견본 기록에서 잰 문턱과 그 약속(promises)이 함께 있어야 합니다.`
+              : `lowline.prior를 읽을 수 없어 쓰지 않습니다 — 판단 칸 이름 아래에 견본 기록에서 잰 문턱을 적습니다.`
             : `lowline.suggest의 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
@@ -311,6 +317,13 @@ export const strings = {
         : '저장된 기록을 순서대로 다시 물어 제안 기준을 고르는 중입니다 — 끝나면 여기에 나타납니다.',
   // Shown after what the field's replay said before, while one over its grown history chooses again.
   learningRechoosing: '(기록이 늘어 다시 고르는 중 — 끝나면 바뀝니다)',
+  // A field answered from the template's `lowline.prior` while its own strengths do not stand — or why the prior is not used.
+  learningPrior: (prior: NonNullable<FieldCurve['prior']>) =>
+    prior.refused
+      ? `서식에 실린 견본 문턱을 쓰지 못합니다 — ${prior.refused}`
+      : `이 볼트의 기록으로 문턱이 서기 전까지, 견본 기록(${prior.source ?? ''}${prior.records ? ` · ${prior.records.toLocaleString('ko-KR')}건` : ''})에서 잰 문턱으로 제안합니다${
+          typeof prior.promise === 'number' ? ` — 견본에서 잰 약속 ${Math.round(prior.promise * 100)}%` : ''
+        }. 자기 문턱이 서면 그것으로 바뀝니다.`,
   // One in 1/rate suggestions is held back to check it; until enough checks gather, every confirmed value counts.
   learningCounting: ({ counting, checks, countOnFrom, rate }: { counting: 'settled' | 'unprompted'; checks: number; countOnFrom: number; rate: number }) =>
     `확인용(제안 없이 직접 입력 — ${Math.round(1 / rate)}번에 한 번) ${checks}건. ` +
@@ -371,6 +384,8 @@ export const strings = {
   suggestionKey: (value: string) => `제안 · 함께 확정된 값: ${value}`,
   // A value a similar record confirmed, where none settled alongside answered: the record, by its name, is the evidence.
   suggestionSimilar: (record: string) => `제안 · 비슷한 기록에서: ${record}`,
+  // Beside a suggestion whose promise is a prior's (the template's `lowline.prior`), not the field's own.
+  suggestionPrior: (basis: string, source: string) => `${basis} · 견본 기록에서 잰 약속(${source})`,
   // A class, not the value: its first characters, for the person to type the rest after.
   suggestionClass: (source: string) => `${source} · 값의 앞부분(분류)만 — 고르면 이어서 칩니다`,
   // A value another program wrote into the document as a suggestion: who wrote it, as the file names them.

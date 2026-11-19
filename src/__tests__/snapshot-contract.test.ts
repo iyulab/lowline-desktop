@@ -23,6 +23,8 @@ lowline:
   suggest: [담당]
   coarse: { 담당: 1 }
   describe: [요청]
+  prior:
+    담당: { gil: '0.13', keyFields: [부서], keyThreshold: 0.8, promises: { source: 견본 기록, records: 30, key: 0.9 } }
 ---
 # 접수
 
