@@ -26,6 +26,7 @@ import type { FieldValues } from './documents.js'
 import './table-view.js'
 import { templateId } from './template-revision.js'
 import './learning-view.js'
+import type { PackImported } from './packs-view.js'
 import './packs-view.js'
 import './about-dialog.js'
 
@@ -460,13 +461,13 @@ export class LlApp extends LitElement {
   }
 
   /** A sample pack came in: its form's template is shown, its documents empty, ready for a first one. */
-  private async packImported({ pack, id }: { pack: string; id?: string }) {
+  private async packImported({ pack, id, judged }: PackImported) {
     await this.refreshPlaces()
     const made = this.templates.find((t) => templateId(t.ref) === id)
     if (!made) return
     this.place = { kind: 'template', ref: made.ref }
     this.tab = 'documents'
-    this.notice = strings.packImported(pack)
+    this.notice = strings.packImported(pack, judged)
   }
 
   private async openVault() {
@@ -561,7 +562,7 @@ export class LlApp extends LitElement {
       </div>`
     if (place.kind === 'learning') return html`<ll-learning .vaultInfo=${info}></ll-learning>`
     if (place.kind === 'orphans') return html`<ll-documents .vaultInfo=${info} .scope=${null}></ll-documents>`
-    if (place.kind === 'packs') return html`<ll-packs .vaultInfo=${info} @pack-imported=${(e: CustomEvent<{ pack: string; id?: string }>) => void this.packImported(e.detail)}></ll-packs>`
+    if (place.kind === 'packs') return html`<ll-packs .vaultInfo=${info} @pack-imported=${(e: CustomEvent<PackImported>) => void this.packImported(e.detail)}></ll-packs>`
     const template = this.templates.find((t) => t.ref === place.ref)
     if (!template) return nothing
     return html`<div class="place">

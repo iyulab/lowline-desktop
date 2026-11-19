@@ -96,11 +96,6 @@ export class LlPacks extends LitElement {
       font-size: 11px;
       font-variant-numeric: tabular-nums;
     }
-    .open-folder {
-      margin-top: auto;
-      padding: var(--dc-space-3) var(--dc-space-2) var(--dc-space-1);
-      border-top: 1px solid var(--dc-color-border);
-    }
     .tag {
       padding: 0 6px;
       border-radius: 4px;
@@ -341,10 +336,14 @@ export class LlPacks extends LitElement {
   }
 
   private renderList() {
-    const groups = [...new Set(this.packs.map((p) => p.pack.group))]
+    // The app's packs by their groups, then — from elsewhere — the packs opened from folders and the way to open one.
+    const groups = [...new Set(this.packs.map((p) => p.pack.group).filter((g) => g !== strings.packsElsewhere)), strings.packsElsewhere]
     return html`<nav class="packs" aria-label=${strings.packsList} @keydown=${this.onListKey}>
       ${this.renderPacks(groups)}
-      <div class="open-folder"><dc-button id="open-pack-folder" variant="secondary" @click=${() => void this.openFolder()}>${strings.packOpenFolder}</dc-button></div>
+      <button class="pack" type="button" id="open-pack-folder" @click=${() => void this.openFolder()}>
+        <span class="t">${strings.packOpenFolder}</span>
+        <span class="d">${strings.packOpenFolderMore}</span>
+      </button>
     </nav>`
   }
 
@@ -388,7 +387,7 @@ export class LlPacks extends LitElement {
     if (!folder) return
     let pack: SamplePack
     try {
-      pack = { ...packFromFolder(folder), group: strings.packsFromFolder }
+      pack = { ...packFromFolder(folder), group: strings.packsElsewhere }
     } catch (e) {
       // Only pack.json is parsed here: the rest is read as text.
       this.folderNote = { name: folder.name, failed: strings.packJsonUnreadable(describeError(e)) }
@@ -551,7 +550,8 @@ export class LlPacks extends LitElement {
       const main = mainTemplate(this.current.templates)
       this.step = { kind: 'choose' }
       void this.readHolds() // what came in is now in: the pack reads as in, should it be chosen again
-      this.dispatchEvent(new CustomEvent('pack-imported', { detail: { pack: this.current.pack.title, id: main?.id }, bubbles: true, composed: true }))
+      const detail: PackImported = { pack: this.current.pack.title, id: main?.id, judged: main?.judged ?? [] }
+      this.dispatchEvent(new CustomEvent('pack-imported', { detail, bubbles: true, composed: true }))
       return
     }
     this.step = { kind: 'ended', result, total }
@@ -608,6 +608,13 @@ export class LlPacks extends LitElement {
     const plan = this.plan()
     if (plan) await this.write(plan)
   }
+}
+
+/** A pack came in: its title, its form's template id, and how that form's judgment fields start suggesting. */
+export interface PackImported {
+  pack: string
+  id?: string
+  judged: PackTemplate['judged']
 }
 
 declare global {

@@ -17,6 +17,8 @@ export interface SamplePack {
   title: string
   group: string
   blurb: string
+  /** Where it stands among the app's packs (`pack.json` `order`); packs without one come after, by title. */
+  order?: number
   templates: PackFile[]
   records: PackFile[]
 }
@@ -52,7 +54,8 @@ export function bundledPacks(): SamplePack[] {
     const [, , id, ...rest] = path.split('/')
     byPack.set(id, [...(byPack.get(id) ?? []), { path: rest.join('/'), source }])
   }
-  return [...byPack].map(([id, files]) => packFromFiles(id, files)).sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.title.localeCompare(b.title, 'ko'))
+  const order = (p: SamplePack) => p.order ?? Number.MAX_SAFE_INTEGER
+  return [...byPack].map(([id, files]) => packFromFiles(id, files)).sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title, 'ko'))
 }
 
 /** A pack from its files, by their paths inside the pack folder. */
@@ -69,6 +72,7 @@ export function packFromFiles(id: string, files: readonly { path: string; source
     title: said.title ?? id,
     group: said.group ?? '',
     blurb: said.blurb ?? '',
+    order: typeof said.order === 'number' ? said.order : undefined,
     templates: named('templates', TEMPLATE_SUFFIX),
     records: named('records', '.md'),
   }

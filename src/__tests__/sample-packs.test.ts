@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { strings } from '../strings.js'
 import { documentFrontMatter, referenceProblems, templateProblems } from '../documents.js'
 import { templateSnapshot } from '../projection.js'
 import { bundledPacks, mainTemplate, packFromFiles, packFromFolder, packTemplates, planPackImport, writePack, type PackWriter } from '../sample-packs.js'
@@ -197,5 +198,26 @@ describe('a pack opened from a folder', () => {
 
   it('is a pack with no templates when the folder holds none', () => {
     expect(packFromFolder({ name: 'photos', unread: 3, files: [] }).templates).toEqual([])
+  })
+})
+
+describe('the app packs in the gallery', () => {
+  it('stand in the order their pack.json gives, so their groups read work, equipment, counseling', () => {
+    expect(packs.map((p) => p.id)).toEqual(['work-requests', 'supply-requests', 'equipment-faults', 'visit-counseling'])
+    expect([...new Set(packs.map((p) => p.group))]).toEqual(['업무', '설비', '상담'])
+  })
+})
+
+describe('what is said once a pack is in', () => {
+  it('says how each judgment field of its form starts suggesting', () => {
+    const said = strings.packImported('설비 고장 기록', [
+      { label: '고장 코드', start: { kind: 'prior', source: '견본 설비 기록', records: 120, promise: 0.9, coarse: null } },
+      { label: '조치', start: { kind: 'own' } },
+      { label: '상담 주제', start: { kind: 'off' } },
+    ])
+    expect(said).toContain('「고장 코드」 칸은 처음부터 제안합니다 — 견본 설비 기록에서 잰 문턱으로')
+    expect(said).toContain('「조치」 칸은 이 볼트에서 확정한 기록이 쌓인 뒤부터')
+    expect(said).toContain('「상담 주제」 칸은 사람에 관한 판단이라 제안이 꺼진 채')
+    expect(strings.packImported('업무 요청 접수', [])).toBe('「업무 요청 접수」을(를) 들였습니다 — 첫 문서를 써 보세요.')
   })
 })

@@ -102,8 +102,9 @@ export const strings = {
   packsReadFailed: '볼트를 읽지 못해 무엇이 이미 들어와 있는지 알 수 없습니다. 아무것도 쓰지 않았습니다.',
   packsReadAgain: '다시 읽기',
   packTemplates: (n: number) => `서식 ${n}`,
-  packsFromFolder: '폴더에서 연 팩',
+  packsElsewhere: '다른 곳에서',
   packOpenFolder: '폴더에서 팩 열기…',
+  packOpenFolderMore: '누가 보내 준 팩 폴더(서식 · 기록 파일)를 엽니다.',
   packOpenFolderTitle: '견본 팩 폴더 고르기',
   packFolderEmpty: (name: string) => `「${name}」에는 서식이 없습니다`,
   packFolderUnreadable: '이 폴더의 팩을 읽을 수 없습니다',
@@ -166,7 +167,16 @@ export const strings = {
   packWriteIo: '볼트 폴더에 쓸 수 없습니다. 동기화 프로그램이 폴더를 잠갔거나, 폴더가 읽기 전용일 수 있습니다 — 동기화가 끝난 뒤 다시 해 보세요.',
   packKeepWritten: '들어온 것만 두기',
   packWriteRest: '남은 파일 쓰기',
-  packImported: (pack: string) => `「${pack}」을(를) 들였습니다 — 첫 문서를 써 보세요. 판단 칸은 이 볼트에서 확정한 기록으로 배웁니다.`,
+  packImported: (pack: string, judged: readonly { label: string; start: FieldStart }[]) => {
+    const said = [`「${pack}」을(를) 들였습니다 — 첫 문서를 써 보세요.`]
+    for (const { label, start } of judged)
+      if (start.kind === 'prior') said.push(`「${label}」 칸은 처음부터 제안합니다 — ${start.source}에서 잰 문턱으로, 약속 옆에 그렇게 밝힙니다. 이 볼트의 기록으로 문턱이 서면 그것으로 바뀝니다.`)
+    const own = judged.filter((j) => j.start.kind === 'own').map((j) => `「${j.label}」`)
+    if (own.length) said.push(`${own.join(' · ')} 칸은 이 볼트에서 확정한 기록이 쌓인 뒤부터 제안합니다.`)
+    const off = judged.filter((j) => j.start.kind === 'off').map((j) => `「${j.label}」`)
+    if (off.length) said.push(`${off.join(' · ')} 칸은 사람에 관한 판단이라 제안이 꺼진 채 들어왔습니다.`)
+    return said.join(' ')
+  },
   newTemplateName: '새 서식',
   noTemplates: '서식이 없습니다. 새 서식을 만드세요.',
   templateSource: '서식 원문',
