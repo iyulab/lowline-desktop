@@ -136,3 +136,12 @@ describe('recording what a save confirmed', () => {
     expect(recorded.events).toHaveLength(1)
   })
 })
+
+describe('a field with no suggestion', () => {
+  it('says how many documents confirmed it as the sidecar counted them for the reason', async () => {
+    const { controller, ask } = setUp()
+    answers.set('kind', [{ value: null, mode: 'abstain', source: null, reason: 'below-target', confirmed: 15 }])
+    await ask()
+    expect(controller.fieldStates().kind?.note).toContain('확정한 15건으로는')
+  })
+})
