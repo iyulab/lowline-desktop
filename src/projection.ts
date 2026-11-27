@@ -25,6 +25,12 @@ export interface TemplateField {
    */
   reference?: string
   /**
+   * Set when a person types the field's value out — one value of a text kind (`text`, `textarea`, `email`, `tel`, `url`,
+   * `search`), with no choices to pick from — rather than picks, checks or enters it as a number or date: a change to it
+   * is typing, asked about with what has been typed so far. Absent for any other field.
+   */
+  typed?: true
+  /**
    * What the field says of suggesting its value beyond being judged (Formdown's `suggest:*`), for the sidecar's engine:
    * `confirm` — suggested but only a person puts the value in; `evidence: false` — no clue for the other fields; the
    * field its choices depend on; values never to miss; the group of fields it is settled together with. Absent when it
@@ -111,6 +117,9 @@ export interface VaultSnapshot {
   events: SuggestionEvent[]
 }
 
+/** The field types whose value a person types out, rather than picks, checks or enters as a number or date. */
+const TYPED_TYPES = new Set(['text', 'textarea', 'email', 'tel', 'url', 'search'])
+
 /** A template's reference and fields in template order. Throws `TemplateError` if it has no identity. */
 export function templateSnapshot(source: string): TemplateSnapshot {
   const { ref } = templateInfo(source)
@@ -131,6 +140,7 @@ export function templateSnapshot(source: string): TemplateSnapshot {
     ...(labelled.length > 0 ? { optionLabels: Object.fromEntries(labelled.map((o) => [o.value, o.label!])) } : {}),
     // One document of another template (`->`); many to many (`<->`) is not read yet.
     ...(f.relation?.type === 'fk' ? { reference: f.relation.target } : {}),
+    ...(choices.length === 0 && TYPED_TYPES.has(f.type) ? { typed: true as const } : {}),
     ...(suggestionOf(f.suggest) ? { suggest: suggestionOf(f.suggest) } : {}),
     }
   })

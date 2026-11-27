@@ -9,8 +9,6 @@ import { readVault, syncVault } from './vault-snapshot.js'
 
 /** How long typing pauses before suggestions are asked for again. */
 const SUGGEST_DELAY_MS = 300
-/** The field types whose value a person types out, rather than picks, checks or enters as a number or date. */
-const TYPED_TYPES = new Set(['text', 'textarea', 'email', 'tel', 'url', 'search'])
 
 /** What the panel reads from the view that holds it: the open draft and its form's values. */
 export interface JudgmentSource {
@@ -442,7 +440,7 @@ export class JudgmentController implements ReactiveController {
   /** Whether a person types a field's value out — one value of a text kind, with no choices to pick from. */
   private typeable(field: string): boolean {
     const f = this.template?.fields.find((f) => f.name === field)
-    return !!f && !f.multiple && f.options.length === 0 && TYPED_TYPES.has(f.type)
+    return !!f?.typed
   }
 }
 

@@ -9,6 +9,7 @@
           "type": "textarea",
           "multiple": false,
           "options": [],
+          "typed": true,
           "suggest": {
             "evidence": false
           }

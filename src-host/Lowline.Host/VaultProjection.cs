@@ -11,11 +11,13 @@ namespace Lowline.Host;
 /// <summary>
 /// A field of a template, as the UI's Formdown parser reports it: a choice field with its options (none for any
 /// other field), for a field whose value names a document of another template (`-> customer`), that template's id, and
-/// what the field says of suggesting its value beyond being judged (<see cref="Suggest"/>).
+/// what the field says of suggesting its value beyond being judged (<see cref="Suggest"/>). <see cref="Typed"/>: a person
+/// types its value out — one value of a text kind with no choices — and the UI asks about it with what is typed so far
+/// (<see cref="SuggestRequest.Typed"/>); the replay types into the fields it marks, as a person would.
 /// </summary>
 public sealed record TemplateField(
     string Name, string Type, bool Multiple = false, IReadOnlyList<string>? Options = null, string? Reference = null,
-    FieldSuggestion? Suggest = null);
+    FieldSuggestion? Suggest = null, bool Typed = false);
 
 /// <summary>
 /// What a field's Formdown <c>suggest:*</c> attributes say beyond whether it is judged: <c>confirm</c> — suggested, but

@@ -158,9 +158,6 @@ public sealed class Suggestions : IDisposable
     /// <summary>The document a draft is asked about: it has no saved version to leave out of the evidence.</summary>
     private const string Unsaved = "\u0000unsaved";
 
-    /// <summary>The field types whose value a person types out, rather than picks, checks or enters as a number or date.</summary>
-    private static readonly HashSet<string> TypedTypes = new(StringComparer.Ordinal) { "text", "textarea", "email", "tel", "url", "search" };
-
     private static readonly HashSet<string> DateTypes = new(StringComparer.Ordinal) { "date", "time", "datetime-local", "month", "week" };
 
     private readonly Dictionary<string, TemplateSnapshot> _templates;
@@ -468,10 +465,6 @@ public sealed class Suggestions : IDisposable
         { Type: var type } when DateTypes.Contains(type) => ("date", null),
         _ => ("text", null),
     };
-
-    /// <summary>Whether a person types a field's value out — one value, of a typed kind, with no choices to pick from.</summary>
-    public static bool Typeable(TemplateField field) =>
-        !field.Multiple && field.Options is not [_, ..] && TypedTypes.Contains(field.Type);
 
     /// <summary>
     /// How many leading characters of a field's values name their class, as its template says; null when it says none,
