@@ -62,7 +62,7 @@ public sealed class SuggestionsTests
         var suggestion = await vault.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "기차 사과 1!", "부서": "기획"}""")), Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided, Confirmed: 30), suggestion);
         Assert.True(vault.MemoryReady);
     }
 
@@ -155,7 +155,7 @@ public sealed class SuggestionsTests
         var suggestion = await vault.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "회의실 예약 방법이 궁금합니다", "부서": "개발"}""")), Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 2), suggestion);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class SuggestionsTests
         var suggestion = await vault.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "회의실 예약 방법이 궁금합니다", "부서": "총무"}""")), Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 2), suggestion);
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public sealed class SuggestionsTests
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "노트북 배터리가 금방 닳아요!"}""")), Ct);
         var table = await vault.TableAsync("intake@1", Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.NoHistory), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.NoHistory, Confirmed: 0), suggestion);
         Assert.Equal("문서/1.md", Assert.Single(table!.Rows).Path);
     }
 
@@ -221,7 +221,7 @@ public sealed class SuggestionsTests
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "기차 사과 1!", "부서": "영업"}""")), Ct);
         var table = await vault.TableAsync("intake@1", Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.NoHistory), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.NoHistory, Confirmed: 0), suggestion);
         Assert.Equal(30, table!.Rows.Count); // the values stay in the documents
     }
 
@@ -251,7 +251,7 @@ public sealed class SuggestionsTests
         var suggestion = await vault.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "노트북 배터리가 금방 닳아요"}""")), Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 1), suggestion);
     }
 
     [Fact]
@@ -263,11 +263,11 @@ public sealed class SuggestionsTests
 
         await using var vault = await Vault(Document("문서/1.md", """{"요청": "배터리", "담당": "장비"}"""));
         var blank = await vault.SuggestAsync(new SuggestRequest("intake@1", "담당", Values("{}")), Ct);
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), blank);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 1), blank);
 
         await using var decided = await Selected(new VaultSnapshot([Intake], Decided()));
         var nothing = await decided.SuggestAsync(new SuggestRequest("intake@1", "담당", Values("{}")), Ct);
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided), nothing);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided, Confirmed: 30), nothing);
     }
 
     [Fact]
@@ -391,7 +391,7 @@ public sealed class SuggestionsTests
         var request = new SuggestRequest("intake@1", "담당", Values("""{"요청": "전혀 다른 요청", "부서": "개발"}"""));
 
         // Until replay shows 부서 decides it, a value settled alongside it is only a guess.
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), await suggestions.SuggestAsync(request, Ct));
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 30), await suggestions.SuggestAsync(request, Ct));
 
         await suggestions.ApplyAsync(await suggestions.SelectThresholdsAsync(Ct), Ct);
         Assert.Equal(new Suggestion("인사", "key", "부서: 개발"), Bare(await suggestions.SuggestAsync(request, Ct)));
@@ -536,7 +536,7 @@ public sealed class SuggestionsTests
         await suggestions.ApplyAsync(await suggestions.SelectThresholdsAsync(Ct), Ct);
 
         var asked = new SuggestRequest("routed@1", "승인", Values("""{"요청": "전혀 다른 요청"}"""));
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided), await suggestions.SuggestAsync(asked, Ct));
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided, Confirmed: 30), await suggestions.SuggestAsync(asked, Ct));
         var owned = asked with { Values = Values("""{"요청": "전혀 다른 요청", "담당": "인사"}""") };
         Assert.Equal(new Suggestion("이", "key", "담당: 인사"), Bare(await suggestions.SuggestAsync(owned, Ct)));
     }
@@ -556,7 +556,7 @@ public sealed class SuggestionsTests
         Assert.Equal(Abstention.BelowTarget, suggestions.WhyNoReplay("intake@1", "담당"));
         var suggestion = await suggestions.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "노트북 배터리 문제 16", "부서": "영업"}""")), Ct);
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), suggestion);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 15), suggestion);
         // How close it came: the latest value settled alongside 영업 was the wrong one every time.
         var closest = suggestions.Report("intake@1", "담당")?.Closest;
         Assert.NotNull(closest);
@@ -604,7 +604,7 @@ public sealed class SuggestionsTests
         var asked = new SuggestRequest("assigned@1", "담당자", Values("""{"요청": "전혀 다른 요청", "부서": "영업"}"""));
 
         // 부서 leaves two people: a value it was settled with is right half the time, so none is offered.
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget), await suggestions.SuggestAsync(asked, Ct));
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.BelowTarget, Confirmed: 60), await suggestions.SuggestAsync(asked, Ct));
         // The first character typed tells them apart.
         Assert.NotNull(suggestions.Report("assigned@1", "담당자")!.Typed?[0]);
         Assert.Equal(new Suggestion("박영희", "key", "부서: 영업"), Bare(await suggestions.SuggestAsync(asked with { Typed = "박" }, Ct)));
@@ -802,7 +802,7 @@ public sealed class SuggestionsTests
         var later = await vault.SuggestAsync(
             new SuggestRequest("intake@1", "담당", Values("""{"요청": "사내 동호회 가입 신청서 양식", "부서": "기획"}""")), Ct);
 
-        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided), later);
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.Undecided, Confirmed: 30), later);
     }
 
     // 문서/0, 3, 6 … are 영업's, confirmed with 장비.

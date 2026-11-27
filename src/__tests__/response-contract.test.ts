@@ -108,6 +108,7 @@ const suggestion: Shape<Suggestion> = {
   probability: 'optional',
   held: 'optional',
   promise: 'optional',
+  confirmed: 'optional',
 }
 
 const hit: Shape<CaseHit> = { path: 'required', template: 'required', text: 'required', conflicted: 'required', score: 'required' }

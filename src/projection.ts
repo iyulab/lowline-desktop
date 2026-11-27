@@ -511,4 +511,9 @@ export interface Suggestion {
    * recorded with the event; absent when the engine reported none.
    */
   promise?: number | null
+  /**
+   * For `abstain` for want of history or of a shown precision (`no-history`, `below-target`, `undecided`): how many of the
+   * template's documents confirmed the field, as the sidecar counted them for the reason.
+   */
+  confirmed?: number | null
 }

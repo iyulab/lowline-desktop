@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit'
 import type { FieldStates } from '@formdown/ui'
-import { holdsValue, isEmpty, type FieldValues } from './documents.js'
+import { isEmpty, type FieldValues } from './documents.js'
 import { charactersTyped, checkEvents, fillOrder, presentation, suggestionEvents, type Check, type Offer } from './events.js'
 import type { Abstention, Suggestion, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
@@ -35,7 +35,7 @@ export class JudgmentController implements ReactiveController {
   /** Suggestions for the draft's empty judgment fields, by field name. */
   suggestions = new Map<string, Suggestion>()
   /** Judgment fields asked for a suggestion and given none, with why — or `unavailable` when asking failed. */
-  abstained = new Map<string, Abstention | null | 'unavailable'>()
+  abstained = new Map<string, { reason: Abstention | null; confirmed: number } | 'unavailable'>()
   /** The open draft's template has judgment fields, and the sidecar that suggests for them did not start. */
   unavailable = false
   /** Every suggestion shown since the draft was opened or last saved: what a save confirms or not. */
@@ -61,8 +61,6 @@ export class JudgmentController implements ReactiveController {
   private shownAsIs = new Map<string, FieldValues[string] | undefined>()
   /** Proposed values the person turned down: the save takes them out of the document, with their marks. */
   private cleared = new Set<string>()
-  /** For each judgment field, how many settled documents of the template hold a value in it. */
-  private learned = new Map<string, number>()
   /** The draft's filled fields in the order they were filled (see `fillOrder`). */
   private filled: string[] = []
   /**
@@ -205,9 +203,6 @@ export class JudgmentController implements ReactiveController {
       const template = synced.templates.find((t) => t.ref === templateRef)
       if (this.source.draft()?.templateRef !== templateRef) return // another draft opened meanwhile
       this.template = template?.suggest.length ? template : undefined
-      // A value another program proposed is not learned from: it is not counted as settled.
-      const settled = synced.documents.filter((d) => d.template === templateRef && !d.conflicted)
-      this.learned = new Map(template?.suggest.map((f) => [f, settled.filter((d) => holdsValue(d.values[f]) && !d.proposed?.includes(f)).length]))
       this.unavailable = false
       this.host.requestUpdate()
       await this.suggest()
@@ -324,12 +319,12 @@ export class JudgmentController implements ReactiveController {
       states[field] = { suggestions: [s.value!], note, decline: strings.reject }
     }
     for (const field of this.checks.keys()) states[field] = { note: strings.judgmentCheck }
-    for (const [field, reason] of this.abstained) {
+    for (const [field, abstained] of this.abstained) {
       states[field] = {
         note:
-          reason === 'unavailable'
+          abstained === 'unavailable'
             ? strings.judgmentUnavailable
-            : strings.judgmentAbstained(reason, this.learned.get(field) ?? 0, this.source.hasCases()),
+            : strings.judgmentAbstained(abstained.reason, abstained.confirmed, this.source.hasCases()),
       }
     }
     return states
@@ -347,7 +342,7 @@ export class JudgmentController implements ReactiveController {
     const run = ++this.suggestRun
     const values = { ...this.source.values() }
     const next = new Map<string, Suggestion>()
-    const abstained = new Map<string, Abstention | null | 'unavailable'>()
+    const abstained = new Map<string, { reason: Abstention | null; confirmed: number } | 'unavailable'>()
     const typedWhenAsked = new Map<string, number>()
     const drawn = new Map<string, Suggestion>()
     // Fields asked about, not being typed into, that are now shown no value: what was offered in them before is gone
@@ -381,7 +376,7 @@ export class JudgmentController implements ReactiveController {
           if (suggestion.value !== null && suggestion.value !== typed) next.set(field, suggestion)
         } else if (suggestion.value !== null) next.set(field, suggestion)
         else {
-          abstained.set(field, suggestion.reason ?? null)
+          abstained.set(field, { reason: suggestion.reason ?? null, confirmed: suggestion.confirmed ?? 0 })
           withdrawn.add(field)
         }
         typedWhenAsked.set(field, charactersTyped(typed))

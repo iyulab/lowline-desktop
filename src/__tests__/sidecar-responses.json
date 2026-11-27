@@ -435,7 +435,8 @@
       "reason": null,
       "probability": null,
       "held": null,
-      "promise": 0
+      "promise": 0,
+      "confirmed": null
     },
     {
       "value": null,
@@ -444,7 +445,8 @@
       "reason": "below-target",
       "probability": null,
       "held": null,
-      "promise": null
+      "promise": null,
+      "confirmed": 0
     },
     {
       "value": null,
@@ -453,7 +455,8 @@
       "reason": null,
       "probability": null,
       "held": null,
-      "promise": null
+      "promise": null,
+      "confirmed": null
     },
     {
       "value": null,
@@ -462,7 +465,8 @@
       "reason": null,
       "probability": 0,
       "held": "장비",
-      "promise": 0
+      "promise": 0,
+      "confirmed": null
     },
     {
       "value": "32",
@@ -471,7 +475,8 @@
       "reason": null,
       "probability": null,
       "held": null,
-      "promise": 0
+      "promise": 0,
+      "confirmed": null
     },
     {
       "value": "화면",
@@ -480,7 +485,8 @@
       "reason": null,
       "probability": null,
       "held": null,
-      "promise": 0
+      "promise": 0,
+      "confirmed": null
     }
   ],
   "search": [

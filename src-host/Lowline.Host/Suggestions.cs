@@ -29,11 +29,13 @@ public sealed record SuggestRequest(
 /// to be checked (<see cref="SuggestionMode.Check"/>) is shown no value: <see cref="Held"/> is the one held back, to record
 /// with what the person enters, and <see cref="Probability"/> the chance it was drawn with. <see cref="Promise"/> is
 /// the precision the layer that gave the value promised when it was shown (for a check, the value held back), to be
-/// recorded with what the person does with it; absent when the engine reported none.
+/// recorded with what the person does with it; absent when the engine reported none. <see cref="Confirmed"/>, with no value
+/// for want of history or of a shown precision, is how many of the template's documents confirmed the field — the count
+/// the reason was given from, for the UI to say as it is.
 /// </summary>
 public sealed record Suggestion(
     string? Value, string Mode, string? Source, string? Reason = null, double? Probability = null, string? Held = null,
-    double? Promise = null);
+    double? Promise = null, int? Confirmed = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -724,10 +726,11 @@ public sealed class Suggestions : IDisposable
     /// </summary>
     private Suggestion Abstain(string template, string field)
     {
-        var reason = Confirmed(template, field) == 0 ? Abstention.NoHistory
+        var confirmed = Confirmed(template, field);
+        var reason = confirmed == 0 ? Abstention.NoHistory
             : Report(template, field)?.Key is null ? Abstention.BelowTarget
             : Abstention.Undecided;
-        return new Suggestion(null, SuggestionMode.Abstain, null, reason);
+        return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed);
     }
 
     /// <summary>
