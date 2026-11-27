@@ -729,7 +729,7 @@ export default {
       await app.cdp.waitFor(`!!${chat}?.querySelector('u-prompt')`, 'the chat beside 고객')
       await app.cdp.evaluate(`[...${chat}.querySelector('dc-segmented-control').shadowRoot.querySelectorAll('[role=radio]')].find((b) => b.textContent.includes('기록에 묻기')).click()`)
       const most = await ask('문의가 제일 많은 고객은?', '{"of": "문의", "groupBy": ["고객"], "top": 1}')
-      assert.match(most, /센 것: 「문의」의 모든 기록 · 고객별 · 많은 것 1개/, `what was counted, in words: ${most}`)
+      assert.match(most, /센 것: 「문의」의 모든 기록 · 고객별 · 많은 것 1개/, `what was counted, in words: ${most} — asked of ${asked.at(-1)?.messages[0].content.match(/^# .+$/m)?.[0]}`)
       const mostRows = await app.cdp.evaluate(`[...${chat}.querySelectorAll('u-message:last-of-type tbody tr')].map((tr) => [tr.cells[0].textContent.trim(), Number(tr.cells[1].textContent)])`)
       assert.deepEqual(mostRows, [['가나상사', 2]])
       // Their amounts added up per customer, the largest sum first: a customer whose inquiries have none has no sum — not 0 —
