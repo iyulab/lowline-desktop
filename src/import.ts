@@ -47,8 +47,12 @@ export interface ImportProblem {
   /** The field — or, for a day that could not be read, the column's heading. */
   field: string
   value: string
-  /** Why it does not fit when it is not an option: it names no one document of the template the field refers to. */
-  reason?: 'reference'
+  /**
+   * Why it does not fit when it is not an option: it names no one document of the template the field refers to
+   * (`reference`), or it is no day — for a date field, the column of the records' day — or no day and time, for a
+   * date and time field (`date`).
+   */
+  reason?: 'reference' | 'date'
 }
 
 export interface ImportPlan {
@@ -168,12 +172,16 @@ const NO = new Set(['false', 'no', 'n', 'x', '0', '아니오', '아니요'])
  * reported. A reference field holds the id of the document its cell names, by `names`; a cell that
  * already holds such an id is kept.
  */
-export function cellValue(field: ImportField, text: string, names?: DocumentNames): { value?: FieldValue; fits: boolean } {
+export function cellValue(
+  field: ImportField,
+  text: string,
+  names?: DocumentNames,
+): { value?: FieldValue; fits: boolean; reason?: 'reference' | 'date' } {
   const cell = text.trim()
   if (!cell) return { fits: true }
   if (field.reference) {
     const id = names?.idOf(field.reference, cell) ?? (names?.nameOf(field.reference, cell) !== undefined ? cell : undefined)
-    return id ? { value: id, fits: true } : { value: cell, fits: false }
+    return id ? { value: id, fits: true } : { value: cell, fits: false, reason: 'reference' }
   }
   if (field.type === 'checkbox' && !field.multiple) {
     const answer = cell.toLowerCase()
@@ -193,19 +201,62 @@ export function cellValue(field: ImportField, text: string, names?: DocumentName
     const value = field.valueOf?.[cell] ?? cell
     return { value, fits: field.options.includes(value) }
   }
+  // A day is kept as the form writes one — `2026-01-15`, and `2026-01-15T14:30` with its time — so that it reads as
+  // a day wherever the document is read, not as the spreadsheet happened to write it.
+  if (field.type === 'date') {
+    // A time after the day is let go — the field holds a day; anything else after it (a range, a note) is not, and
+    // the cell is kept as written rather than cut to its day.
+    const day = readDay(cell)
+    const fits = day && (day.rest.trim() === '' || readTime(day.rest) !== undefined)
+    return fits ? { value: isoDay(day.date), fits: true } : { value: cell, fits: false, reason: 'date' }
+  }
+  if (field.type === 'datetime-local') {
+    const at = parseRecordDateTime(cell)
+    return at ? { value: at, fits: true } : { value: cell, fits: false, reason: 'date' }
+  }
   return { value: cell, fits: true }
 }
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** A day as the form writes one: `2026-01-15`. */
+export const isoDay = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 /**
  * A day as spreadsheets write it — `2026-01-15`, `2026/1/15 14:30`, `2026. 1. 15.`, `2026년 1월 15일` —
  * at midnight local time, or undefined when the text is not one, or names a day that does not exist.
  */
 export function parseRecordDate(text: string): Date | undefined {
-  const match = /^\s*(\d{4})\s*(?:[-./]\s*|년\s*)(\d{1,2})\s*(?:[-./]\s*|월\s*)(\d{1,2})\s*(?:일|\.)?(?:[\sT].*)?$/.exec(text)
+  return readDay(text)?.date
+}
+
+/** A day as `parseRecordDate` reads one, and what is written after it. */
+function readDay(text: string): { date: Date; rest: string } | undefined {
+  const match = /^\s*(\d{4})\s*(?:[-./]\s*|년\s*)(\d{1,2})\s*(?:[-./]\s*|월\s*)(\d{1,2})\s*(?:일|\.)?(?:[\sT](.*))?$/.exec(text)
   if (!match) return undefined
-  const [year, month, day] = match.slice(1).map(Number)
+  const [year, month, day] = match.slice(1, 4).map(Number)
   const date = new Date(year, month - 1, day)
-  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : undefined
+  const exists = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+  return exists ? { date, rest: match[4] ?? '' } : undefined
+}
+
+/**
+ * A day and a time of day as spreadsheets write them — a day `parseRecordDate` reads, then `14:30` or `14:30:05` —
+ * as the form writes them, `2026-01-15T14:30`; undefined without a time, or with one that is not.
+ */
+export function parseRecordDateTime(text: string): string | undefined {
+  const day = readDay(text)
+  const time = day && readTime(day.rest)
+  return day && time ? `${isoDay(day.date)}T${time}` : undefined
+}
+
+/** A time of day — `14:30`, `9:05:07` — as the form writes one, `14:30` · `09:05:07`; undefined for anything else. */
+function readTime(text: string): string | undefined {
+  const time = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$/.exec(text)
+  if (!time) return undefined
+  const [hour, minute, second] = [Number(time[1]), Number(time[2]), time[3] === undefined ? undefined : Number(time[3])]
+  if (hour > 23 || minute > 59 || (second !== undefined && second > 59)) return undefined
+  return `${pad(hour)}:${pad(minute)}${second === undefined ? '' : `:${pad(second)}`}`
 }
 
 /** Longest value read as a code — a case number, not a sentence. */
@@ -261,14 +312,14 @@ export function planImport(rows: string[][], fields: ImportField[], uses?: (Colu
       if (column.use === 'name' && cell) record.name = cell
       if (column.use === 'date' && cell) {
         record.date = parseRecordDate(cell)
-        if (!record.date) problems.push({ row: index + 2, field: column.heading, value: cell })
+        if (!record.date) problems.push({ row: index + 2, field: column.heading, value: cell, reason: 'date' })
       }
       const field = column.field ? byName.get(column.field) : undefined
       if (!field) return
-      const { value, fits } = cellValue(field, cells[i] ?? '', names)
+      const { value, fits, reason } = cellValue(field, cells[i] ?? '', names)
       if (value === undefined) return
       record.values[field.name] = value
-      if (!fits) problems.push({ row: index + 2, field: field.name, value: cell, ...(field.reference ? { reason: 'reference' as const } : {}) })
+      if (!fits) problems.push({ row: index + 2, field: field.name, value: cell, ...(reason ? { reason } : {}) })
     })
     if (Object.keys(record.values).length === 0) {
       skipped++

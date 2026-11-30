@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellValue, importFields, matchColumns, parseRecordDate, planImport, recordsFromReply, rowsFromRecords, textPieces } from '../import.js'
+import { cellValue, importFields, matchColumns, parseRecordDate, parseRecordDateTime, planImport, recordsFromReply, rowsFromRecords, textPieces } from '../import.js'
 import { documentNames } from '../references.js'
 
 const template = `---
@@ -60,6 +60,23 @@ describe('cellValue', () => {
 
   it('fills nothing from an empty cell', () => {
     expect(cellValue(field('제목'), '  ')).toEqual({ fits: true })
+  })
+
+  it('keeps a day as the form writes one, so it reads as a day wherever the document is read', () => {
+    const [day, at] = importFields('@접수일: [date]\n@방문: [datetime-local]\n')
+    for (const written of ['2026-01-05', '2026/1/5', '2026. 1. 5.', '2026년 1월 5일', '2026-01-05 14:30']) {
+      expect([written, cellValue(day, written)]).toEqual([written, { value: '2026-01-05', fits: true }])
+    }
+    expect(cellValue(day, '2026-02-30')).toEqual({ value: '2026-02-30', fits: false, reason: 'date' })
+    expect(cellValue(day, '어제')).toEqual({ value: '어제', fits: false, reason: 'date' })
+    // What follows the day that is not a time — a range, a note — is not cut away: the cell is kept and reported.
+    expect(cellValue(day, '2026.1.5 ~ 2026.1.7')).toEqual({ value: '2026.1.5 ~ 2026.1.7', fits: false, reason: 'date' })
+    expect(cellValue(day, '2026-01-05 취소됨')).toEqual({ value: '2026-01-05 취소됨', fits: false, reason: 'date' })
+    expect(cellValue(at, '2026. 1. 5. 9:05')).toEqual({ value: '2026-01-05T09:05', fits: true })
+    expect(cellValue(at, '2026-01-05T14:30:07')).toEqual({ value: '2026-01-05T14:30:07', fits: true })
+    // A day alone is no day and time: it is kept as written and reported, not given a time it did not have.
+    expect(cellValue(at, '2026-01-05')).toEqual({ value: '2026-01-05', fits: false, reason: 'date' })
+    expect(cellValue(at, '2026-01-05 25:00')).toEqual({ value: '2026-01-05 25:00', fits: false, reason: 'date' })
   })
 })
 
@@ -181,7 +198,7 @@ describe('keeping who the imported records were', () => {
   it('reports a date it cannot read, and makes that record today', () => {
     const plan = planImport([['접수일', '제목'], ['2026-01-15', 'a'], ['어제', 'b']], fields, ['date', undefined])
     expect(plan.documents[1].date).toBeUndefined()
-    expect(plan.problems).toEqual([{ row: 3, field: '접수일', value: '어제' }])
+    expect(plan.problems).toEqual([{ row: 3, field: '접수일', value: '어제', reason: 'date' }])
   })
 
   it('does not take a column for dates when any of its values is not one', () => {
@@ -200,6 +217,14 @@ describe('keeping who the imported records were', () => {
     expect(day('2026-02-30')).toBeUndefined()
     expect(day('C-1001')).toBeUndefined()
     expect(day('')).toBeUndefined()
+    expect(parseRecordDateTime('2026/1/5 14:30')).toBe('2026-01-05T14:30')
+    expect(parseRecordDateTime('2026-01-05 오후')).toBeUndefined()
+  })
+
+  it('reports a cell of a date field that is no day, as the preview shows it, and keeps it as written', () => {
+    const plan = planImport([['제목', '접수일'], ['a', '2026. 1. 15.'], ['b', '지난주']], importFields('@제목: [text]\n@접수일: [date]\n'))
+    expect(plan.documents.map((d) => d.values['접수일'])).toEqual(['2026-01-15', '지난주'])
+    expect(plan.problems).toEqual([{ row: 3, field: '접수일', value: '지난주', reason: 'date' }])
   })
 })
 
