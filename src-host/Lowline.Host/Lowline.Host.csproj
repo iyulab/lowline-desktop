@@ -27,17 +27,17 @@
     <PackageReference Include="Formbase.DependencyInjection" Version="0.38.0" />
     <PackageReference Include="Formbase.Formdown" Version="0.38.0" />
     <PackageReference Include="Lowline" Version="0.12.2" />
-    <PackageReference Include="IronProw.Core" Version="0.21.0" />
-    <PackageReference Include="IronProw.IronHive" Version="0.21.0" />
-    <PackageReference Include="IronProw.LMSupply" Version="0.21.0" />
-    <PackageReference Include="LMSupply.Generator" Version="0.143.0" />
+    <PackageReference Include="IronProw.Core" Version="0.22.0" />
+    <PackageReference Include="IronProw.IronHive" Version="0.22.0" />
+    <PackageReference Include="IronProw.LMSupply" Version="0.22.0" />
+    <PackageReference Include="LMSupply.Generator" Version="0.144.0" />
     <PackageReference Include="FluxIndex.SDK" Version="0.108.0" />
     <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.108.0" />
     <PackageReference Include="TauriKit.Sidecar.Loopback.AspNetCore" Version="0.35.0" />
     <PackageReference Include="DesktopHost.Files" Version="0.8.0" />
-    <PackageReference Include="Undoc" Version="0.28.0" />
-    <PackageReference Include="Unhwp" Version="0.24.0" />
-    <PackageReference Include="Unpdf" Version="0.55.0" />
+    <PackageReference Include="Undoc" Version="0.29.0" />
+    <PackageReference Include="Unhwp" Version="0.24.1" />
+    <PackageReference Include="Unpdf" Version="0.55.1" />
   </ItemGroup>
 
 </Project>
