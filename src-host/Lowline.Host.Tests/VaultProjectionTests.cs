@@ -303,15 +303,17 @@ public sealed class VaultProjectionTests
             Visit("문서/2.md", """{"제목": "둘", "방문일": "2026-01-31"}"""),
             Visit("문서/3.md", """{"제목": "셋", "방문일": "2026-02-01"}"""),
             Visit("문서/4.md", """{"제목": "넷", "방문일": "다음 주쯤"}"""),
+            Visit("문서/5.md", """{"제목": "다섯", "방문일": "2026. 1. 16."}"""),
         ]), Ct);
 
         // The document with an unreadable date is still a row; only that field is empty, and it is said where.
+        // A date not written out as year-month-day is not guessed at, even one a reader would take for a day.
         Assert.Empty(result.Skipped);
-        var skip = Assert.Single(result.SkippedFields);
-        Assert.Equal(("문서/4.md", "방문일"), (skip.Path, skip.Field));
+        Assert.Equal([("문서/4.md", "방문일"), ("문서/5.md", "방문일")],
+            result.SkippedFields.Select(s => (s.Path, s.Field)).OrderBy(p => p.Path, StringComparer.Ordinal));
 
         var table = await vault.TableAsync("visit@1", Ct);
-        Assert.Equal(["문서/1.md", "문서/2.md", "문서/3.md", "문서/4.md"], table!.Rows.Select(r => r.Path));
+        Assert.Equal(["문서/1.md", "문서/2.md", "문서/3.md", "문서/4.md", "문서/5.md"], table!.Rows.Select(r => r.Path));
         // A date reads back as it was written, whatever the computer's time zone.
         Assert.Equal("2026-01-15", table.Rows[0].Values["방문일"]);
         Assert.Equal("2026-01-15T09:30", table.Rows[0].Values["예약"]);
