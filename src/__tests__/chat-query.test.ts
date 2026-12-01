@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { periodDays, planChecked, planWords, queryPlan, type ReadPlan } from '../chat-query.ts'
+import { namedDocuments, periodDays, planChecked, planWords, queryPlan, type ReadPlan } from '../chat-query.ts'
 import { countColumns, referringTemplates, templateSnapshot } from '../projection.ts'
 import { documentNames } from '../references.ts'
 import { strings } from '../strings.ts'
@@ -223,6 +223,42 @@ ${fence}`
   })
 })
 
+describe('namedDocuments — a document a plan names, as the vault the app read knows it', () => {
+  const columns = countColumns(
+    templateSnapshot(`---
+id: inquiry
+version: 1
+---
+@고객 -> customer: [select]
+@담당: [select options="장비,인사"]
+`),
+    [],
+  )
+  const names = documentNames([
+    { path: '문서/가나상사.md', id: 'c-1', template: 'customer@2', values: {} },
+    // A document the app named after its day is named without it too.
+    { path: '문서/2026-10-01-마바산업.md', id: 'c-5', template: 'customer@2', values: {} },
+    // Two of one name in one template: the name says neither.
+    { path: '서식2/같은이름.md', id: 'c-3', template: 'customer@2', values: {} },
+    { path: '서식3/같은이름.md', id: 'c-4', template: 'customer@2', values: {} },
+  ])
+  const asked = (value: string, op: 'equal' | 'contains' = 'equal') => ({ groupBy: ['담당'], filters: [{ column: '고객', op, value }], top: 2 })
+
+  it('keeps a document named in the field that refers to it as its id, and says it by its name', () => {
+    const plan = namedDocuments(asked('가나상사'), columns, names)
+    expect(plan).toEqual({ groupBy: ['담당'], filters: [{ column: '고객', op: 'equal', value: 'c-1' }], top: 2 })
+    expect(planWords({ ...plan, groupBy: [], top: undefined }, columns, names)).toBe(strings.queryEqual('고객', '가나상사'))
+    expect(namedDocuments(asked('마바산업'), columns, names).filters[0].value).toBe('c-5')
+  })
+
+  it('keeps a name no document has, or two have, as said — and leaves other conditions and fields alone', () => {
+    for (const said of ['없는회사', '같은이름']) expect(namedDocuments(asked(said), columns, names)).toEqual(asked(said))
+    expect(namedDocuments(asked('가나상사', 'contains'), columns, names)).toEqual(asked('가나상사', 'contains'))
+    const other = { groupBy: [], filters: [{ column: '담당', op: 'equal' as const, value: '가나상사' }] }
+    expect(namedDocuments(other, columns, names)).toEqual(other)
+  })
+})
+
 describe('what a reply asks to count of the documents that refer to the ones asked about', () => {
   const customer = templateSnapshot(`---
 id: customer
@@ -366,7 +402,7 @@ describe('planChecked — a "no such template" answer is checked against a vault
     let fresh = 0
     const { read, basis } = await planChecked(
       'stale',
-      (b) => (b === 'stale' ? unknown : planned),
+      async (b) => (b === 'stale' ? unknown : planned),
       async () => {
         fresh++
         return 'fresh'
@@ -381,7 +417,7 @@ describe('planChecked — a "no such template" answer is checked against a vault
     let fresh = 0
     const { read, basis } = await planChecked(
       'stale',
-      () => unknown,
+      async () => unknown,
       async () => {
         fresh++
         return 'fresh'
@@ -397,7 +433,7 @@ describe('planChecked — a "no such template" answer is checked against a vault
       let fresh = 0
       const { read, basis } = await planChecked(
         'first',
-        () => first,
+        async () => first,
         async () => {
           fresh++
           return 'fresh'

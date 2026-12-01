@@ -681,6 +681,18 @@ async fn host_weekly_counts(
     host_json(blocking(move || client.post_json("/weekly-counts", &body)).await?)
 }
 
+/// A model's reply to a question about a template's documents, read as a count to make (`request` =
+/// `{ reply, columns, referring, question }`).
+#[tauri::command]
+async fn host_query_plan(
+    request: serde_json::Value,
+    state: State<'_, HostState>,
+) -> Result<serde_json::Value, String> {
+    let client = state.client()?;
+    let body = request.to_string();
+    host_json(blocking(move || client.post_json("/query-plan", &body)).await?)
+}
+
 /// Runs a request to the sidecar off the async runtime.
 async fn blocking(
     request: impl FnOnce() -> Result<String, host::CallError> + Send + 'static,
@@ -1226,6 +1238,7 @@ pub fn run() {
             host_source_file,
             host_chat_extract,
             host_chat_query,
+            host_query_plan,
             credentials::model_key_kept,
             credentials::keep_model_key,
             credentials::forget_model_key

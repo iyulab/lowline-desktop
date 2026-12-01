@@ -39,6 +39,7 @@ public sealed class SnapshotContractTests
         ["host_similar"] = typeof(SimilarQuery),
         ["host_projection"] = typeof(ProjectionQuery),
         ["host_weekly_counts"] = typeof(WeeklyCountsQuery),
+        ["host_query_plan"] = typeof(QueryPlanRequest),
     };
 
     private static JsonObject Read(string file) =>

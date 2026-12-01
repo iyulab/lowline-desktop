@@ -1,7 +1,8 @@
 // The UI's only way to the vault: commands handled by the shell, which owns every file.
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, VaultSnapshot } from './projection.js'
+import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, TemplateField, VaultSnapshot } from './projection.js'
+import type { ReadPlan, ReferringCount } from './chat-query.js'
 import type { Presentation } from './events.js'
 import type { WeeklyCountsReport } from './weekly-counts.js'
 
@@ -224,6 +225,9 @@ export const about = {
   notices: () => invoke<string>('third_party_notices'),
 }
 
+/** A column as a plan is checked against it: what the reply may name it by, its kind, its choices, what it refers to. */
+const planColumn = ({ name, label, type, options, optionLabels, reference }: TemplateField) => ({ name, label, type, options, optionLabels, reference })
+
 export const host = {
   status: () => invoke<HostStatus>('host_status'),
   ingest: (snapshot: VaultSnapshot) => invoke<IngestResult>('host_ingest', { snapshot }),
@@ -238,6 +242,13 @@ export const host = {
    */
   aggregate: (template: string, groupBy: string[] = [], filters: ColumnFilter[] = [], evidence?: number, sum?: string) =>
     invoke<AggregateAnswer>('host_aggregate', { request: { template, groupBy, filters, evidence, sum } }),
+  /**
+   * A model's reply to `question`, read as a count to make: checked against the `columns` the asked template is counted
+   * by and the templates whose documents refer to it, on this computer's calendar. A document named in a reference
+   * field stays named as the reply said it (`namedDocuments`).
+   */
+  queryPlan: (reply: string, columns: readonly TemplateField[], referring: readonly ReferringCount[], question: string) =>
+    invoke<ReadPlan>('host_query_plan', { request: { reply, columns: columns.map(planColumn), referring: referring.map((r) => ({ ...r, columns: r.columns.map(planColumn) })), question } }),
   /**
    * `document` is the draft's vault path once it has been saved; a rejection there is not offered again. `typed` is what
    * the person has typed into the field so far: only a value that begins with it is offered.

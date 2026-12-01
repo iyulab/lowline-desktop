@@ -74,6 +74,16 @@ describe('the questions the sidecar is asked', () => {
     await host.similar('문서/2026-10-03-모니터.md')
     await host.projection('intake@2', [{ column: '부서', op: 'contains', value: 'sales' }])
     await host.weeklyCounts([{ at: '2026-10-03T00:00:00.000Z', template: 'intake@2', field: '담당', source: 'key', typed: 0 }])
+    // A reply to read as a plan, with the columns as the projection has them: what the sidecar does not read stays here.
+    await host.queryPlan(
+      '{"groupBy": ["담당"]}',
+      [
+        { name: '담당', label: '담당', type: 'select', multiple: false, options: ['장비', '총무'], optionLabels: { 장비: '장비팀' } },
+        { name: '고객', label: '고객', type: 'select', multiple: false, options: [], reference: 'customer' },
+      ],
+      [{ ref: 'inquiry@1', name: '문의', via: ['고객'], columns: [{ name: '요청', label: '요청', type: 'text', multiple: false, options: [], typed: true }] }],
+      '담당별로 몇 건?',
+    )
     // The shell hands a `request` on as the body; a table's template and filters it puts in one body as they are.
     const bodies = Object.fromEntries(invoked.map(([command, args]) => [command, 'request' in args ? args.request : args]))
     await expect(JSON.stringify(bodies, null, 2) + '\n').toMatchFileSnapshot('../../src-host/Lowline.Host.Tests/ui-requests.json')

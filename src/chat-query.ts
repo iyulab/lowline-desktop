@@ -44,16 +44,30 @@ export type ReadPlan =
   | { problem: 'bad-filter'; field: string }
 
 /**
+ * `plan` with each document a reference field is asked to equal named by its id: the reply names it as a person does,
+ * and which document a name is belongs to the vault the app read (`names`). A name no document has, or two have, is
+ * kept as said — it counts what the vault holds under it: none.
+ */
+export function namedDocuments(plan: QueryPlan, fields: readonly TemplateField[], names: DocumentNames): QueryPlan {
+  const filters = plan.filters.map((f) => {
+    const target = f.op === 'equal' ? fields.find((c) => c.name === f.column)?.reference : undefined
+    const id = target ? names.idOf(target, f.value) : undefined
+    return id ? { ...f, value: id } : f
+  })
+  return { ...plan, filters }
+}
+
+/**
  * Plans from what was known when the question went out — and, if that says the reply names a template that does not
  * exist, once more from `fresh()`: the vault read anew. "There is no such template" is a claim about the vault, and the
  * read it rests on is older than the time the model took to answer; a template made or renamed in between must not be
  * denied. Any other outcome is the first one's, and the vault is not read again for it.
  */
-export async function planChecked<B>(basis: B, plan: (basis: B) => ReadPlan, fresh: () => Promise<B>): Promise<{ read: ReadPlan; basis: B }> {
-  const read = plan(basis)
+export async function planChecked<B>(basis: B, plan: (basis: B) => Promise<ReadPlan>, fresh: () => Promise<B>): Promise<{ read: ReadPlan; basis: B }> {
+  const read = await plan(basis)
   if (!('problem' in read) || read.problem !== 'unknown-template') return { read, basis }
   const again = await fresh()
-  return { read: plan(again), basis: again }
+  return { read: await plan(again), basis: again }
 }
 
 const OPS = new Set(['equal', 'contains', 'atLeast', 'atMost', 'empty', 'period'])
