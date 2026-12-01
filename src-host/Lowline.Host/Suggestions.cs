@@ -31,11 +31,22 @@ public sealed record SuggestRequest(
 /// the precision the layer that gave the value promised when it was shown (for a check, the value held back), to be
 /// recorded with what the person does with it; absent when the engine reported none. <see cref="Confirmed"/>, with no value
 /// for want of history or of a shown precision, is how many of the template's documents confirmed the field — the count
-/// the reason was given from, for the UI to say as it is.
+/// the reason was given from, for the UI to say as it is. <see cref="Replay"/>, with no value for want of history or of a
+/// shown precision, is what a suggestion waits for and how far the replay of the documents settled so far came.
 /// </summary>
 public sealed record Suggestion(
     string? Value, string Mode, string? Source, string? Reason = null, double? Probability = null, string? Held = null,
-    double? Promise = null, int? Confirmed = null);
+    double? Promise = null, int? Confirmed = null, AbstainReplay? Replay = null);
+
+/// <summary>
+/// What a judgment field's values settled alongside wait for before they are suggested: the documents settled so far,
+/// replayed in order, must answer at least <see cref="Minimum"/> times and be right <see cref="Target"/> of them. When the
+/// thresholds were last chosen (on <see cref="ChosenOn"/> documents), the most precise threshold that answered that often
+/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often.
+/// A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
+/// from these numbers rather than a count of documents: how many it takes depends on what the documents hold.
+/// </summary>
+public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -720,10 +731,13 @@ public sealed class Suggestions : IDisposable
     private Suggestion Abstain(string template, string field)
     {
         var confirmed = Confirmed(template, field);
+        var report = Report(template, field);
         var reason = confirmed == 0 ? Abstention.NoHistory
-            : Report(template, field)?.Key is null ? Abstention.BelowTarget
+            : report?.Key is null ? Abstention.BelowTarget
             : Abstention.Undecided;
-        return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed);
+        var replay = reason == Abstention.Undecided ? null
+            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision);
+        return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed, Replay: replay);
     }
 
     /// <summary>

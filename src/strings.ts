@@ -1,6 +1,6 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
 import type { TemplateProblem } from './documents.js'
-import type { Abstention, FieldCurve, TypedReplay } from './projection.js'
+import type { AbstainReplay, Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
 interface Replayed {
   answerRate: number
@@ -21,6 +21,29 @@ function promiseTail(replay: Replayed): string {
   const latest = replay.lookups > replay.promiseOver ? `최근 ${replay.promiseOver.toLocaleString('ko-KR')}건의 ` : ''
   return ` — 앞으로는 적어도 ${Math.round(replay.promise * 100)}% 맞으리라 봅니다(${latest}제안 ${Math.round(replay.promiseAnswered).toLocaleString('ko-KR')}건으로 셈)`
 }
+
+const percent = (rate: number) => `${Math.round(rate * 100)}%`
+
+/**
+ * What a judgment field's suggestion waits for, in the sidecar's own numbers — a condition it needs, not one that brings
+ * it: a replay at the target overall can still hold a band that falls short.
+ */
+const waitsFor = (r: AbstainReplay) =>
+  `저장된 기록을 순서대로 다시 맞혀 보아 함께 확정된 값이 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+
+/**
+ * Why the values settled alongside are not suggested yet: how far the replay came against what it waits for. The replay
+ * ran over the template's saved records (`chosenOn`), as the learning view calls them — not over the documents that
+ * confirmed this field (`learned`), which can be fewer.
+ */
+const belowTarget = (learned: number, r: AbstainReplay) =>
+  r.chosenOn === null
+    ? `확정한 ${learned}건으로는 아직 저장된 기록을 다시 맞혀 보지 않았습니다. ${waitsFor(r)}`
+    : r.answered === null || r.precision === null
+      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 답한 것이 아직 ${r.minimum}번에 못 미칩니다. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+      : r.precision < r.target
+        ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았습니다. ${percent(r.target)} 이상이어야 제안합니다.`
+        : `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았지만, 그 가운데 일부 구간이 ${percent(r.target)}에 못 미쳐 아직 제안하지 않습니다.`
 
 export const strings = {
   appName: 'Lowline',
@@ -147,16 +170,20 @@ export const strings = {
             : `lowline.suggest의 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
-  judgmentAbstained: (reason: Abstention | null | undefined, learned: number, cases = false) =>
+  // `replay`: what a suggestion waits for, as the sidecar's replay of the settled documents found it — said by its
+  // numbers, never by a count of documents, which depends on what the documents hold.
+  judgmentAbstained: (reason: Abstention | null | undefined, learned: number, cases = false, replay: AbstainReplay | null = null) =>
     reason === 'together'
       ? `함께 정하는 칸이 아직 확실하지 않아 비웠습니다.`
       : reason === 'checked-together'
       ? `이번에는 이 칸을 제안 없이 직접 정해 주세요.`
       : reason === 'no-history' || (!reason && learned === 0)
-      ? `확정한 문서가 아직 없어 제안하지 않습니다. 저장할 때마다 배웁니다.`
+      ? `확정한 문서가 아직 없어 제안하지 않습니다. 저장할 때마다 배웁니다.` + (replay ? ` ${waitsFor(replay)}` : '')
       : (reason === 'undecided'
           ? `지금 입력한 값들로는 함께 확정된 값이 정해지지 않아 비워 둡니다.`
-          : `확정한 ${learned}건으로는 함께 확정된 값이 목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다.`) +
+          : replay
+            ? belowTarget(learned, replay)
+            : `확정한 ${learned}건으로는 함께 확정된 값이 목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다.`) +
         (cases ? ` 아래 '비슷한 사례'에서 다른 문서가 확정한 값을 볼 수 있습니다.` : ''),
   // The field was drawn to check it (one in twenty): nothing is shown, and what is entered teaches how often it is right.
   judgmentCheck: '확인용 — 이번에는 제안 없이 직접 입력해 주세요. 입력한 값으로 제안이 얼마나 맞는지 잽니다.',
@@ -557,9 +584,12 @@ export const strings = {
 } as const
 
 /**
- * The sample a new vault starts with: an intake form with one judgment field turned on, so saving a
- * few requests shows what suggestions are. It holds no documents — suggestions learn only from what
- * a person confirms. Provisional: which domains the app's samples come from is still open.
+ * The sample a new vault starts with: an intake form with one judgment field turned on, to show what
+ * suggestions are once enough requests are saved. It holds no documents — suggestions learn only from
+ * what a person confirms. Enough is not a few: measured on the sidecar (`SampleFirstSuggestionTests`),
+ * the first suggestion comes after 15 saved requests when 부서 alone decides 담당, and after 40 to 50
+ * when only the request's words do — the field's note says how far the replay has come. Provisional:
+ * which domains the app's samples come from is still open.
  */
 export function sampleTemplate(id: string): string {
   return `---

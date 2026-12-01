@@ -2,7 +2,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit'
 import type { FieldStates } from '@formdown/ui'
 import { isEmpty, type FieldValues } from './documents.js'
 import { charactersTyped, checkEvents, fillOrder, presentation, suggestionEvents, type Check, type Offer } from './events.js'
-import type { Abstention, Suggestion, TemplateSnapshot } from './projection.js'
+import type { AbstainReplay, Abstention, Suggestion, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
 import { host, vault } from './vault-client.js'
 import { readVault, syncVault } from './vault-snapshot.js'
@@ -11,6 +11,13 @@ import { readVault, syncVault } from './vault-snapshot.js'
 const SUGGEST_DELAY_MS = 300
 
 /** What the panel reads from the view that holds it: the open draft and its form's values. */
+
+/** Why a field the sidecar answered has no suggestion, as it said it. */
+interface Abstained {
+  reason: Abstention | null
+  confirmed: number
+  replay: AbstainReplay | null
+}
 export interface JudgmentSource {
   /** The open draft's template reference, and its document id once it has one; undefined when nothing is open. */
   draft(): { templateRef?: string; id?: string } | undefined
@@ -33,7 +40,7 @@ export class JudgmentController implements ReactiveController {
   /** Suggestions for the draft's empty judgment fields, by field name. */
   suggestions = new Map<string, Suggestion>()
   /** Judgment fields asked for a suggestion and given none, with why — or `unavailable` when asking failed. */
-  abstained = new Map<string, { reason: Abstention | null; confirmed: number } | 'unavailable'>()
+  abstained = new Map<string, Abstained | 'unavailable'>()
   /** The open draft's template has judgment fields, and the sidecar that suggests for them did not start. */
   unavailable = false
   /** Every suggestion shown since the draft was opened or last saved: what a save confirms or not. */
@@ -322,7 +329,7 @@ export class JudgmentController implements ReactiveController {
         note:
           abstained === 'unavailable'
             ? strings.judgmentUnavailable
-            : strings.judgmentAbstained(abstained.reason, abstained.confirmed, this.source.hasCases()),
+            : strings.judgmentAbstained(abstained.reason, abstained.confirmed, this.source.hasCases(), abstained.replay),
       }
     }
     return states
@@ -340,7 +347,7 @@ export class JudgmentController implements ReactiveController {
     const run = ++this.suggestRun
     const values = { ...this.source.values() }
     const next = new Map<string, Suggestion>()
-    const abstained = new Map<string, { reason: Abstention | null; confirmed: number } | 'unavailable'>()
+    const abstained = new Map<string, Abstained | 'unavailable'>()
     const typedWhenAsked = new Map<string, number>()
     const drawn = new Map<string, Suggestion>()
     // Fields asked about, not being typed into, that are now shown no value: what was offered in them before is gone
@@ -374,7 +381,7 @@ export class JudgmentController implements ReactiveController {
           if (suggestion.value !== null && suggestion.value !== typed) next.set(field, suggestion)
         } else if (suggestion.value !== null) next.set(field, suggestion)
         else {
-          abstained.set(field, { reason: suggestion.reason ?? null, confirmed: suggestion.confirmed ?? 0 })
+          abstained.set(field, { reason: suggestion.reason ?? null, confirmed: suggestion.confirmed ?? 0, replay: suggestion.replay ?? null })
           withdrawn.add(field)
         }
         typedWhenAsked.set(field, charactersTyped(typed))

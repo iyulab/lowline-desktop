@@ -526,4 +526,21 @@ export interface Suggestion {
    * template's documents confirmed the field, as the sidecar counted them for the reason.
    */
   confirmed?: number | null
+  /** For `abstain` for want of history or of a shown precision (`no-history`, `below-target`): what a suggestion waits for. */
+  replay?: AbstainReplay | null
+}
+
+/**
+ * What a judgment field's values settled alongside wait for: the documents settled so far, replayed in order, must answer
+ * at least `minimum` times and be right `target` of them. When the thresholds were last chosen (on `chosenOn` documents),
+ * the most precise threshold that answered that often answered `answered` times, `precision` of them right — both null
+ * when none answered that often. A precision at the target with no suggestion: a band of those answers fell short. How
+ * many documents it takes depends on what they hold, so it is said by these numbers, not by a count of documents.
+ */
+export interface AbstainReplay {
+  minimum: number
+  target: number
+  chosenOn: number | null
+  answered: number | null
+  precision: number | null
 }

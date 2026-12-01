@@ -28,11 +28,12 @@ export default {
     await app.cdp.waitFor(`__e2e.one('[data-field-name="요청"]')?.textContent === ''`, 'an empty form')
     await app.fill('[data-field-name="요청"]', '노트북 배터리 문제 16')
     const why = await app.cdp.waitFor(
-      `__e2e.all('[data-formdown-note="담당"]').map((el) => el.textContent.trim()).find((t) => t.includes('목표만큼'))`,
+      `__e2e.all('[data-formdown-note="담당"]').map((el) => el.textContent.trim()).find((t) => t.includes('맞혀 보니'))`,
       'why 담당 has no suggestion',
       { timeoutMs: 30_000 },
     )
-    assert.equal(why, '확정한 15건으로는 함께 확정된 값이 목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다.')
+    // How far the replay came, in the sidecar's numbers — not a count of documents still to save.
+    assert.match(why, /^저장된 기록 15건을 다시 맞혀 보니 함께 확정된 값이 \d+번 답해 \d+% 맞았습니다\. 80% 이상이어야 제안합니다\.$/)
     assert.equal(await app.cdp.evaluate(`__e2e.all('.formdown-suggestion').length`), 0, 'nothing offered')
     await app.noAlert()
 

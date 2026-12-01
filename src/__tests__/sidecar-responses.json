@@ -436,7 +436,8 @@
       "probability": null,
       "held": null,
       "promise": 0,
-      "confirmed": null
+      "confirmed": null,
+      "replay": null
     },
     {
       "value": null,
@@ -446,7 +447,14 @@
       "probability": null,
       "held": null,
       "promise": null,
-      "confirmed": 0
+      "confirmed": 0,
+      "replay": {
+        "minimum": 0,
+        "target": 0,
+        "chosenOn": 0,
+        "answered": 0,
+        "precision": 0
+      }
     },
     {
       "value": null,
@@ -456,7 +464,8 @@
       "probability": null,
       "held": null,
       "promise": null,
-      "confirmed": null
+      "confirmed": null,
+      "replay": null
     },
     {
       "value": null,
@@ -466,7 +475,8 @@
       "probability": 0,
       "held": "장비",
       "promise": 0,
-      "confirmed": null
+      "confirmed": null,
+      "replay": null
     },
     {
       "value": "32",
@@ -476,7 +486,8 @@
       "probability": null,
       "held": null,
       "promise": 0,
-      "confirmed": null
+      "confirmed": null,
+      "replay": null
     },
     {
       "value": "화면",
@@ -486,7 +497,8 @@
       "probability": null,
       "held": null,
       "promise": 0,
-      "confirmed": null
+      "confirmed": null,
+      "replay": null
     }
   ],
   "search": [
