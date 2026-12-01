@@ -35,9 +35,9 @@
     <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.109.0" />
     <PackageReference Include="TauriKit.Sidecar.Loopback.AspNetCore" Version="0.35.1" />
     <PackageReference Include="DesktopHost.Files" Version="0.8.0" />
-    <PackageReference Include="Undoc" Version="0.29.0" />
-    <PackageReference Include="Unhwp" Version="0.24.1" />
-    <PackageReference Include="Unpdf" Version="0.55.1" />
+    <PackageReference Include="Undoc" Version="0.30.0" />
+    <PackageReference Include="Unhwp" Version="0.24.2" />
+    <PackageReference Include="Unpdf" Version="0.56.0" />
   </ItemGroup>
 
 </Project>
