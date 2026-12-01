@@ -44,9 +44,9 @@ public static class ChatQuery
         답하는 법:
         - JSON 객체 하나만 ```json 코드 블록에 담아 답합니다. 다른 말은 쓰지 않습니다.
         - `groupBy`: 무엇별로 셀지 — 칸 이름의 배열(`@` 없이). 전체 건수만 물으면 `[]`.
-        - `filters`: 어떤 기록만 셀지 — `{"field": 칸 이름, "op": 조건, "value": 값}`의 배열. 조건은 `equal`(같음), `contains`(글에 포함), `atLeast`(이상), `atMost`(이하), `empty`(비어 있음, 값 없이), `period`(날짜 칸의 기간).
+        - `filters`: 어떤 기록만 셀지 — `{"field": 칸 이름, "op": 조건, "value": 값}`의 배열. 조건은 {{Ops}}.
         - `filters`에는 질문이 말한 조건만 넣습니다. 질문이 거르라고 하지 않으면 `[]`입니다 — 「가장 많은」「~별」은 거르는 조건이 아닙니다.
-        - 「오늘·어제·이번 주·지난주·이번 달·지난달·올해·작년」은 날짜를 계산하지 말고 `period`로 씁니다 — 값은 `today`, `yesterday`, `this-week`, `last-week`, `this-month`, `last-month`, `this-year`, `last-year` 중 하나. 날짜는 Lowline이 셉니다.
+        - 「오늘·어제·이번 주·지난주·이번 달·지난달·올해·작년」은 날짜를 계산하지 말고 `period`로 씁니다 — 값은 {{PeriodWords}} 중 하나. 날짜는 Lowline이 셉니다.
         - 달 하나나 해 하나를 말하면 그것도 `period`로 씁니다 — 값은 달이면 `YYYY-MM`, 해면 `YYYY`. 오늘은 {{today:yyyy-MM-dd}}이니 「작년 12월」은 `{{today.Year - 1}}-12`, 「3월」은 `{{today.Year}}-03`입니다.
         - `period`의 값은 위의 낱말 하나, `YYYY-MM` 하나, `YYYY` 하나 중 하나입니다. 둘을 섞어 쓰지 않습니다.
         - 「9월 1일부터」처럼 날을 직접 말한 질문만 `atLeast`·`atMost`에 `YYYY-MM-DD`로 씁니다(연도를 말하지 않으면 올해).
@@ -149,6 +149,12 @@ public static class ChatQuery
         referring.Columns.FirstOrDefault(c => IsNumber(c) && !c.Name.Contains('.')) is { } number
             ? "\n" + $$"""이 서식의 문서마다 {{referring.Name}} 기록의 숫자 칸을 더하려면(「{{number.Name}} 합계」) `sum`을 함께 씁니다: `{"of": "{{referring.Name}}", "groupBy": ["{{referring.Via[0]}}"], "sum": "{{number.Name}}"}`."""
             : "";
+
+    /// <summary>The conditions a plan may put, as the model is told them — the list the reply is checked against.</summary>
+    private static string Ops => string.Join(", ", QueryOp.All.Select(o => $"`{o.Name}`({o.Said})"));
+
+    /// <summary>The periods a plan may name relative to today — the ones the reply is read by.</summary>
+    private static string PeriodWords => string.Join(", ", QueryPlans.Periods.Select(p => $"`{p}`"));
 
     private static bool IsNumber(ReferredColumn c) => c.Type is "number" or "range";
 

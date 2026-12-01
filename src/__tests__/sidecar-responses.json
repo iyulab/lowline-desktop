@@ -807,8 +807,61 @@
       "unreadable",
       "empty",
       "too-long"
+    ],
+    "queryProblem": [
+      "no-plan",
+      "unknown-template",
+      "unknown-field",
+      "bad-filter"
     ]
   },
+  "queryPlan": [
+    {
+      "plan": {
+        "groupBy": [
+          "청구서"
+        ],
+        "filters": [
+          {
+            "column": "수량",
+            "op": "atLeast",
+            "value": "2"
+          }
+        ],
+        "top": 0,
+        "of": "item@1",
+        "sum": "수량"
+      }
+    }
+  ],
+  "queryUnanswerable": [
+    {
+      "unanswerable": "칸이 없습니다"
+    }
+  ],
+  "queryNoPlan": [
+    {
+      "problem": "no-plan"
+    }
+  ],
+  "queryUnknownTemplate": [
+    {
+      "problem": "unknown-template",
+      "template": "메모"
+    }
+  ],
+  "queryUnknownField": [
+    {
+      "problem": "unknown-field",
+      "field": "담당"
+    }
+  ],
+  "queryBadFilter": [
+    {
+      "problem": "bad-filter",
+      "field": "지역"
+    }
+  ],
   "weeklyCounts": {
     "formRefs": [
       "intake@1"

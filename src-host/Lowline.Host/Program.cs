@@ -99,6 +99,10 @@ app.MapPost("/files/markdown", (SourceFileRequest request) => SourceFiles.Read(r
 app.MapPost("/chat/query", (ChatQueryRequest request, LocalModels local, CancellationToken ct) =>
     ChatQuery.ReplyAsync(request, local, ChatAuthoring.Deadline, ct));
 
+// A model's reply to such a question, read as a count to make and checked against the template — on this computer's
+// calendar, as the model is told the day it is.
+app.MapPost("/query-plan", (QueryPlanRequest request) => QueryPlans.Read(request, DateOnly.FromDateTime(DateTime.Now)));
+
 // The records the model reads out of text pasted to bring them in, as values of the template's fields.
 app.MapPost("/chat/extract", (ChatExtractRequest request, LocalModels local, CancellationToken ct) =>
     ChatExtraction.ReplyAsync(request, local, ChatAuthoring.Deadline, ct));

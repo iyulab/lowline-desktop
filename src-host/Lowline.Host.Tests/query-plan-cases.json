@@ -1,0 +1,4321 @@
+{
+  "note": "Plans the app's own reading gave before it moved to the sidecar: the reply, the columns, today and the question each read the same, key for key.",
+  "plans": [
+    {
+      "name": "plan-01",
+      "reply": "```json\n{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"방문한 날\", \"op\": \"atLeast\", \"value\": \"2026-09-01\"}, {\"field\": \"방문일\", \"op\": \"atMost\", \"value\": \"2026-09-30\"}], \"top\": 2}\n```",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2026-09-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2026-09-30"
+            }
+          ],
+          "top": 2
+        }
+      }
+    },
+    {
+      "name": "plan-02",
+      "reply": "{\"groupBy\": []}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-03",
+      "reply": "{\"groupBy\": [\"@원인\", \"원인\"], \"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}], \"top\": 0}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "지역",
+              "op": "empty",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-04",
+      "reply": "세어 보겠습니다.",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "no-plan"
+      }
+    },
+    {
+      "name": "plan-05",
+      "reply": "{\"groupBy\": [\"담당\"]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "담당"
+      }
+    },
+    {
+      "name": "plan-06",
+      "reply": "{\"filters\": [{\"field\": \"원인\", \"op\": \"like\", \"value\": \"부\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "원인"
+      }
+    },
+    {
+      "name": "plan-07",
+      "reply": "{\"filters\": [{\"field\": \"원인\", \"op\": \"equal\", \"value\": \"배터리\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "원인"
+      }
+    },
+    {
+      "name": "plan-08",
+      "reply": "{\"filters\": [{\"field\": \"지역\", \"op\": \"contains\", \"value\": \" \"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "지역"
+      }
+    },
+    {
+      "name": "plan-09",
+      "reply": "{\"groupBy\": [\"결과\"], \"filters\": [{\"field\": \"유형\", \"op\": \"equal\", \"value\": \"높음\"}]}",
+      "columns": [
+        {
+          "name": "유형",
+          "label": "유형",
+          "type": "select",
+          "options": [
+            "정기",
+            "민원"
+          ]
+        },
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "높음",
+            "낮음"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "적합",
+            "부적합",
+            "낮음"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "위험도 높음 검사는 결과별로 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "결과"
+          ],
+          "filters": [
+            {
+              "column": "위험도",
+              "op": "equal",
+              "value": "높음"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-10",
+      "reply": "{\"groupBy\": [\"결과\"], \"filters\": [{\"field\": \"유형\", \"op\": \"equal\", \"value\": \"높음\"}]}",
+      "columns": [
+        {
+          "name": "유형",
+          "label": "유형",
+          "type": "select",
+          "options": [
+            "정기",
+            "민원"
+          ]
+        },
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "높음",
+            "낮음"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "적합",
+            "부적합",
+            "낮음"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "결과별로 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "결과"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-11",
+      "reply": "{\"filters\": [{\"field\": \"유형\", \"op\": \"equal\", \"value\": \"낮음\"}]}",
+      "columns": [
+        {
+          "name": "유형",
+          "label": "유형",
+          "type": "select",
+          "options": [
+            "정기",
+            "민원"
+          ]
+        },
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "높음",
+            "낮음"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "적합",
+            "부적합",
+            "낮음"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "유형"
+      }
+    },
+    {
+      "name": "plan-12",
+      "reply": "{\"filters\": [{\"field\": \"유형\", \"op\": \"equal\", \"value\": \"긴급\"}]}",
+      "columns": [
+        {
+          "name": "유형",
+          "label": "유형",
+          "type": "select",
+          "options": [
+            "정기",
+            "민원"
+          ]
+        },
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "높음",
+            "낮음"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "적합",
+            "부적합",
+            "낮음"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "유형"
+      }
+    },
+    {
+      "name": "plan-13",
+      "reply": "{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "원인별로 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-14",
+      "reply": "{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "지역이 비어 있는 것 원인별로?",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "지역",
+              "op": "empty",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-15",
+      "reply": "{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "지역 안 적힌 기록은 원인별로?",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "지역",
+              "op": "empty",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-16",
+      "reply": "{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "지역 없는 방문 원인별로",
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "지역",
+              "op": "empty",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-17",
+      "reply": "{\"groupBy\": [], \"filters\": [{\"field\": \"결과\", \"op\": \"equal\", \"value\": \"fail\"}]}",
+      "columns": [
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "Risk 1 (High)",
+            "Risk 2 (Medium)"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "pass",
+            "fail"
+          ],
+          "optionLabels": {
+            "pass": "합격",
+            "fail": "불합격"
+          }
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "위험도별로 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-18",
+      "reply": "{\"groupBy\": [], \"filters\": [{\"field\": \"결과\", \"op\": \"equal\", \"value\": \"fail\"}]}",
+      "columns": [
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "Risk 1 (High)",
+            "Risk 2 (Medium)"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "pass",
+            "fail"
+          ],
+          "optionLabels": {
+            "pass": "합격",
+            "fail": "불합격"
+          }
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "불합격은 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "결과",
+              "op": "equal",
+              "value": "fail"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-19",
+      "reply": "{\"groupBy\": [], \"filters\": [{\"field\": \"결과\", \"op\": \"equal\", \"value\": \"fail\"}]}",
+      "columns": [
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "Risk 1 (High)",
+            "Risk 2 (Medium)"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "pass",
+            "fail"
+          ],
+          "optionLabels": {
+            "pass": "합격",
+            "fail": "불합격"
+          }
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "FAIL 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "결과",
+              "op": "equal",
+              "value": "fail"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-20",
+      "reply": "{\"groupBy\": [], \"filters\": [{\"field\": \"위험도\", \"op\": \"equal\", \"value\": \"Risk 1 (High)\"}]}",
+      "columns": [
+        {
+          "name": "위험도",
+          "label": "위험도",
+          "type": "select",
+          "options": [
+            "Risk 1 (High)",
+            "Risk 2 (Medium)"
+          ]
+        },
+        {
+          "name": "결과",
+          "label": "결과",
+          "type": "select",
+          "options": [
+            "pass",
+            "fail"
+          ],
+          "optionLabels": {
+            "pass": "합격",
+            "fail": "불합격"
+          }
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "question": "위험도 높음(Risk 1) 검사는 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "위험도",
+              "op": "equal",
+              "value": "Risk 1 (High)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-21",
+      "reply": "{\"unanswerable\": \"담당자 칸이 없습니다\"}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "unanswerable": "담당자 칸이 없습니다"
+      }
+    },
+    {
+      "name": "plan-22",
+      "reply": "{\"groupBy\": [\"원인\"], \"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"last-month\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2026-09-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2026-09-30"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-23",
+      "reply": "{\"filters\": [{\"field\": \"접수\", \"op\": \"period\", \"value\": \"today\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "접수",
+              "op": "atLeast",
+              "value": "2026-10-14T00:00"
+            },
+            {
+              "column": "접수",
+              "op": "atMost",
+              "value": "2026-10-14T23:59:59"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-24",
+      "reply": "{\"filters\": [{\"field\": \"지역\", \"op\": \"period\", \"value\": \"this-week\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "지역"
+      }
+    },
+    {
+      "name": "plan-25",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"last-quarter\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "방문일"
+      }
+    },
+    {
+      "name": "plan-26",
+      "reply": "{\"groupBy\": [\"지역\"], \"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"2025-12\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "지역"
+          ],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2025-12-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2025-12-31"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-27",
+      "reply": "```json\n{\"groupBy\": [\"담당\"], \"filters\": [{\"field\": \"고객.지역\", \"op\": \"equal\", \"value\": \"서울\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "담당"
+          ],
+          "filters": [
+            {
+              "column": "고객.지역",
+              "op": "equal",
+              "value": "서울"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-28",
+      "reply": "```json\n{\"groupBy\": [\"담당\"], \"filters\": [{\"field\": \"고객.지역\", \"op\": \"equal\", \"value\": \"대구\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "고객.지역"
+      }
+    },
+    {
+      "name": "plan-29",
+      "reply": "```json\n{\"groupBy\": [\"담당\"], \"filters\": [{\"field\": \"고객.담당자\", \"op\": \"empty\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "고객.담당자"
+      }
+    },
+    {
+      "name": "plan-30",
+      "reply": "```json\n{\"filters\": [{\"field\": \"고객\", \"op\": \"equal\", \"value\": \"가나상사\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "고객",
+              "op": "equal",
+              "value": "가나상사"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-31",
+      "reply": "```json\n{\"filters\": [{\"field\": \"고객\", \"op\": \"equal\", \"value\": \"마바산업\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "고객",
+              "op": "equal",
+              "value": "마바산업"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-32",
+      "reply": "```json\n{\"filters\": [{\"field\": \"고객\", \"op\": \"equal\", \"value\": \"없는회사\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "고객",
+              "op": "equal",
+              "value": "없는회사"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-33",
+      "reply": "```json\n{\"filters\": [{\"field\": \"고객\", \"op\": \"equal\", \"value\": \"같은이름\"}]}\n```",
+      "columns": [
+        {
+          "name": "고객",
+          "label": "고객",
+          "type": "select",
+          "options": [],
+          "reference": "customer"
+        },
+        {
+          "name": "담당",
+          "label": "담당",
+          "type": "select",
+          "options": [
+            "장비",
+            "인사"
+          ]
+        },
+        {
+          "name": "접수일",
+          "label": "접수일",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "고객.이름",
+          "label": "고객.이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "고객.지역",
+          "label": "고객.지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "고객",
+              "op": "equal",
+              "value": "같은이름"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-34",
+      "reply": "```json\n{\"of\": \"문의\", \"groupBy\": [\"고객\"], \"top\": 3}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객"
+          ],
+          "filters": [],
+          "top": 3,
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-35",
+      "reply": "```json\n{\"of\": \"inquiry\", \"groupBy\": [\"고객\"], \"top\": 3}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객"
+          ],
+          "filters": [],
+          "top": 3,
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-36",
+      "reply": "```json\n{\"of\": \"문의\", \"groupBy\": [\"고객\"], \"filters\": [{\"field\": \"고객.지역\", \"op\": \"equal\", \"value\": \"서울\"}, {\"field\": \"분류\", \"op\": \"equal\", \"value\": \"반품\"}]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객"
+          ],
+          "filters": [
+            {
+              "column": "고객.지역",
+              "op": "equal",
+              "value": "서울"
+            },
+            {
+              "column": "분류",
+              "op": "equal",
+              "value": "반품"
+            }
+          ],
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-37",
+      "reply": "```json\n{\"of\": \"메모\", \"groupBy\": []}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "problem": "unknown-template",
+        "template": "메모"
+      }
+    },
+    {
+      "name": "plan-38",
+      "reply": "```json\n{\"groupBy\": [\"지역\"]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "지역"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-39",
+      "reply": "```json\n{\"groupBy\": [\"고객\"], \"filters\": [{\"field\": \"분류\", \"op\": \"equal\", \"value\": \"반품\"}]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객"
+          ],
+          "filters": [
+            {
+              "column": "분류",
+              "op": "equal",
+              "value": "반품"
+            }
+          ],
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-40",
+      "reply": "```json\n{\"groupBy\": [\"지역\", \"분류\"]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객.지역",
+            "분류"
+          ],
+          "filters": [],
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-41",
+      "reply": "```json\n{\"of\": \"문의\", \"groupBy\": [\"지역\"]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "고객.지역"
+          ],
+          "filters": [],
+          "of": "inquiry@1"
+        }
+      }
+    },
+    {
+      "name": "plan-42",
+      "reply": "```json\n{\"groupBy\": [\"담당자\"]}\n```",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "select",
+          "options": [
+            "서울",
+            "부산"
+          ]
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "inquiry@1",
+          "name": "문의",
+          "via": [
+            "고객"
+          ],
+          "columns": [
+            {
+              "name": "고객",
+              "label": "고객",
+              "type": "select",
+              "options": [],
+              "reference": "customer"
+            },
+            {
+              "name": "분류",
+              "label": "분류",
+              "type": "select",
+              "options": [
+                "배송",
+                "반품"
+              ]
+            },
+            {
+              "name": "고객.이름",
+              "label": "고객.이름",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "고객.지역",
+              "label": "고객.지역",
+              "type": "select",
+              "options": [
+                "서울",
+                "부산"
+              ]
+            }
+          ]
+        }
+      ],
+      "read": {
+        "problem": "unknown-field",
+        "field": "담당자"
+      }
+    },
+    {
+      "name": "plan-43",
+      "reply": "{\"groupBy\": [\"청구서\"], \"sum\": \"금액\"}",
+      "columns": [
+        {
+          "name": "청구서",
+          "label": "청구서",
+          "type": "select",
+          "options": [],
+          "reference": "request"
+        },
+        {
+          "name": "품명",
+          "label": "품명",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수량",
+          "label": "수량",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "단가",
+          "label": "단가",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "금액",
+          "label": "금액",
+          "type": "number",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "청구서"
+          ],
+          "filters": [],
+          "sum": "금액"
+        }
+      }
+    },
+    {
+      "name": "plan-44",
+      "reply": "{\"groupBy\": [], \"sum\": \"\"}",
+      "columns": [
+        {
+          "name": "청구서",
+          "label": "청구서",
+          "type": "select",
+          "options": [],
+          "reference": "request"
+        },
+        {
+          "name": "품명",
+          "label": "품명",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수량",
+          "label": "수량",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "단가",
+          "label": "단가",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "금액",
+          "label": "금액",
+          "type": "number",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-45",
+      "reply": "{\"groupBy\": [], \"sum\": \"품명\"}",
+      "columns": [
+        {
+          "name": "청구서",
+          "label": "청구서",
+          "type": "select",
+          "options": [],
+          "reference": "request"
+        },
+        {
+          "name": "품명",
+          "label": "품명",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수량",
+          "label": "수량",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "단가",
+          "label": "단가",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "금액",
+          "label": "금액",
+          "type": "number",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-46",
+      "reply": "{\"groupBy\": [], \"sum\": \"합계\"}",
+      "columns": [
+        {
+          "name": "청구서",
+          "label": "청구서",
+          "type": "select",
+          "options": [],
+          "reference": "request"
+        },
+        {
+          "name": "품명",
+          "label": "품명",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수량",
+          "label": "수량",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "단가",
+          "label": "단가",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "금액",
+          "label": "금액",
+          "type": "number",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "합계"
+      }
+    },
+    {
+      "name": "plan-47",
+      "reply": "{\"of\": \"청구 품목\", \"groupBy\": [\"청구서\"], \"sum\": \"금액\"}",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "item@1",
+          "name": "청구 품목",
+          "via": [
+            "청구서"
+          ],
+          "columns": [
+            {
+              "name": "청구서",
+              "label": "청구서",
+              "type": "select",
+              "options": [],
+              "reference": "request"
+            },
+            {
+              "name": "품명",
+              "label": "품명",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "수량",
+              "label": "수량",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "단가",
+              "label": "단가",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "금액",
+              "label": "금액",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "청구서.이름",
+              "label": "청구서.이름",
+              "type": "text",
+              "options": []
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "청구서"
+          ],
+          "filters": [],
+          "of": "item@1",
+          "sum": "금액"
+        }
+      }
+    },
+    {
+      "name": "plan-48",
+      "reply": "{\"groupBy\": [\"청구서\"], \"sum\": \"금액\"}",
+      "columns": [
+        {
+          "name": "이름",
+          "label": "이름",
+          "type": "text",
+          "options": []
+        }
+      ],
+      "today": "2026-12-01",
+      "referring": [
+        {
+          "ref": "item@1",
+          "name": "청구 품목",
+          "via": [
+            "청구서"
+          ],
+          "columns": [
+            {
+              "name": "청구서",
+              "label": "청구서",
+              "type": "select",
+              "options": [],
+              "reference": "request"
+            },
+            {
+              "name": "품명",
+              "label": "품명",
+              "type": "text",
+              "options": []
+            },
+            {
+              "name": "수량",
+              "label": "수량",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "단가",
+              "label": "단가",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "금액",
+              "label": "금액",
+              "type": "number",
+              "options": []
+            },
+            {
+              "name": "청구서.이름",
+              "label": "청구서.이름",
+              "type": "text",
+              "options": []
+            }
+          ]
+        }
+      ],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "청구서"
+          ],
+          "filters": [],
+          "of": "item@1",
+          "sum": "금액"
+        }
+      }
+    },
+    {
+      "name": "plan-49",
+      "reply": "앞\n```json\n{\"groupBy\": [\"원인\"]}\n```\n뒤\n```json\n{not json}\n```",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-50",
+      "reply": "```\n[1, 2]\n```\n{\"groupBy\": [\"지역\"]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "지역"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-51",
+      "reply": "{\"groupBy\": [], \"top\": 3.0}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [],
+          "top": 3
+        }
+      }
+    },
+    {
+      "name": "plan-52",
+      "reply": "{\"groupBy\": [], \"top\": 2.5}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-53",
+      "reply": "{\"groupBy\": [], \"top\": \"3\"}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-54",
+      "reply": "{\"groupBy\": [], \"top\": -1}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-55",
+      "reply": "{\"filters\": [{\"field\": \"수리비\", \"op\": \"atLeast\", \"value\": 2.50}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "수리비",
+              "op": "atLeast",
+              "value": "2.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-56",
+      "reply": "{\"filters\": [{\"field\": \"수리비\", \"op\": \"atLeast\", \"value\": 10000}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "수리비",
+              "op": "atLeast",
+              "value": "10000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-57",
+      "reply": "{\"filters\": [{\"field\": \"수리비\", \"op\": \"atMost\", \"value\": 1e3}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "수리비",
+              "op": "atMost",
+              "value": "1000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-58",
+      "reply": "{\"filters\": [{\"field\": \"수리비\", \"op\": \"atMost\", \"value\": true}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "수리비"
+      }
+    },
+    {
+      "name": "plan-59",
+      "reply": "{\"filters\": [{\"op\": \"equal\", \"value\": \"부품\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "undefined"
+      }
+    },
+    {
+      "name": "plan-60",
+      "reply": "{\"filters\": [{\"field\": null, \"op\": \"equal\", \"value\": \"부품\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "null"
+      }
+    },
+    {
+      "name": "plan-61",
+      "reply": "{\"filters\": [{\"field\": \"원인\", \"value\": \"부품\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "bad-filter",
+        "field": "원인"
+      }
+    },
+    {
+      "name": "plan-62",
+      "reply": "{\"filters\": [\"원인\"]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "undefined"
+      }
+    },
+    {
+      "name": "plan-63",
+      "reply": "{\"filters\": [null]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "undefined"
+      }
+    },
+    {
+      "name": "plan-64",
+      "reply": "{\"groupBy\": [3]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-field",
+        "field": "3"
+      }
+    },
+    {
+      "name": "plan-65",
+      "reply": "{\"groupBy\": [\"  원인 \"], \"filters\": \"x\", \"sum\": \"수리비\"}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": [],
+          "sum": "수리비"
+        }
+      }
+    },
+    {
+      "name": "plan-66",
+      "reply": "{\"groupBy\": [], \"sum\": null, \"of\": null}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-67",
+      "reply": "{\"groupBy\": [], \"of\": \"\"}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-68",
+      "reply": "{\"groupBy\": [], \"of\": \"visit\"}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "unknown-template",
+        "template": "visit"
+      }
+    },
+    {
+      "name": "plan-69",
+      "reply": "{\"unanswerable\": 3, \"groupBy\": [\"원인\"]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "원인"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-70",
+      "reply": "{\"groupBy\": [\"원인\"], \"groupBy\": [\"지역\"]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [
+            "지역"
+          ],
+          "filters": []
+        }
+      }
+    },
+    {
+      "name": "plan-71",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"this-week\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-01-04",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2025-12-29"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2026-01-04"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-72",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"last-month\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-01-15",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2025-12-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2025-12-31"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-73",
+      "reply": "{\"filters\": [{\"field\": \"접수\", \"op\": \"period\", \"value\": \"2024-02\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "접수",
+              "op": "atLeast",
+              "value": "2024-02-01T00:00"
+            },
+            {
+              "column": "접수",
+              "op": "atMost",
+              "value": "2024-02-29T23:59:59"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-74",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \" 2025 \"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2025-01-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2025-12-31"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-75",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"2025-12\\n\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2025-12-01"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2025-12-31"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-76",
+      "reply": "{\"filters\": [{\"field\": \"방문일\", \"op\": \"period\", \"value\": \"last-week\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2027-01-01",
+      "referring": [],
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "방문일",
+              "op": "atLeast",
+              "value": "2026-12-21"
+            },
+            {
+              "column": "방문일",
+              "op": "atMost",
+              "value": "2026-12-27"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-77",
+      "reply": "{\"filters\": [{\"field\": \"원인\", \"op\": \"equal\", \"value\": \"부품\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "question": "부 품 문제 몇 건?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "원인",
+              "op": "equal",
+              "value": "부품"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-78",
+      "reply": "{\"filters\": [{\"field\": \"지역\", \"op\": \"empty\"}]}",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "question": "MISSING region?",
+      "read": {
+        "plan": {
+          "groupBy": [],
+          "filters": [
+            {
+              "column": "지역",
+              "op": "empty",
+              "value": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "plan-79",
+      "reply": "no braces at all",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "no-plan"
+      }
+    },
+    {
+      "name": "plan-80",
+      "reply": "{\"groupBy\": [\"원인\"]",
+      "columns": [
+        {
+          "name": "원인",
+          "label": "원인",
+          "type": "select",
+          "options": [
+            "부품",
+            "설정",
+            "사용자"
+          ]
+        },
+        {
+          "name": "방문일",
+          "label": "방문한 날",
+          "type": "date",
+          "options": []
+        },
+        {
+          "name": "지역",
+          "label": "지역",
+          "type": "text",
+          "options": []
+        },
+        {
+          "name": "수리비",
+          "label": "수리비",
+          "type": "number",
+          "options": []
+        },
+        {
+          "name": "접수",
+          "label": "접수 시각",
+          "type": "datetime-local",
+          "options": []
+        }
+      ],
+      "today": "2026-10-14",
+      "referring": [],
+      "read": {
+        "problem": "no-plan"
+      }
+    }
+  ],
+  "periods": [
+    {
+      "name": "period-01",
+      "period": "today",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-10-14",
+        "to": "2026-10-14"
+      }
+    },
+    {
+      "name": "period-02",
+      "period": "yesterday",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-10-13",
+        "to": "2026-10-13"
+      }
+    },
+    {
+      "name": "period-03",
+      "period": "this-week",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-10-12",
+        "to": "2026-10-18"
+      }
+    },
+    {
+      "name": "period-04",
+      "period": "last-week",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-10-05",
+        "to": "2026-10-11"
+      }
+    },
+    {
+      "name": "period-05",
+      "period": "this-month",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-10-01",
+        "to": "2026-10-31"
+      }
+    },
+    {
+      "name": "period-06",
+      "period": "this-year",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      }
+    },
+    {
+      "name": "period-07",
+      "period": "last-year",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      }
+    },
+    {
+      "name": "period-08",
+      "period": "this-week",
+      "today": "2026-01-04",
+      "days": {
+        "from": "2025-12-29",
+        "to": "2026-01-04"
+      }
+    },
+    {
+      "name": "period-09",
+      "period": "last-month",
+      "today": "2026-01-04",
+      "days": {
+        "from": "2025-12-01",
+        "to": "2025-12-31"
+      }
+    },
+    {
+      "name": "period-10",
+      "period": "yesterday",
+      "today": "2026-03-01",
+      "days": {
+        "from": "2026-02-28",
+        "to": "2026-02-28"
+      }
+    },
+    {
+      "name": "period-11",
+      "period": "2025-12",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2025-12-01",
+        "to": "2025-12-31"
+      }
+    },
+    {
+      "name": "period-12",
+      "period": "2024-02",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2024-02-01",
+        "to": "2024-02-29"
+      }
+    },
+    {
+      "name": "period-13",
+      "period": "2025",
+      "today": "2026-10-14",
+      "days": {
+        "from": "2025-01-01",
+        "to": "2025-12-31"
+      }
+    },
+    {
+      "name": "period-14",
+      "period": "2025-13",
+      "today": "2026-10-14",
+      "days": null
+    },
+    {
+      "name": "period-15",
+      "period": "2025-1",
+      "today": "2026-10-14",
+      "days": null
+    },
+    {
+      "name": "period-16",
+      "period": "25-12",
+      "today": "2026-10-14",
+      "days": null
+    },
+    {
+      "name": "period-17",
+      "period": "last-quarter",
+      "today": "2026-10-14",
+      "days": null
+    },
+    {
+      "name": "period-18",
+      "period": "",
+      "today": "2026-10-14",
+      "days": null
+    }
+  ]
+}

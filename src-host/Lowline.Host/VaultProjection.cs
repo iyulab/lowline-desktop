@@ -141,16 +141,12 @@ public sealed record ProjectionRow(string Path, IReadOnlyDictionary<string, obje
 public sealed record ColumnFilter(string Column, string Op, string Value)
 {
     /// <summary>The condition as Formbase asks it. An operator other than these is a request no screen makes.</summary>
-    public FieldFilter ToFieldFilter() => Op == "empty"
-        ? new(Column, FilterOperator.IsNull, null)
-        : new(Column, Op switch
-        {
-            "contains" => FilterOperator.Contains,
-            "equal" => FilterOperator.Equal,
-            "atLeast" => FilterOperator.GreaterThanOrEqual,
-            "atMost" => FilterOperator.LessThanOrEqual,
-            _ => throw new ArgumentException("unknown filter operator", nameof(Op)),
-        }, Value);
+    public FieldFilter ToFieldFilter() => QueryOp.VaultOf(Op) switch
+    {
+        FilterOperator.IsNull => new(Column, FilterOperator.IsNull, null),
+        { } op => new(Column, op, Value),
+        null => throw new ArgumentException("unknown filter operator", nameof(Op)),
+    };
 }
 
 /// <summary>What the UI asks the text of the vault: documents holding these words, within one template if named.</summary>

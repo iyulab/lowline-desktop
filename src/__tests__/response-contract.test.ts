@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AggregateAnswer, Abstention, CaseHit, FieldCurve, IngestResult, ProjectionTable, Suggestion } from '../projection.js'
 import type { ChatReply, LocalModelProgress, LocalModels, ModelFailure, ModelProbeResult, SourceFileFailure, SourceFileReply } from '../vault-client.js'
+import type { ReadPlan } from '../chat-query.js'
 import type { WeeklyCountsReport } from '../weekly-counts.js'
 import file from './sidecar-responses.json'
 
@@ -180,6 +181,27 @@ const weeklyCounts: Shape<WeeklyCountsReport> = {
   },
 }
 
+/** A reply read as a count to make, each way it can come back. */
+type Read<K extends string> = Extract<ReadPlan, Record<K, unknown>>
+type Refused<P extends string> = Extract<ReadPlan, { problem: P }>
+const queryPlan: Shape<Read<'plan'>> = {
+  plan: {
+    presence: 'required',
+    inside: {
+      groupBy: 'required',
+      filters: { presence: 'required', inside: { column: 'required', op: 'required', value: 'required' } },
+      top: 'optional',
+      of: 'optional',
+      sum: 'optional',
+    },
+  },
+}
+const queryUnanswerable: Shape<Read<'unanswerable'>> = { unanswerable: 'required' }
+const queryNoPlan: Shape<Refused<'no-plan'>> = { problem: 'required' }
+const queryUnknownTemplate: Shape<Refused<'unknown-template'>> = { problem: 'required', template: 'required' }
+const queryUnknownField: Shape<Refused<'unknown-field'>> = { problem: 'required', field: 'required' }
+const queryBadFilter: Shape<Refused<'bad-filter'>> = { problem: 'required', field: 'required' }
+
 const answers = {
   ingest,
   projection,
@@ -195,6 +217,12 @@ const answers = {
   localModels,
   localPrepare: localProgress,
   weeklyCounts,
+  queryPlan,
+  queryUnanswerable,
+  queryNoPlan,
+  queryUnknownTemplate,
+  queryUnknownField,
+  queryBadFilter,
 }
 
 /** The words the UI branches on — every one its types allow, as the compiler holds them to. */
@@ -219,6 +247,7 @@ const words = {
   localPhase: { idle: true, getting: true, starting: true, ready: true, failed: true } satisfies Record<LocalModelProgress['phase'], true>,
   localGetting: { model: true, runtime: true } satisfies Record<NonNullable<LocalModelProgress['getting']>, true>,
   sourceFailure: { unsupported: true, unreadable: true, empty: true, 'too-long': true } satisfies Record<SourceFileFailure, true>,
+  queryProblem: { 'no-plan': true, 'unknown-template': true, 'unknown-field': true, 'bad-filter': true } satisfies Record<Read<'problem'>['problem'], true>,
 }
 
 type AnyShape = Record<string, string | { presence: string; inside: AnyShape | 'any keys' }>

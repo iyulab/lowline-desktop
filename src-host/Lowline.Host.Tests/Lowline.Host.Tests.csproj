@@ -22,6 +22,7 @@
     <None Include="ui-snapshot.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="ui-requests.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="weekly-counts-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="query-plan-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../src/__tests__/sidecar-responses.json" Link="sidecar-responses.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

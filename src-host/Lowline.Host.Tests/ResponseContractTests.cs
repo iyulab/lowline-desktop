@@ -268,7 +268,31 @@ public sealed class ResponseContractTests
                 ["localPhase"] = Words(typeof(LocalPhase)),
                 ["localGetting"] = Words(typeof(LocalGetting)),
                 ["sourceFailure"] = Words(typeof(SourceFileFailure)),
+                ["queryProblem"] = Words(typeof(QueryProblem)),
             },
+            // A reply read as a count to make — every key a plan can carry — and each way one is not.
+            ["queryPlan"] = new JsonArray(await Post("/query-plan", new
+            {
+                reply = """{"of": "청구 품목", "groupBy": ["청구서"], "filters": [{"field": "수량", "op": "atLeast", "value": 2}], "top": 3, "sum": "수량"}""",
+                columns = new[] { new { name = "이름", label = "이름", type = "text" } },
+                referring = new[]
+                {
+                    new
+                    {
+                        @ref = "item@1", name = "청구 품목", via = new[] { "청구서" },
+                        columns = new object[] { new { name = "청구서", label = "청구서", type = "select", reference = "request" }, new { name = "수량", label = "수량", type = "number" } },
+                    },
+                },
+            })),
+            ["queryUnanswerable"] = new JsonArray(await Post("/query-plan", new { reply = """{"unanswerable": "칸이 없습니다"}""", columns = Array.Empty<object>() })),
+            ["queryNoPlan"] = new JsonArray(await Post("/query-plan", new { reply = "세어 보겠습니다.", columns = Array.Empty<object>() })),
+            ["queryUnknownTemplate"] = new JsonArray(await Post("/query-plan", new { reply = """{"of": "메모"}""", columns = Array.Empty<object>() })),
+            ["queryUnknownField"] = new JsonArray(await Post("/query-plan", new { reply = """{"groupBy": ["담당"]}""", columns = Array.Empty<object>() })),
+            ["queryBadFilter"] = new JsonArray(await Post("/query-plan", new
+            {
+                reply = """{"filters": [{"field": "지역", "op": "like", "value": "서"}]}""",
+                columns = new[] { new { name = "지역", label = "지역", type = "text" } },
+            })),
             // Last, as it takes in a vault of its own: one week of a field with every kind of count, beside a suggestion shown.
             ["weeklyCounts"] = await WeeklyCountsOfAll(),
         };
