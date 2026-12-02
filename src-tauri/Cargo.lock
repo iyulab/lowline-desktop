@@ -1939,12 +1939,12 @@ dependencies = [
 
 [[package]]
 name = "jiff"
-version = "1.0.3"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
+checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
- "jiff-core 1.0.2",
- "jiff-static 1.0.3",
+ "jiff-core 1.1.0",
+ "jiff-static 1.1.0",
  "jiff-tzdb-platform 1.0.0",
  "log",
  "portable-atomic",
@@ -1964,9 +1964,9 @@ dependencies = [
 
 [[package]]
 name = "jiff-core"
-version = "1.0.2"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
+checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
 dependencies = [
  "log",
 ]
@@ -1985,11 +1985,11 @@ dependencies = [
 
 [[package]]
 name = "jiff-static"
-version = "1.0.3"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
+checksum = "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
 dependencies = [
- "jiff-core 1.0.2",
+ "jiff-core 1.1.0",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -2443,9 +2443,9 @@ dependencies = [
 
 [[package]]
 name = "notify"
-version = "8.2.2"
+version = "9.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c41a04a5f59df9322cc657286dd2d79f90816119b22c5f847607c850110205ab"
+checksum = "5482d5bd11b91a337521980e5d52fe115bdccfb4c217099daaf0abd69159dc4e"
 dependencies = [
  "bitflags",
  "inotify",
@@ -2458,6 +2458,7 @@ dependencies = [
  "objc2-core-services",
  "walkdir",
  "windows-sys 0.61.2",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -3660,7 +3661,7 @@ dependencies = [
  "indexmap 1.9.3",
  "indexmap 2.14.2",
  "jiff 0.2.46",
- "jiff 1.0.3",
+ "jiff 1.1.0",
  "schemars 0.9.0",
  "schemars 1.2.3",
  "serde_core",
@@ -4151,9 +4152,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-credentials"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "00e0dfdac9c0a1336513f17b3467863d05d49c175e67210febd9079e53c9964c"
+checksum = "db45adb883ec612796059abb4946c81042bd10b5300fce36a7a5fa48d596a54e"
 dependencies = [
  "apple-native-keyring-store",
  "keyring-core",
@@ -4163,9 +4164,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-diagnostics"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40e95ee69a0fb6d4ca900db3e57a46e1f2db3c66d56cf4dc04a1785b10bf6714"
+checksum = "be8850435efa437c783f6a07cc425bf314d7ec430cf149ff4d9618540f5463f4"
 dependencies = [
  "getrandom 0.4.3",
  "libc",
@@ -4179,9 +4180,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-dialog"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d13acd4d439575d0af2192bbedd92ee6d2f1b0f2e68098b2202057a60dc0402"
+checksum = "d92ef2f9787f4e0d81af6dba658412f53ab7989db8b2533d4a0326d2f1dfd7be"
 dependencies = [
  "serde",
  "serde_json",
@@ -4190,9 +4191,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-fs"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e64c70e5df09f6d0bb0e65fc53c116c25939cb1151fbacd93b37c856a00ec061"
+checksum = "fd97d37804c3cfbb59f56d1a5648af58866138734675fe137181f3bf8067200b"
 dependencies = [
  "dunce",
  "libc",
@@ -4202,9 +4203,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-sidecar"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ad17223733cf74c86f0beeb80e75c1c25c36a96d22220c8b1aedc68020ea2b5"
+checksum = "a614d8423ab83defe7a22c4fde343010c18e8ceeaf24c1abaa6c0a37ba812b89"
 dependencies = [
  "getrandom 0.4.3",
  "libc",
@@ -4216,9 +4217,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-state"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee1aacba80af8d7c7409377bd63d5881ecaddafddeb0519f439d7a67c8e99a2f"
+checksum = "1505ecf4bbdd9cb499409ff1836bf7dcdb7f4d9763354af47c872b2be39a55dc"
 dependencies = [
  "getrandom 0.4.3",
  "serde",
@@ -4228,9 +4229,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-update"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d648d8a99656445a34ee41eed190e413ba07367c25eb508027a63074f7c05165"
+checksum = "9165d1b32b908e0d247db470eec7359a1dba59df01bbe8af91963c3ab6738c59"
 dependencies = [
  "serde",
  "serde_json",
@@ -4239,9 +4240,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-watch"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fcd91282ca782ba4abe3e84cf5034400e94cd7e9c341d76a44ec33246091ca8"
+checksum = "f1fa324d8f40c8440846ba634d04064305cc920a4918daac54bab2176e6b2c64"
 dependencies = [
  "notify",
  "tauri-kit-fs",
@@ -4249,9 +4250,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-webview"
-version = "0.35.1"
+version = "0.35.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac53ffa4f7a731b20c65716508c42408bd89ed239a6eb724c3c856111f458cce"
+checksum = "1087c21929299ca1a93fc82c7a66c1c543d11b6674e6fc647d70065983febd06"
 dependencies = [
  "block2",
  "objc2",
@@ -4770,7 +4771,7 @@ version = "5.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7363f9516b65bd2e855f4e6c3338b1a98efc2773c25349c958908897e1170ded"
 dependencies = [
- "jiff 1.0.3",
+ "jiff 1.1.0",
  "libc",
  "log",
  "objc2",
@@ -5667,6 +5668,12 @@ dependencies = [
  "libc",
  "rustix",
 ]
+
+[[package]]
+name = "xxhash-rust"
+version = "0.8.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "40de123dbb523ebcc00d61ec01840ad192578afc378d859f3429caa38308fad5"
 
 [[package]]
 name = "yoke"
