@@ -3,7 +3,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, TemplateField, VaultSnapshot } from './projection.js'
 import type { ReadPlan, ReferringCount } from './chat-query.js'
-import type { Presentation } from './events.js'
+import type { Presentation, SuggestionEvent } from './events.js'
+import type { CountEvent } from './usage-counts.js'
 import type { WeeklyCountsReport } from './weekly-counts.js'
 
 export interface VaultInfo {
@@ -133,6 +134,14 @@ export const vault = {
   recordPresentation: (presentation: object) => invoke<void>('record_presentation', { presentation }),
   /** This device's record of the suggestions it has shown for the open vault. */
   readPresentations: () => invoke<string>('read_presentations'),
+  /** This device's own event file alone; empty before its first event. */
+  readOwnEvents: () => invoke<string>('read_own_events'),
+  /** The last week whose counts were written to be sent for the open vault (its Monday), or null. */
+  countsSentThrough: () => invoke<string | null>('counts_sent_through'),
+  /** Writes counts to be sent for the open vault, through the week of `through`. */
+  recordCounts: (events: readonly CountEvent[], through: string) => invoke<void>('record_counts', { events, through }),
+  /** Sends the counts written and not sent yet — asked for only while the person's yes stands. */
+  sendCounts: () => invoke<void>('send_counts'),
   /**
    * Saves an export outside the vault, where the person picks in the save dialog the shell opens.
    * Resolves to the chosen file's name, or null when the dialog was closed.
@@ -238,7 +247,9 @@ export const host = {
   projection: (template: string, filters: ColumnFilter[] = []) => invoke<ProjectionTable>('host_projection', { template, filters }),
   curves: () => invoke<FieldCurve[]>('host_curves'),
   /** The weekly counts, counted in the sidecar, with this device's record of the suggestions it showed. */
-  weeklyCounts: (presentations: readonly Presentation[]) => invoke<WeeklyCountsReport>('host_weekly_counts', { request: { presentations } }),
+  /** The weekly counts — of `events` alone when given, else of every device's in the vault. */
+  weeklyCounts: (presentations: readonly Presentation[], events?: readonly SuggestionEvent[]) =>
+    invoke<WeeklyCountsReport>('host_weekly_counts', { request: { presentations, ...(events ? { events } : {}) } }),
   /**
    * Counts of a template's documents matching every filter, per value of the `groupBy` fields — or all as one — each
    * with up to `evidence` of its documents.

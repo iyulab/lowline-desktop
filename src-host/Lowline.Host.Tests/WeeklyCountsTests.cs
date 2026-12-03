@@ -86,6 +86,20 @@ public sealed class WeeklyCountsTests
         Assert.Equal([0, 0, 1, 2, 3, 6, 7, 7], new[] { 0, 0.49, 0.5, 1.99, 2, 31.9, 32, 3600 }.Select(WeeklyCounts.DwellSpan));
 
     [Fact]
+    public async Task Counts_only_the_events_it_is_handed_when_it_is_handed_some()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        SuggestionEvent Accepted(string doc) => new("2026-12-01T00:00:00Z", doc, "담당", "accept", "장비", "intake@1", "key");
+        await using var vault = new VaultProjection();
+        await vault.IngestAsync(new VaultSnapshot([Templates.Of("intake@1", [new TemplateField("담당", "text")], Suggest: ["담당"])], [],
+            [Accepted("a"), Accepted("b")]), ct);
+
+        Assert.Equal(2, Assert.Single((await vault.WeeklyCountsAsync([], TimeZoneInfo.Utc, ct)).Export.Counts).Accepted);
+        Assert.Equal(1, Assert.Single((await vault.WeeklyCountsAsync([], TimeZoneInfo.Utc, ct, [Accepted("a")])).Export.Counts).Accepted);
+        Assert.Empty((await vault.WeeklyCountsAsync([], TimeZoneInfo.Utc, ct, [])).Export.Counts);
+    }
+
+    [Fact]
     public void Carries_no_name_value_or_path()
     {
         var found = Fixture()["cases"]!.AsArray().Single(c => c!["name"]!.GetValue<string>() == "presentations")!;

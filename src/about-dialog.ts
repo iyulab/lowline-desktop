@@ -4,11 +4,12 @@ import { getVersion } from '@tauri-apps/api/app'
 import { strings } from './strings.js'
 import { about } from './vault-client.js'
 import type { Settings } from './settings.js'
+import { localDate } from './usage-counts.js'
 
 /**
  * What Lowline is and under which terms: its version, its copyright and license, where its source is, and the
  * notices of the software it ships with — the notices read only when the person opens them. Also what
- * leaves this computer, and whether to look for a newer release: a change is told as `ll-settings`.
+ * leaves this computer, whether to look for a newer release and whether to send the weekly counts: a change is told as `ll-settings`.
  */
 @customElement('ll-about')
 export class LlAbout extends LitElement {
@@ -82,9 +83,9 @@ export class LlAbout extends LitElement {
     }
   }
 
-  private setCheckForUpdates(on: boolean) {
+  private change(to: Partial<Settings>) {
     if (!this.settings) return
-    const settings: Settings = { ...this.settings, checkForUpdates: on }
+    const settings: Settings = { ...this.settings, ...to }
     this.dispatchEvent(new CustomEvent<Settings>('ll-settings', { detail: settings, bubbles: true, composed: true }))
   }
 
@@ -104,8 +105,16 @@ export class LlAbout extends LitElement {
         ? html`<p>
             <dc-checkbox
               .checked=${this.settings.checkForUpdates}
-              @change=${(e: Event) => this.setCheckForUpdates((e.target as HTMLInputElement).checked)}
+              @change=${(e: Event) => this.change({ checkForUpdates: (e.target as HTMLInputElement).checked })}
               >${strings.aboutCheckUpdates}</dc-checkbox
+            >
+          </p>
+          <p>
+            <dc-checkbox
+              name="send-counts"
+              .checked=${this.settings.sendCountsFrom !== null}
+              @change=${(e: Event) => this.change({ sendCountsFrom: (e.target as HTMLInputElement).checked ? localDate(new Date()) : null })}
+              >${strings.aboutSendCounts}</dc-checkbox
             >
           </p>`
         : nothing}
