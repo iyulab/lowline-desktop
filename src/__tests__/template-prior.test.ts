@@ -17,9 +17,12 @@ describe('a template prior, as the person reads it', () => {
   })
 
   it('says why a template prior is not used, and promises nothing then', () => {
-    const text = strings.learningPrior({ source: null, records: 0, promise: null, refused: "the prior for '담당' was measured with Gil 0.0.0" })
-    expect(text).toContain('견본 문턱을 쓰지 못합니다')
-    expect(text).not.toContain('약속')
+    const said = (refused: 'scale' | 'does-not-fit' | 'unreadable') => strings.learningPrior({ source: null, records: 0, promise: null, refused })
+    expect(said('scale')).toContain('다른 점수 눈금')
+    expect(said('does-not-fit')).toContain('없는 칸')
+    expect(said('unreadable')).toContain('읽을 수 없습니다')
+    expect(said('scale')).toContain('견본 문턱을 쓰지 못합니다')
+    expect(said('scale')).not.toContain('약속')
   })
 
   it('says nothing of a promise a template prior did not measure', () => {

@@ -591,17 +591,17 @@ ${prior}
 @부서: [select options="영업,개발"]
 @담당: [select options="장비,총무" suggest:role=judged]
 `
-  const measured = `    담당: { gil: '0.13', keyFields: [부서], keyThreshold: 0.8, promises: { source: 견본 기록, records: 30, key: 0.9 } }`
+  const measured = `    담당: { scale: 1, keyFields: [부서], keyThreshold: 0.8, promises: { source: 견본 기록, records: 30, key: 0.9 } }`
 
   it('hands the lowline.prior of a judgment field on as written, naming its field', () => {
     expect(templateSnapshot(template(measured)).prior).toEqual({
-      담당: { gil: '0.13', keyFields: ['부서'], keyThreshold: 0.8, promises: { source: '견본 기록', records: 30, key: 0.9 }, field: '담당' },
+      담당: { scale: 1, keyFields: ['부서'], keyThreshold: 0.8, promises: { source: '견본 기록', records: 30, key: 0.9 }, field: '담당' },
     })
     expect(templateProblems(template(measured))).toEqual([])
   })
 
   it('says a lowline.prior name that is not a judgment field, and does not hand it on', () => {
-    const source = template(`${measured}\n    부서: { gil: '0.13', promises: { source: 견본, records: 3 } }`)
+    const source = template(`${measured}\n    부서: { scale: 1, promises: { source: 견본, records: 3 } }`)
     expect(templateSnapshot(source).prior).toEqual({ 담당: expect.objectContaining({ field: '담당' }) })
     expect(templateProblems(source)).toEqual([{ kind: 'unknown-prior', name: '부서' }])
     expect(strings.templateProblem({ kind: 'unknown-prior', name: '부서' })).toContain('판단 칸이 아니라')
@@ -613,6 +613,13 @@ ${prior}
     const listed = template('    - 담당').replace('  prior:\n', '  prior:\n')
     expect(templateProblems(listed)).toEqual([{ kind: 'invalid-prior', name: '' }])
     expect(strings.templateProblem({ kind: 'invalid-prior', name: '' })).toContain('lowline.prior를 읽을 수 없어')
+  })
+
+  it('says a lowline.prior of the shape before it named its score scale, and does not hand it on', () => {
+    const old = template(measured.replace('scale: 1', "gil: '0.13'"))
+    expect(templateSnapshot(old).prior).toBeUndefined()
+    expect(templateProblems(old)).toEqual([{ kind: 'old-prior', name: '담당' }])
+    expect(strings.templateProblem({ kind: 'old-prior', name: '담당' })).toContain('옛 꼴')
   })
 
   it('carries no prior when the template has no lowline.prior', () => {

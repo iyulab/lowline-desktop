@@ -41,24 +41,26 @@ export function suggestFields(
 /**
  * The priors a template carries for its judgment fields, by field (front matter `lowline.prior`): thresholds measured on
  * records kept elsewhere — a sample's — answering a field until its own thresholds stand. Each is the engine's own
- * shape and is handed on as written; the engine says whether it fits (another version of the decider, keys the form
- * does not have). What cannot be handed on is said, never dropped in silence: a name that is not a judgment field of
- * the template, or a prior that is not an object with its `promises`.
+ * shape and is handed on as written; the engine says whether it fits (measured on another score scale, keyed on fields
+ * the form does not have). What cannot be handed on is said, never dropped in silence: a name that is not a judgment
+ * field of the template, a prior that is not an object with its `promises`, or one without the score scale its
+ * thresholds are on (`scale`) — the shape before a prior said it, which cannot be told to fit.
  */
 export function readPrior(
   data: Record<string, unknown> | undefined,
   judged: readonly string[],
-): { prior?: Record<string, Record<string, unknown>>; problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' }>[] } {
+): { prior?: Record<string, Record<string, unknown>>; problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' | 'old-prior' }>[] } {
   const lowline = data?.lowline
   const named = typeof lowline === 'object' && lowline !== null ? (lowline as { prior?: unknown }).prior : undefined
   if (named === undefined || named === null) return { problems: [] }
   if (typeof named !== 'object' || Array.isArray(named)) return { problems: [{ kind: 'invalid-prior', name: '' }] }
   const prior: Record<string, Record<string, unknown>> = {}
-  const problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' }>[] = []
+  const problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' | 'old-prior' }>[] = []
   for (const [name, value] of Object.entries(named as Record<string, unknown>)) {
     if (!judged.includes(name)) problems.push({ kind: 'unknown-prior', name })
     else if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof (value as { promises?: unknown }).promises !== 'object')
       problems.push({ kind: 'invalid-prior', name })
+    else if (typeof (value as { scale?: unknown }).scale !== 'number') problems.push({ kind: 'old-prior', name })
     else prior[name] = { ...(value as Record<string, unknown>), field: name }
   }
   return Object.keys(prior).length > 0 ? { prior, problems } : { problems }
@@ -401,6 +403,7 @@ export type TemplateProblem =
   | { kind: 'unknown-suggest'; name: string }
   | { kind: 'unknown-prior'; name: string }
   | { kind: 'invalid-prior'; name: string }
+  | { kind: 'old-prior'; name: string }
   | { kind: 'stray-values'; name: string; count: number }
   | { kind: 'shared-id'; id: string; names: string[] }
   | { kind: 'unknown-reference'; field: string; target: string }

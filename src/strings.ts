@@ -306,6 +306,8 @@ export const strings = {
             ? `문서 ${p.count}건에 칸 "${p.name}"의 값이 있는데 이 서식에는 그 칸이 없습니다. 값은 파일에 남지만 표와 제안에서 빠집니다 — 보이는 이름만 바꾸려면 칸 이름은 두고 칸 목록의 "이름 바꾸기"를 쓰세요.`
           : p.kind === 'unknown-prior'
             ? `lowline.prior의 "${p.name}"은(는) 이 서식의 판단 칸이 아니라 쓰이지 않습니다 — 견본 기록에서 잰 문턱은 제안 받는 칸에만 씁니다.`
+          : p.kind === 'old-prior'
+            ? `lowline.prior의 "${p.name}"은(는) 옛 꼴이라 쓰지 않습니다 — 점수 눈금(scale)이 적혀 있지 않습니다. 견본 기록에서 다시 잰 것으로 바꾸거나 지우세요.`
           : p.kind === 'invalid-prior'
             ? p.name
               ? `lowline.prior의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 견본 기록에서 잰 문턱과 그 약속(promises)이 함께 있어야 합니다.`
@@ -500,7 +502,13 @@ export const strings = {
   // A field answered from the template's `lowline.prior` while its own strengths do not stand — or why the prior is not used.
   learningPrior: (prior: NonNullable<FieldCurve['prior']>) =>
     prior.refused
-      ? `서식에 실린 견본 문턱을 쓰지 못합니다 — ${prior.refused}`
+      ? `서식에 실린 견본 문턱을 쓰지 못합니다 — ${
+          {
+            scale: '이 판의 제안 엔진과 다른 점수 눈금으로 잰 것입니다. 견본 기록에서 다시 재야 합니다.',
+            'does-not-fit': '이 서식에 없는 칸을 단서로 삼습니다.',
+            unreadable: '적힌 꼴을 읽을 수 없습니다.',
+          }[prior.refused]
+        }`
       : `이 볼트의 기록으로 문턱이 서기 전까지, 견본 기록(${prior.source ?? ''}${prior.records ? ` · ${prior.records.toLocaleString('ko-KR')}건` : ''})에서 잰 문턱으로 제안합니다${
           typeof prior.promise === 'number' ? ` — 견본에서 잰 약속 ${Math.round(prior.promise * 100)}%` : ''
         }. 자기 문턱이 서면 그것으로 바뀝니다.`,

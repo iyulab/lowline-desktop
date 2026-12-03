@@ -70,7 +70,7 @@ public sealed class TemplatePriorTests
         Assert.Equal(Source, suggestion?.Prior);
         Assert.Equal(Source, carried.Report("intake@1", "담당")?.Prior?.Source);
         Assert.Null(carried.Report("intake@1", "담당")?.Key); // the field's own thresholds are not said to stand
-        Assert.Null(carried.PriorRefused("intake@1", "담당"));
+        Assert.Null(carried.WhyPriorRefused("intake@1", "담당"));
     }
 
     [Fact]
@@ -87,25 +87,35 @@ public sealed class TemplatePriorTests
     }
 
     [Fact]
-    public async Task A_template_prior_measured_with_another_version_of_the_decider_is_left_out_and_says_why()
+    public async Task A_template_prior_measured_on_another_score_scale_is_left_out_and_says_why()
     {
         var written = JsonNode.Parse(await SamplePrior())!.AsObject();
-        written["gil"] = "0.0.0";
+        written["scale"] = 99;
         using var carried = await Suggestions.BuildAsync(new VaultSnapshot([Carrying(written.ToJsonString())], Decided(4)), Ct);
         Assert.Null((await carried.SuggestAsync(Asked, Ct))?.Value);
-        Assert.Contains("0.0.0", carried.PriorRefused("intake@1", "담당"));
+        Assert.Equal(PriorRefused.Scale, carried.WhyPriorRefused("intake@1", "담당"));
+        Assert.Null(carried.Report("intake@1", "담당")?.Prior);
+    }
+
+    [Fact]
+    public async Task A_template_prior_keyed_on_a_field_the_template_does_not_have_is_left_out_and_says_why()
+    {
+        var written = JsonNode.Parse(await SamplePrior())!.AsObject();
+        written["keyFields"] = new JsonArray("없는 칸");
+        using var carried = await Suggestions.BuildAsync(new VaultSnapshot([Carrying(written.ToJsonString())], Decided(4)), Ct);
+        Assert.Equal(PriorRefused.DoesNotFit, carried.WhyPriorRefused("intake@1", "담당"));
         Assert.Null(carried.Report("intake@1", "담당")?.Prior);
     }
 
     [Theory]
     [InlineData("""{"field": "담당", "promises": {"source": "견본", "records": 3}}""")]
-    [InlineData("""{"field": "담당", "gil": "0.13.1", "keyThreshold": "높음", "promises": {"source": "견본", "records": 3}}""")]
+    [InlineData("""{"field": "담당", "scale": 1, "keyThreshold": "높음", "promises": {"source": "견본", "records": 3}}""")]
     public async Task A_template_prior_the_engine_cannot_read_is_left_out_and_the_rest_of_the_vault_still_suggests(string written)
     {
         var other = Intake with { Ref = "other@1" };
         using var built = await Suggestions.BuildAsync(
             new VaultSnapshot([Carrying(written), other], [.. Decided(4), .. Decided(30, from: 100, template: "other@1")]), Ct);
-        Assert.NotNull(built.PriorRefused("intake@1", "담당"));
+        Assert.Equal(PriorRefused.Unreadable, built.WhyPriorRefused("intake@1", "담당"));
         Assert.Null(built.Report("intake@1", "담당")?.Prior);
         await built.ApplyAsync(await built.SelectThresholdsAsync(Ct), Ct);
         Assert.Equal("장비", (await built.SuggestAsync(Asked with { Template = "other@1" }, Ct))?.Value);
@@ -138,7 +148,7 @@ public sealed class TemplatePriorTests
         var prior = await SamplePrior();
         var template = Carrying(prior) with { Suggest = ["부서"] };
         using var built = await Suggestions.BuildAsync(new VaultSnapshot([template], Decided(4)), Ct);
-        Assert.Null(built.PriorRefused("intake@1", "담당"));
+        Assert.Null(built.WhyPriorRefused("intake@1", "담당"));
         Assert.Null(built.Report("intake@1", "담당"));
     }
 

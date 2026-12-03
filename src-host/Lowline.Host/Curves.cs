@@ -32,10 +32,23 @@ public sealed record FieldCurve(
 /// <summary>
 /// The prior a judgment field is answered from while its own strengths do not stand (front matter `lowline.prior`): where it
 /// was measured (<see cref="Source"/>), on how many settled records, and the precision it promises for values settled
-/// alongside (<see cref="Promise"/>) — or, in <see cref="Refused"/>, why the template's prior could not be put back (measured
-/// with another version of the decider, keyed on fields the template does not have), with nothing else set.
+/// alongside (<see cref="Promise"/>) — or, in <see cref="Refused"/>, why the template's prior could not be put back
+/// (<see cref="PriorRefused"/>), with nothing else set.
 /// </summary>
 public sealed record FieldPrior(string? Source, int Records, double? Promise, string? Refused = null);
+
+/// <summary>Why a template's prior was not put back (<see cref="FieldPrior.Refused"/>).</summary>
+public static class PriorRefused
+{
+    /// <summary>Measured on another score scale than the engine's: its thresholds would be read on scores that mean something else.</summary>
+    public const string Scale = "scale";
+
+    /// <summary>Keyed on fields the template does not have.</summary>
+    public const string DoesNotFit = "does-not-fit";
+
+    /// <summary>Not a prior the engine can read.</summary>
+    public const string Unreadable = "unreadable";
+}
 
 /// <summary>
 /// What a judgment field's precision was counted on when its strengths were last chosen: <see cref="Checks"/> of its

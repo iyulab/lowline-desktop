@@ -187,10 +187,10 @@ public sealed class ResponseContractTests
         // Fifteen documents that settle 담당 by 부서 and split 긴급 evenly; one with a 수량 that is not a number, one
         // of a template the vault does not have, and a suggestion for 담당 turned down on the first document.
         // And four documents of a template answered from a prior measured on a sample, one suggestion of it taken — and of
-        // one whose prior was measured with another version of the decider, which is not used.
+        // one whose prior was measured on another score scale, which is not used.
         var prior = await TemplatePriorTests.SamplePrior();
         var stale = JsonNode.Parse(prior)!.AsObject();
-        stale["gil"] = "0.0.0";
+        stale["scale"] = 99;
         var sampled = TemplatePriorTests.Decided(4, from: 200, template: "sampled@1");
         var refused = TemplatePriorTests.Decided(4, from: 300, template: "refused@1");
         var snapshot = new VaultSnapshot(
@@ -280,6 +280,7 @@ public sealed class ResponseContractTests
                 ["reason"] = Words(typeof(Abstention)),
                 ["whyNoReplay"] = Words(typeof(NoReplay), Abstention.BelowTarget),
                 ["counting"] = Words(typeof(CountedOn)),
+                ["priorRefused"] = Words(typeof(PriorRefused)),
                 ["probeFailure"] = Words(typeof(ModelFailure)),
                 ["localPhase"] = Words(typeof(LocalPhase)),
                 ["localGetting"] = Words(typeof(LocalGetting)),

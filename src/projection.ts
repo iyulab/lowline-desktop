@@ -439,10 +439,10 @@ export interface FieldCurve {
   /**
    * The prior the field is answered from while its own strengths do not stand (the template's `lowline.prior`): where it
    * was measured, on how many settled records, and the precision it promises for values settled alongside — or, in
-   * `refused`, why the template's prior could not be used (measured with another version, keyed on fields the template
-   * does not have), the rest then empty. Absent when the template carries none for it.
+   * `refused`, why the template's prior could not be used (`scale`: measured on another score scale than the engine's ·
+   * `does-not-fit`: keyed on fields the template does not have · `unreadable`), the rest then empty. Absent when the template carries none for it.
    */
-  prior?: { source?: string | null; records: number; promise?: number | null; refused?: string | null } | null
+  prior?: { source?: string | null; records: number; promise?: number | null; refused?: 'scale' | 'does-not-fit' | 'unreadable' | null } | null
   similar?: {
     threshold: number
     precision: number

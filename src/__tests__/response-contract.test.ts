@@ -235,6 +235,7 @@ const words = {
   reason: { 'no-history': true, 'below-target': true, undecided: true, together: true, 'checked-together': true } satisfies Record<Abstention, true>,
   whyNoReplay: { few: true, pending: true, 'below-target': true } satisfies Record<NonNullable<FieldCurve['whyNoReplay']>, true>,
   counting: { settled: true, unprompted: true } satisfies Record<NonNullable<FieldCurve['counting']>['counting'], true>,
+  priorRefused: { scale: true, 'does-not-fit': true, unreadable: true } satisfies Record<NonNullable<NonNullable<FieldCurve['prior']>['refused']>, true>,
   probeFailure: {
     invalid: true,
     unauthorized: true,

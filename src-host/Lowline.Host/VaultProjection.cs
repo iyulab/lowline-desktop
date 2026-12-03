@@ -651,7 +651,7 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
     private FieldCurve Prior(FieldCurve curve) =>
         _suggestions?.Report(curve.Template, curve.Field)?.Prior is { } prior
             ? curve with { Prior = new FieldPrior(prior.Source, prior.Records, prior.Key) }
-            : _suggestions?.PriorRefused(curve.Template, curve.Field) is { } refused
+            : _suggestions?.WhyPriorRefused(curve.Template, curve.Field) is { } refused
                 ? curve with { Prior = new FieldPrior(null, 0, null, refused) }
                 : curve;
 

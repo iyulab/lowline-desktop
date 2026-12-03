@@ -513,7 +513,7 @@
         "source": null,
         "records": 0,
         "promise": null,
-        "refused": "the prior for '담당' was measured with Gil 0.0.0; this engine answers with 0.13.1"
+        "refused": "scale"
       }
     }
   ],
@@ -898,6 +898,11 @@
     "counting": [
       "settled",
       "unprompted"
+    ],
+    "priorRefused": [
+      "scale",
+      "does-not-fit",
+      "unreadable"
     ],
     "probeFailure": [
       "invalid",

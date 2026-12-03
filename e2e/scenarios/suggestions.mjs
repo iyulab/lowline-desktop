@@ -17,12 +17,12 @@ const CODING_BODY =
   '@산업: [select options="금융,유통,보건" suggest:role=judged suggest:together=코딩]\n\n' +
   '@직업: [select options="분석가,점원,간호사,창구" suggest:role=judged suggest:together=코딩]\n'
 // A template carrying a prior for its judgment field (`lowline.prior`): thresholds measured on a sample of thirty records,
-// answering the field while the vault's own four documents choose none. The prior names the version of the decider it was
-// measured with — one of another version is not used — so it is written again when the engine's decider moves on.
+// answering the field while the vault's own four documents choose none. The prior names the score scale its thresholds
+// are on — one of another scale is not used — so it is written again when the engine's decider scores otherwise.
 const SAMPLED = { name: '견본접수', ref: 'sampled@1', path: '서식/견본접수.fd.md' }
 const SAMPLED_BODY = '# 견본접수\n\n요청: ___@요청\n\n@부서: [select options="영업,개발,인사"]\n\n@담당: [select options="장비,인사,총무" suggest:role=judged]\n'
 const SAMPLED_PRIOR =
-  'lowline:\n  prior:\n    담당: { gil: "0.13.1", keyConcentrations: { 부서: 0.0965 }, keyThreshold: 0.912, promises: { source: "견본 기록 30건", records: 30, key: 0.964 } }\n'
+  'lowline:\n  prior:\n    담당: { scale: 1, keyConcentrations: { 부서: 0.0965 }, keyThreshold: 0.912, promises: { source: "견본 기록 30건", records: 30, key: 0.964 } }\n'
 const DEPARTMENTS = ['영업', '개발', '인사']
 const OWNERS = ['장비', '인사', '총무']
 const APPROVERS = ['김', '이', '박']

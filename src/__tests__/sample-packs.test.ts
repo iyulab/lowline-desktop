@@ -56,7 +56,7 @@ id: sampled
 version: 1
 lowline:
   prior:
-    담당: { gil: "0.13.1", keyThreshold: 0.9, promises: { source: 견본 기록 30건, records: 30, key: 0.96 } }
+    담당: { scale: 1, keyThreshold: 0.9, promises: { source: 견본 기록 30건, records: 30, key: 0.96 } }
 ---
 @부서: [select options="영업,개발"]
 @담당: [radio options="장비,총무" suggest:role=judged]

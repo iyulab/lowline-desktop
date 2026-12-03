@@ -368,11 +368,6 @@ public sealed class Suggestions : IDisposable
     }
 
     /// <summary>
-    /// The engine <paramref name="previous"/> built for template <paramref name="template"/>, held for this build — when
-    /// it is on the same form, no other build is learning into it, it learned what it was built on, and no document
-    /// is among <paramref name="saved"/> twice.
-    /// </summary>
-    /// <summary>
     /// The priors the template carries for its judgment fields, by field in name order, as JSON for the engine: a field
     /// that is not one of them has none.
     /// </summary>
@@ -382,8 +377,8 @@ public sealed class Suggestions : IDisposable
             .ToDictionary(p => p.Key, p => p.Value.GetRawText(), StringComparer.Ordinal), StringComparer.Ordinal);
 
     /// <summary>
-    /// A new engine on the template's form, with each of its priors put back; one the engine does not take — measured with
-    /// another version of the decider, keyed on fields the form does not have — is left out, and why is kept to say.
+    /// A new engine on the template's form, with each of its priors put back; one the engine does not take is left out,
+    /// and why is kept to say (<see cref="PriorRefused"/>).
     /// </summary>
     private static Lease Started(string definition, string made, IReadOnlyDictionary<string, string> priors)
     {
@@ -393,16 +388,23 @@ public sealed class Suggestions : IDisposable
         {
             try
             {
-                engine.RestorePrior(prior);
+                // A field that is not judged never reaches here: what does not fit is what the prior is keyed on.
+                if (engine.RestorePrior(prior) is { } refusal)
+                    refused[field] = refusal.Kind == Engine.PriorRefusalKind.Scale ? PriorRefused.Scale : PriorRefused.DoesNotFit;
             }
-            catch (ArgumentException e)
+            catch (ArgumentException)
             {
-                refused[field] = e.Message;
+                refused[field] = PriorRefused.Unreadable;
             }
         }
         return new Lease(engine, made, refused);
     }
 
+    /// <summary>
+    /// The engine <paramref name="previous"/> built for template <paramref name="template"/>, held for this build — when
+    /// it is on the same form, no other build is learning into it, it learned what it was built on, and no document
+    /// is among <paramref name="saved"/> twice.
+    /// </summary>
     private static Lease? Continued(Suggestions? previous, string template, string definition, IReadOnlyList<DocumentSnapshot> saved)
     {
         if (previous?._forms.GetValueOrDefault(template)?.Lease is not { } lease || lease.Definition != definition) return null;
@@ -699,8 +701,8 @@ public sealed class Suggestions : IDisposable
     public Engine.FieldReport? Report(string template, string field) =>
         _forms.TryGetValue(template, out var form) ? form.Report.GetValueOrDefault(field) : null;
 
-    /// <summary>Why the template's prior for a judgment field was not put back, or null when it was or there is none.</summary>
-    public string? PriorRefused(string template, string field) =>
+    /// <summary>Why the template's prior for a judgment field was not put back (<see cref="PriorRefused"/>), or null when it was or there is none.</summary>
+    public string? WhyPriorRefused(string template, string field) =>
         _forms.TryGetValue(template, out var form) ? form.Lease.Refused.GetValueOrDefault(field) : null;
 
     /// <summary>
