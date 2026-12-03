@@ -130,6 +130,10 @@ export class LlApp extends LitElement {
   @state() private error = ''
   /** What the app just did that left the place it showed (a template deleted); gone once elsewhere. */
   @state() private notice = ''
+  /** A folder picked for a new vault that holds files already: a vault is made inside it, or it is opened as it is. */
+  @state() private notEmptyFolder?: string
+  /** The vault last used, when it could not be opened on launch: said on the first screen until a vault is open. */
+  @state() private lastVaultUnreachable?: { name: string; why: string }
   /** This device's settings, once read. */
   @state() private settings?: Settings
   /** Where updating stands; a newer release is installed only when the person says so. */
@@ -175,12 +179,15 @@ export class LlApp extends LitElement {
       const editor = this.renderRoot.querySelector<HTMLElement & { save(): Promise<void> }>('ll-templates, ll-documents')
       void editor?.save()
     } else if (key === 'enter') void this.renderRoot.querySelector<LlDocuments>('ll-documents')?.saveAndNext()
+    else if (key === 'f' && this.place?.kind === 'orphans') this.renderRoot.querySelector<LlDocuments>('ll-documents')?.focusFinder()
+    else if (this.place?.kind !== 'template')
+      // Nothing to start or find here: said, so a key that does nothing is not taken for one that is broken.
+      this.notice = !this.vaultInfo ? strings.shortcutNeedsVault : key === 'n' ? strings.newDocumentNeedsTemplate : strings.findNeedsTemplate
     else void this.toDocuments((documents) => (key === 'n' ? documents.newDocument() : documents.focusFinder()))
   }
 
-  /** Shows the documents tab of the template shown, then does `then` there; elsewhere does nothing. */
+  /** Shows the documents tab of the template shown, then does `then` there. */
   private async toDocuments(then: (documents: LlDocuments) => void) {
-    if (this.place?.kind !== 'template') return
     if (this.tab !== 'documents') {
       await this.switchTab('documents')
       if ((this.tab as Tab) !== 'documents') return // the edits were kept: the tab stayed
@@ -227,6 +234,8 @@ export class LlApp extends LitElement {
       const { template, values } = (e as CustomEvent<{ template: string; values: FieldValues }>).detail
       this.openIn(template, { values })
     })
+    // The documents a template's revision was raised over.
+    this.addEventListener('ll-earlier-documents', () => void this.toDocuments((documents) => documents.showEarlier()))
     // The template showing was deleted: its place is gone, and the app shows the next one.
     this.addEventListener('ll-template-deleted', async (e) => {
       const { permanently } = (e as CustomEvent<{ permanently: boolean }>).detail
@@ -334,12 +343,16 @@ export class LlApp extends LitElement {
   }
 
   /**
-   * Opens the vault the app was last using, at the place it showed — unless a vault is open by then, or
-   * that one can no longer be opened (then the first screen, as for a first launch).
+   * Opens the vault the app was last using, at the place it showed — unless a vault is open by then. One
+   * that can no longer be opened leaves the first screen, saying which and why.
    */
   private async resume() {
     const resumed = await resumeVault().catch(() => null)
     if (!resumed || this.vaultInfo) return
+    if (resumed.kind === 'unreachable') {
+      this.lastVaultUnreachable = { name: resumed.name, why: describeError(resumed.error) }
+      return
+    }
     const session = resumed.session as { place?: unknown; tab?: unknown } | undefined
     const place = typeof session?.place === 'string' ? placeOf(session.place) : undefined
     const tab = session?.tab
@@ -358,6 +371,7 @@ export class LlApp extends LitElement {
   willUpdate(changed: Map<string, unknown>) {
     // Another vault: its own templates, starting from the first.
     if (changed.has('vaultInfo')) {
+      if (this.vaultInfo) this.lastVaultUnreachable = undefined
       this.place = undefined
       this.templates = []
       this.hasOrphans = false
@@ -471,8 +485,27 @@ export class LlApp extends LitElement {
     try {
       const path = await vault.pickFolder(strings.openVaultTitle)
       if (path === null) return
+      await this.openFolderAsVault(path)
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  private async openFolderAsVault(path: string) {
+    try {
       this.vaultInfo = await openVault(path)
+      this.notEmptyFolder = undefined
       this.error = ''
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  /** A new vault in a new folder inside the one picked, which holds files already: nothing is written beside them. */
+  private async makeVaultInside(parent: string) {
+    try {
+      const path = await invoke<string>('make_vault_folder', { parent, name: strings.newVaultFolderName })
+      await this.makeVault(path)
     } catch (e) {
       this.error = describeError(e)
     }
@@ -497,9 +530,11 @@ export class LlApp extends LitElement {
   async makeVault(path: string) {
     try {
       if (!(await invoke<boolean>('folder_is_empty', { path }))) {
-        this.error = strings.newVaultNotEmpty
+        this.error = ''
+        this.notEmptyFolder = path
         return
       }
+      this.notEmptyFolder = undefined
       const info = await openVault(path)
       const sample = await createSampleTemplate(info.templatesDir)
       this.vaultInfo = info
@@ -555,6 +590,17 @@ export class LlApp extends LitElement {
     if (place?.kind === 'packs') return strings.packsTitle
     if (place?.kind === 'template') return this.templates.find((t) => t.ref === place.ref)?.name ?? place.ref
     return ''
+  }
+
+  /** A folder picked for a new vault holds files: the ways on from there — a new folder inside it, or it as it is. */
+  private renderNotEmpty(path: string) {
+    const name = path.split(/[\\/]/).filter(Boolean).pop() ?? path
+    return html`<div class="notice-bar not-empty" role="status">
+      <span>${strings.newVaultNotEmpty(name)}</span>
+      <dc-button size="sm" id="vault-inside" @click=${() => void this.makeVaultInside(path)}>${strings.newVaultInside}</dc-button>
+      <dc-button size="sm" variant="secondary" id="vault-as-is" @click=${() => void this.openFolderAsVault(path)}>${strings.newVaultAsIs}</dc-button>
+      <dc-button size="sm" variant="secondary" @click=${() => (this.notEmptyFolder = undefined)}>${strings.cancel}</dc-button>
+    </div>`
   }
 
   private renderPlace(info: VaultInfo) {
@@ -652,15 +698,19 @@ export class LlApp extends LitElement {
             : nothing}
           ${this.renderUpdate()}
           ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ''}
+          ${this.notEmptyFolder ? this.renderNotEmpty(this.notEmptyFolder) : nothing}
           ${this.notice ? html`<p class="notice" role="status">${this.notice}</p>` : ''}
           ${!info
             ? html`<div class="welcome">
                 <ll-mark variant="wordmark" size="96" intro></ll-mark>
                 <p class="tagline">${strings.tagline}</p>
                 <p>${strings.noVault}</p>
+                ${this.lastVaultUnreachable
+                  ? html`<p class="last-vault" role="status">${strings.lastVaultUnreachable(this.lastVaultUnreachable.name, this.lastVaultUnreachable.why)}</p>`
+                  : nothing}
                 <div class="choices">
                   <dc-button @click=${this.newVault}>${strings.newVault}</dc-button>
-                  <dc-button variant="secondary" @click=${this.openVault}>${strings.openFolder}</dc-button>
+                  <dc-button variant="secondary" @click=${this.openVault}>${strings.openVault}</dc-button>
                 </div>
               </div>`
             : this.renderPlace(info)}

@@ -78,18 +78,24 @@ export async function openVault(path: string): Promise<VaultInfo> {
   return vault.open(path)
 }
 
-/** Opens the vault the app was last using, if no vault is open yet: it, and where the app was in it. */
-export async function resumeVault(): Promise<{ vault: VaultInfo; session: unknown } | null> {
+/**
+ * Opens the vault the app was last using, if no vault is open yet: it, and where the app was in it — or, when it cannot
+ * be opened (moved, a share out of reach), its name and why; null when there was none to open.
+ */
+export async function resumeVault(): Promise<
+  { kind: 'opened'; vault: VaultInfo; session: unknown } | { kind: 'unreachable'; name: string; error: unknown } | null
+> {
   clear()
   const resumed = await vault.resume()
   if (!resumed) return null
+  if (resumed.kind === 'unreachable') return { kind: 'unreachable', name: resumed.name, error: resumed.error }
   let session: unknown
   try {
     session = JSON.parse(resumed.session)
   } catch {
     session = undefined
   }
-  return { vault: resumed.vault, session }
+  return { kind: 'opened', vault: resumed.vault, session }
 }
 
 export interface ReadVault {
@@ -162,7 +168,8 @@ async function readNow(): Promise<ReadVault> {
   documentEntries.forEach((entry, i) => {
     const read = documentValues[i]
     if (!read) return
-    const document = { ...read, template: revisedRef(read.template, current) }
+    const template = revisedRef(read.template, current)
+    const document = { ...read, template, ...(template !== read.template ? { writtenWith: read.template } : {}) }
     documents.push(conflicted.has(entry.path) ? { ...document, conflicted: true } : document)
   })
   const events = eventValues.flatMap((parsed) => parsed ?? []).map((e) => (e.template ? { ...e, template: revisedRef(e.template, current) } : e))
@@ -191,7 +198,9 @@ export async function syncVault(change?: VaultChanged) {
   await sidecarReady()
   const read = await readVault()
   performance.mark('vault:ingest')
-  const ingest = await host.ingest({ templates: read.templates, documents: read.documents, events: read.events })
+  // The revision a document's file names is the UI's to say; the sidecar reads every document as its template's now.
+  const documents = read.documents.map(({ writtenWith: _, ...document }) => document)
+  const ingest = await host.ingest({ templates: read.templates, documents, events: read.events })
   performance.measure('vault:ingest', 'vault:ingest')
   return { ...read, ingest }
 }

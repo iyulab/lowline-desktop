@@ -107,6 +107,28 @@ export function referenceChoices(
 }
 
 /**
+ * A note by each reference field of `template` that has no document to choose (`choices`, as `referenceChoices` gives
+ * them): the template it points at has none yet. A field pointing at a template the vault does not have gets none — the
+ * template's problems say that.
+ */
+export function emptyReferenceNotes(
+  template: TemplateSnapshot | undefined,
+  templates: readonly TemplateSnapshot[],
+  names: ReadonlyMap<string, string>,
+  choices: Readonly<Record<string, readonly ReferenceChoice[]>>,
+): Record<string, { note: string }> {
+  const notes: Record<string, { note: string }> = {}
+  for (const field of template?.fields ?? []) {
+    const target = field.reference
+    if (!target || choices[field.name]?.length) continue
+    const targetTemplate = templates.find((t) => templateId(t.ref) === target)
+    if (!targetTemplate) continue
+    notes[field.name] = { note: strings.referenceNone(names.get(targetTemplate.ref) ?? target) }
+  }
+  return notes
+}
+
+/**
  * The table as people read it: each reference field's value — a document's id — as that document's name,
  * or as missing when the vault does not have it. What the table filters and sorts by stays the id.
  */

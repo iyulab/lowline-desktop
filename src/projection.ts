@@ -100,6 +100,11 @@ export interface DocumentSnapshot {
   /** When the file was last saved (ms since the epoch): its values were last confirmed then. */
   modified?: number
   /**
+   * The revision its file names (`id@version`) when that is not the template's revision now — `template` is always the
+   * revision now (template-revision.ts). Absent when they are the same.
+   */
+  writtenWith?: string
+  /**
    * A sync client left a conflict copy of it: its values are not confirmed until the person settles
    * which to keep. It stays in the table; suggestions do not learn from it.
    */
@@ -314,7 +319,12 @@ export interface IngestResult {
   appended: number
   retired: number
   projections: string[]
-  skipped: { path: string; reason: string }[]
+  /**
+   * Documents no table shows, under the template each names: `template-missing` — the vault has no such template (they are
+   * among the documents of no template); `unmapped` — a value its table cannot hold kept it out. `reason` is the
+   * projection's own, in English.
+   */
+  skipped: { template: string; path: string; kind: 'template-missing' | 'unmapped'; reason: string }[]
   /** Fields a row leaves empty because their value could not be read as the field's type. */
   skippedFields: { template: string; path: string; field: string; reason: string }[]
 }

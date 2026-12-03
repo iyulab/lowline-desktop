@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { formdownTheme } from './formdown-theme.js'
+import { words as formWords } from '@formdown/core/words/ko'
 import { desktopMedia } from '@iyulab/desktop-patterns/breakpoints'
 import '@iyulab/desktop-patterns/list-detail'
 import { guard } from 'lit/directives/guard.js'
@@ -28,7 +29,7 @@ import { currentRefs, revisedRef, templateId, templateVersion } from './template
 import { describeError } from './errors.js'
 import { JudgmentController } from './judgment-controller.js'
 import { cellText, referenceTargets, type CaseHit, type DocumentSnapshot, type Suggestion, type TemplateSnapshot } from './projection.js'
-import { namedEvidence, referenceChoices, referringDocuments, referringTable } from './references.js'
+import { namedEvidence, emptyReferenceNotes, referenceChoices, referringDocuments, referringTable } from './references.js'
 import { strings } from './strings.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { failureKind, host, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
@@ -230,6 +231,8 @@ export class LlDocuments extends LitElement {
   @state() private nameFilter = ''
   /** Only the documents with a judgment field still empty are listed — those a person has yet to settle. */
   @state() private unsettledOnly = false
+  /** Only the documents written with an earlier revision of their template are listed. */
+  @state() private earlierOnly = false
   private unsettledOf?: { inputs: readonly unknown[]; paths: Set<string> }
   /** This template's documents whose values hold the words of the filter text, as the sidecar found them. */
   @state() private valueHits: CaseHit[] = []
@@ -795,6 +798,12 @@ export class LlDocuments extends LitElement {
   }
 
   /** What the draft's reference fields can name: the documents of the templates they refer to. */
+  /** A note by each reference field with no document to choose, saying which template has none yet. */
+  private emptyReferences(draft: Draft) {
+    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
+    return emptyReferenceNotes(template, this.vaultTemplates, this.templateNames, this.choices(draft))
+  }
+
   private choices(draft: Draft) {
     const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
     return referenceChoices(template, this.vaultTemplates, this.vaultDocuments, this.templateNames, this.initialValues, draft.kind === 'existing' ? draft.id : undefined)
@@ -866,7 +875,22 @@ export class LlDocuments extends LitElement {
   /** The documents whose names or values hold the filter text (see `found`), and only those unsettled if asked. */
   private listed(unsettled = this.unsettled()): Found[] {
     const listed = found(this.documents, this.nameFilter, this.valueHits)
-    return this.unsettledOnly ? listed.filter((l) => unsettled.has(l.entry.path)) : listed
+    const earlier = this.earlierOnly ? this.earlier() : undefined
+    return listed.filter((l) => (!this.unsettledOnly || unsettled.has(l.entry.path)) && (!earlier || earlier.has(l.entry.path)))
+  }
+
+  /** The listed documents whose files name an earlier revision than their template is at now. */
+  private earlier(): Set<string> {
+    const listed = new Set(this.documents.map((d) => d.path))
+    return new Set(this.vaultDocuments.flatMap((d) => (d.writtenWith !== undefined && listed.has(d.path) ? [d.path] : [])))
+  }
+
+  /** Lists only the documents written with an earlier revision, whatever the list was narrowed to before. */
+  showEarlier() {
+    this.nameFilter = ''
+    this.scheduleSearch()
+    this.unsettledOnly = false
+    this.earlierOnly = true
   }
 
   /**
@@ -1032,6 +1056,11 @@ export class LlDocuments extends LitElement {
               >${strings.documentsUnsettledOnly(unsettled.size)}</dc-checkbox
             >`
           : nothing}
+        ${this.earlierOnly
+          ? html`<dc-checkbox class="unsettled earlier" .checked=${true} @change=${() => (this.earlierOnly = false)}
+              >${strings.documentsEarlierOnly(this.earlier().size)}</dc-checkbox
+            >`
+          : nothing}
         ${!draft && !this.importing && (this.error || this.message)
           ? html`<p class="closed ${this.error ? 'error' : 'message'}" role=${this.error ? 'alert' : 'status'}>
               ${this.error || this.message}
@@ -1126,10 +1155,14 @@ export class LlDocuments extends LitElement {
               ${keyed(
                 opened,
                 html`<formdown-ui
+                .words=${formWords}
                 .content=${draft.kind === 'new' ? templateBody(draft.templateSource) : (draft.filled ?? draft.source)}
                 .data=${guard([this.opened, this.applied], () => this.initialValues)}
                 .choices=${guard([this.opened, this.reads], () => this.choices(draft))}
-                .fieldStates=${guard([this.judgment.suggestions, this.judgment.abstained, this.judgment.proposed], () => this.judgment.fieldStates())}
+                .fieldStates=${guard([this.judgment.suggestions, this.judgment.abstained, this.judgment.proposed, this.opened, this.reads], () => ({
+                  ...this.emptyReferences(draft),
+                  ...this.judgment.fieldStates(),
+                }))}
                 @focusin=${this.onFormFocus}
                 @formdown-data-update=${(e: CustomEvent<{ formData: Record<string, unknown> }>) => this.onData(e, opened)}
                 @formdown-suggestion-pick=${(e: CustomEvent<{ field: string; value: string }>) => this.accept(e.detail.field, e.detail.value)}

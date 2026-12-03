@@ -62,7 +62,7 @@ fn with_vault<T>(
     Ok(f(vault)?)
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct VaultInfo {
     root: String,
@@ -118,31 +118,59 @@ fn write_settings(settings: String, app: AppHandle) -> CommandResult<()> {
     tauri_kit_fs::write_atomic(&file, settings.as_bytes()).map_err(io_error)
 }
 
-#[derive(Serialize)]
-struct Resumed {
-    vault: VaultInfo,
-    /// The session as the UI wrote it.
-    session: String,
+/// What opening the last vault on launch came to.
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Resume {
+    /// It is open: the session as the UI wrote it, to go back to where it was.
+    Opened { vault: VaultInfo, session: String },
+    /// It could not be opened (moved, a share out of reach): which one, and why — said on the first
+    /// screen rather than passed over in silence.
+    Unreachable {
+        path: String,
+        name: String,
+        error: CommandError,
+    },
 }
 
-/// Opens the vault the app was last using, while no vault is open: nothing when there is no session,
-/// its vault cannot be opened (moved, a share out of reach), or a vault was opened first.
+/// Opens the vault the app was last using, while no vault is open: nothing when there is no session
+/// or a vault was opened first; when it cannot be opened, which one and why.
 #[tauri::command]
-fn resume_vault(app: AppHandle, state: State<AppState>) -> CommandResult<Option<Resumed>> {
+fn resume_vault(app: AppHandle, state: State<AppState>) -> CommandResult<Option<Resume>> {
     let Ok(session) = std::fs::read_to_string(session_file(&app).map_err(io_error)?) else {
         return Ok(None);
     };
-    let path = serde_json::from_str::<serde_json::Value>(&session)
-        .ok()
-        .and_then(|v| v.get("vault")?.as_str().map(str::to_owned));
-    let Some(path) = path else { return Ok(None) };
     let _opening = state.opening.lock().expect("opening state poisoned");
     if state.vault.lock().expect("vault state poisoned").is_some() {
         return Ok(None);
     }
-    Ok(open_into(&path, &app, &state)
-        .ok()
-        .map(|vault| Resumed { vault, session }))
+    Ok(resume_from(&session, |path| open_into(path, &app, &state)))
+}
+
+/// The last vault the session names, opened with `open`: nothing when the session names none.
+fn resume_from(
+    session: &str,
+    open: impl FnOnce(&str) -> CommandResult<VaultInfo>,
+) -> Option<Resume> {
+    let path = serde_json::from_str::<serde_json::Value>(session)
+        .ok()?
+        .get("vault")?
+        .as_str()?
+        .to_owned();
+    Some(match open(&path) {
+        Ok(vault) => Resume::Opened {
+            vault,
+            session: session.to_owned(),
+        },
+        Err(error) => Resume::Unreachable {
+            name: PathBuf::from(&path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.clone()),
+            path,
+            error,
+        },
+    })
 }
 
 fn open_into(path: &str, app: &AppHandle, state: &State<AppState>) -> CommandResult<VaultInfo> {
@@ -169,14 +197,60 @@ fn open_into(path: &str, app: &AppHandle, state: &State<AppState>) -> CommandRes
     Ok(info)
 }
 
-/// Whether a folder holds nothing: a new vault is made only in an empty one, so nobody's files end up
-/// beside the sample the app puts there.
+/// Files a system leaves in a folder it shows — Finder's and Explorer's view settings, thumbnails, the
+/// resource forks macOS writes on other disks. Nobody's work: a folder holding only these is empty.
+fn is_system_file(name: &str) -> bool {
+    [".DS_Store", "desktop.ini", "Thumbs.db", ".localized"]
+        .iter()
+        .any(|f| f.eq_ignore_ascii_case(name))
+        || name.starts_with("._")
+}
+
+/// Whether a folder holds nothing but what a system leaves there: a new vault is made only in an empty
+/// one, so nobody's files end up beside the sample the app puts there.
 #[tauri::command]
 fn folder_is_empty(path: String) -> CommandResult<bool> {
-    Ok(std::fs::read_dir(&path)
-        .map_err(VaultError::from)?
-        .next()
-        .is_none())
+    for entry in std::fs::read_dir(&path).map_err(VaultError::from)? {
+        let entry = entry.map_err(VaultError::from)?;
+        let is_file = entry.file_type().map_err(VaultError::from)?.is_file();
+        if !(is_file && is_system_file(&entry.file_name().to_string_lossy())) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Makes a new folder `name` inside `parent` for a vault — `name (1)`, `name (2)` … when the name is
+/// taken, never one that is there — and gives its path. `name` is one folder's name, not a path.
+#[tauri::command]
+fn make_vault_folder(parent: String, name: String) -> CommandResult<String> {
+    let plain = std::path::Path::new(&name);
+    if name.is_empty()
+        || plain.components().count() != 1
+        || !matches!(
+            plain.components().next(),
+            Some(std::path::Component::Normal(_))
+        )
+    {
+        return Err(CommandError {
+            kind: "io",
+            message: format!("not a folder name: {name}"),
+        });
+    }
+    let parent = PathBuf::from(parent);
+    for n in 0u32.. {
+        let folder = if n == 0 {
+            parent.join(&name)
+        } else {
+            parent.join(format!("{name} ({n})"))
+        };
+        match std::fs::create_dir(&folder) {
+            Ok(()) => return Ok(folder.display().to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(io_error(e)),
+        }
+    }
+    unreachable!("a name is free before the numbers run out")
 }
 
 /// Where the app keeps files of its own in a vault that are not the user's: probe files of the
@@ -411,38 +485,6 @@ async fn pick_pack_folder(
     Ok(Some(
         pack::read_pack_folder(&folder).map_err(VaultError::from)?,
     ))
-}
-
-/// The file the person picks in the system's open dialog, titled `title` and offering `filter`
-/// (`extensions` without the dot); `None` when it was closed.
-#[tauri::command]
-async fn pick_file(
-    title: String,
-    filter: String,
-    extensions: Vec<String>,
-    app: AppHandle,
-) -> CommandResult<Option<String>> {
-    use tauri_plugin_dialog::DialogExt;
-    let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
-    let filters = [tauri_kit_dialog::Filter {
-        name: &filter,
-        extensions: &extensions,
-    }];
-    let ask = tauri_kit_dialog::Ask {
-        kind: tauri_kit_dialog::Kind::Open,
-        title: &title,
-        default_path: None,
-        filters: &filters,
-    };
-    let picked = ask_dialog(&ask, || {
-        app.dialog()
-            .file()
-            .set_title(&title)
-            .add_filter(&filter, &extensions)
-            .blocking_pick_file()
-            .map(|p| vec![p])
-    })?;
-    Ok(picked.and_then(|p| p.first().map(|p| path_text(p))))
 }
 
 /// Saves `content` (an export — a table as CSV) where the person picks, offering `name` in the
@@ -841,15 +883,45 @@ fn chat_author_body(request: &ChatAuthor, key: Option<&str>) -> String {
     .to_string()
 }
 
-/// A blank form the person picked — an HWP, HWPX, PDF, Word or Excel file — read into Markdown by the sidecar, for the chat that
-/// writes templates to start from (`SourceFileReply`). The file is read on this computer and sent nowhere.
+/// The kinds of blank form the chat that writes templates starts from — the sidecar's `SourceFiles.Extensions`.
+const SOURCE_FILE_EXTENSIONS: [&str; 5] = ["hwp", "hwpx", "pdf", "docx", "xlsx"];
+
+/// A blank form the person picks in the system's open dialog — an HWP, HWPX, PDF, Word or Excel file — read into Markdown
+/// by the sidecar, for the chat that writes templates to start from (`SourceFileReply`); `null` when the dialog was
+/// closed. The file is chosen here, in the shell, as an export's is: the page never names a file to read. It is read on
+/// this computer and sent nowhere.
 #[tauri::command]
-async fn host_source_file(
-    path: String,
+async fn host_pick_source_file(
+    title: String,
+    filter: String,
+    app: AppHandle,
     state: State<'_, HostState>,
 ) -> Result<serde_json::Value, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let filters = [tauri_kit_dialog::Filter {
+        name: &filter,
+        extensions: &SOURCE_FILE_EXTENSIONS,
+    }];
+    let ask = tauri_kit_dialog::Ask {
+        kind: tauri_kit_dialog::Kind::Open,
+        title: &title,
+        default_path: None,
+        filters: &filters,
+    };
+    let picked = ask_dialog(&ask, || {
+        app.dialog()
+            .file()
+            .set_title(&title)
+            .add_filter(&filter, &SOURCE_FILE_EXTENSIONS)
+            .blocking_pick_file()
+            .map(|p| vec![p])
+    })
+    .map_err(|e| e.message)?;
+    let Some(path) = picked.and_then(|p| p.into_iter().next()) else {
+        return Ok(serde_json::Value::Null);
+    };
     let client = state.client()?;
-    let body = serde_json::json!({ "path": path }).to_string();
+    let body = serde_json::json!({ "path": path_text(&path) }).to_string();
     host_json(blocking(move || client.post_json("/files/markdown", &body)).await?)
 }
 
@@ -1234,6 +1306,7 @@ pub fn run() {
             update::update_status,
             update::install_update,
             folder_is_empty,
+            make_vault_folder,
             list_templates,
             list_documents,
             read_file,
@@ -1247,7 +1320,6 @@ pub fn run() {
             export_file,
             pick_folder,
             pick_pack_folder,
-            pick_file,
             host_status,
             host_ingest,
             host_projection,
@@ -1267,7 +1339,7 @@ pub fn run() {
             host_local_models,
             host_local_prepare,
             host_chat_author,
-            host_source_file,
+            host_pick_source_file,
             host_chat_extract,
             host_chat_query,
             host_query_plan,
@@ -1287,6 +1359,80 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn opened(path: &str) -> CommandResult<VaultInfo> {
+        Ok(VaultInfo {
+            root: path.into(),
+            name: "v".into(),
+            templates_dir: TEMPLATES_DIR,
+            documents_dir: DOCUMENTS_DIR,
+        })
+    }
+
+    #[test]
+    fn counts_a_folder_holding_only_what_a_system_leaves_as_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().display().to_string();
+        assert!(folder_is_empty(path.clone()).unwrap());
+        for junk in [".DS_Store", "desktop.ini", "Thumbs.db", "._note.md"] {
+            std::fs::write(dir.path().join(junk), "").unwrap();
+        }
+        assert!(folder_is_empty(path.clone()).unwrap());
+        std::fs::write(dir.path().join("note.md"), "mine").unwrap();
+        assert!(!folder_is_empty(path.clone()).unwrap());
+        let only_a_folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(only_a_folder.path().join("사진")).unwrap();
+        assert!(!folder_is_empty(only_a_folder.path().display().to_string()).unwrap());
+    }
+
+    #[test]
+    fn makes_a_vault_folder_inside_another_numbering_a_name_taken() {
+        let dir = tempfile::tempdir().unwrap();
+        let parent = dir.path().display().to_string();
+        let first = make_vault_folder(parent.clone(), "Lowline 볼트".into()).unwrap();
+        assert_eq!(PathBuf::from(&first), dir.path().join("Lowline 볼트"));
+        let second = make_vault_folder(parent.clone(), "Lowline 볼트".into()).unwrap();
+        assert_eq!(PathBuf::from(&second), dir.path().join("Lowline 볼트 (1)"));
+        assert!(make_vault_folder(parent, "../밖".into()).is_err());
+    }
+
+    #[test]
+    fn resumes_nothing_without_a_vault_in_the_session() {
+        let never = |_: &str| -> CommandResult<VaultInfo> { panic!("nothing to open") };
+        assert!(resume_from("not json", never).is_none());
+        assert!(resume_from(r#"{"place":"x"}"#, never).is_none());
+    }
+
+    #[test]
+    fn resumes_the_last_vault_with_the_session_as_written() {
+        let session = r#"{"vault":"/vaults/팀 볼트","place":"t"}"#;
+        match resume_from(session, opened) {
+            Some(Resume::Opened { vault, session: s }) => {
+                assert_eq!(vault.root, "/vaults/팀 볼트");
+                assert_eq!(s, session);
+            }
+            _ => panic!("expected the vault opened"),
+        }
+    }
+
+    #[test]
+    fn says_which_last_vault_could_not_be_opened_and_why() {
+        let gone = |_: &str| -> CommandResult<VaultInfo> {
+            Err(CommandError {
+                kind: "not-found",
+                message: "no such folder".into(),
+            })
+        };
+        let path = std::path::Path::new("share").join("팀 볼트");
+        let session = serde_json::json!({ "vault": path.to_string_lossy() }).to_string();
+        match resume_from(&session, gone) {
+            Some(Resume::Unreachable { name, error, .. }) => {
+                assert_eq!(name, "팀 볼트");
+                assert_eq!(error.kind, "not-found");
+            }
+            _ => panic!("expected the vault said unreachable"),
+        }
+    }
 
     #[test]
     fn hands_the_sidecar_a_model_endpoint_by_the_names_it_reads() {

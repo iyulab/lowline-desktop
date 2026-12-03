@@ -142,6 +142,61 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '이전 방식')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'saves an edit the documents written so far would read differently as the next revision, unless the person keeps this one'(app, vault) {
+    const VISIT = { name: '방문 기록', ref: 'visit@1', path: '서식/방문 기록.fd.md' }
+    const path = join(vault, VISIT.path)
+    const document = join(vault, '문서', '방문-1.md')
+    const source = '---\nid: visit\nversion: 1\n---\n# 방문 기록\n\n@장소: [text]\n\n@메모: [text]\n'
+    await writeFile(path, source)
+    await writeFile(document, '---\ntemplate: visit@1\n장소: 본사\n메모: 주차 어려움\n---\n')
+    try {
+      await app.sidebar(VISIT.name, { timeoutMs: 30_000 })
+      await app.templateOf(VISIT)
+      await app.cdp.waitFor(`__e2e.one('textarea')?.value.includes('id: visit')`, 'the template source')
+      await app.click('dc-button', '판 1')
+      await app.cdp.waitFor(`!!__e2e.one('.revision-about')?.textContent.includes('1판입니다')`, 'what a revision is')
+      await app.cdp.evaluate(`__e2e.one('.revision-about').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }))`)
+      await app.cdp.waitFor(`!__e2e.one('.revision-about')`, 'the note closed with Escape')
+
+      // Taking out a field a document holds a value in: the save asks which revision, the next one picked.
+      await app.fill('textarea', source.replace('\n@메모: [text]\n', ''))
+      await app.cdp.waitFor(`!!__e2e.one('.revision-choice')?.textContent.includes('칸 «메모» 뺌(문서 1건에 값')`, 'the change the document would read differently')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.revision-choice input')?.checked`), true, 'the next revision picked')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.revision-choice code')?.textContent`), 'version: 1 → 2')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.edit.touches')?.textContent`), '칸 뺌 — 문서 1건에 값')
+      await app.click('dc-button', '저장')
+      // Said with the document written with the revision before: still the template's, to move on opening.
+      await app.status('2판으로 저장했습니다. 앞 판으로 쓴 문서 1건은 그대로 이 서식의 문서입니다 — 열면 본문을 2판으로 옮길 수 있습니다.')
+      assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
+      assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'nothing left to ask')
+      await app.cdp.waitFor(`!!__e2e.one('dc-button.revision', '판 2')`, 'the revision beside the title')
+
+      // A new field reads every document the same: saved as it is, nothing asked.
+      const saved = await readFile(path, 'utf8')
+      await app.fill('textarea', `${saved}\n@구분: [radio options="점검,상담,*"]\n`)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'a new field asks nothing')
+      await app.cdp.waitFor(`!!__e2e.one('.revision-kept')?.textContent.includes('2판 그대로')`, 'why nothing is asked')
+      // The form's own words are Korean: the choice that takes a value it does not offer.
+      await app.cdp.waitFor(`__e2e.one('.formdown-other-input')?.placeholder === '직접 입력' && !!__e2e.one('.formdown-option-label', '기타')`, 'the other choice in Korean')
+      await app.click('dc-button', '저장')
+      await app.status('저장했습니다')
+      assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
+
+      // The documents written with the revision before, from the revision's note: listed alone.
+      await app.click('dc-button', '판 2')
+      await app.click('dc-button', '앞 판 문서 보기')
+      await app.cdp.waitFor(`!!__e2e.one('dc-checkbox.earlier', '앞 판만 (1)')`, 'the list narrowed to the revision before')
+      await app.cdp.waitFor(`!!__e2e.one('button.document', '방문-1')`, 'the document written with it')
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      await rm(path, { force: true })
+      await rm(document, { force: true })
+      await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '방문 기록')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
+    }
+  },
+
   async 'turns suggestions on for a field about a person only once told what it undoes'(app, vault) {
     const GUARDED = { name: '면담 기록', ref: 'interview@1', path: '서식/면담 기록.fd.md' }
     const path = join(vault, GUARDED.path)
@@ -466,9 +521,9 @@ export default {
       // in the person's words, the draft put in the editor.
       const form = join(await mkdtemp(join(tmpdir(), 'lowline-form-')), '신청서.pdf')
       await writeFile(form, minimalPdf('Requester name: ____'))
-      // The system's file picker is the operating system's; the scenario hands the panel the path it would have answered.
-      assert.ok(await app.cdp.evaluate(`[...${chat}.querySelectorAll('.model dc-button')].some((b) => b.textContent.includes('빈 서식 파일에서'))`), 'a way to start from a blank form file')
-      await app.cdp.evaluate(`__e2e.all('ll-chat-panel')[0].fromFile(${q(form)}).then(() => true)`)
+      // The shell's open dialog picks it and the shell reads it — the page names no file; the scenario answers the dialog.
+      app.answerDialogs([{ kind: 'open', paths: [form] }])
+      await app.cdp.evaluate(`[...${chat}.querySelectorAll('.model dc-button')].find((b) => b.textContent.includes('빈 서식 파일에서')).click()`)
       await app.cdp.waitFor(`[...${chat}.querySelectorAll('.note[role=status]')].some((n) => /넣은 칸:[^/]*신청인/.test(n.textContent))`, 'the draft from the blank form put into the editor', { timeoutMs: 30_000 })
       assert.match(asked[3].messages[0].content, /«신청서\.pdf»[\s\S]*Requester name/, "the form's name and text after the rules")
       assert.equal(asked[3].messages.at(-1).content, '빈 서식 «신청서.pdf»으로 이 서식을 만들어 주세요.', "the request in the person's words")

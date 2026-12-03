@@ -282,6 +282,9 @@ public sealed class VaultProjectionTests
         Assert.Equal(0, result.Appended);
         var skipped = Assert.Single(result.Skipped);
         Assert.Equal("문서/x.md", skipped.Path);
+        // Under the template it names, so a table of another template does not count it as its own.
+        Assert.Equal("gone@1", skipped.Template);
+        Assert.Equal(SkipKind.TemplateMissing, skipped.Kind);
     }
 
     [Fact]

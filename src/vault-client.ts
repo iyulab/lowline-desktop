@@ -68,10 +68,15 @@ const wrote = (path: string | null) => {
   for (const listener of onWritten) listener(path)
 }
 
+/** What opening the last vault on launch came to, as the shell answers. */
+export type ShellResume =
+  | { kind: 'opened'; vault: VaultInfo; session: string }
+  | { kind: 'unreachable'; path: string; name: string; error: VaultFailure }
+
 export const vault = {
   open: (path: string) => invoke<VaultInfo>('open_vault', { path }),
-  /** The vault the app was last using, opened while no vault is open; null when there is none to open. */
-  resume: () => invoke<{ vault: VaultInfo; session: string } | null>('resume_vault'),
+  /** The vault the app was last using, opened while no vault is open — or which one could not be; null when there is none. */
+  resume: () => invoke<ShellResume | null>('resume_vault'),
   /** Where the app is now — its vault and place — for the next launch. */
   writeSession: (session: string) => invoke<void>('write_session', { session }),
   listTemplates: () => invoke<VaultEntry[]>('list_templates'),
@@ -140,8 +145,6 @@ export const vault = {
   /** The sample pack in the folder the person picks in the folder dialog the shell opens, read there; null when it was closed. */
   pickPackFolder: (title: string) => invoke<PackFolder | null>('pick_pack_folder', { title }),
   /** The file the person picks in the open dialog the shell opens, offering `filter`; null when it was closed. */
-  pickFile: (title: string, filter: string, extensions: string[]) =>
-    invoke<string | null>('pick_file', { title, filter, extensions }),
 }
 
 /** What changed in the vault outside the app. Paths are relative to the vault, `/`-separated. */
@@ -372,8 +375,11 @@ export const model = {
   /** A reply about `template` — its source as it stands — to the conversation, by the model set up, with the key kept for its preset. */
   author: (setting: { preset: string; baseUrl: string | null; model: string }, template: string, turns: ChatTurn[], source?: ChatSource | null) =>
     invoke<ChatReply>('host_chat_author', { request: { ...setting, template, turns, source: source ?? null } }),
-  /** A blank form — an HWP, HWPX, PDF, Word or Excel file at `path` — read into Markdown on this computer, for `author` to start from. */
-  sourceFile: (path: string) => invoke<SourceFileReply>('host_source_file', { path }),
+  /**
+   * A blank form — an HWP, HWPX, PDF, Word or Excel file — the person picks in the system's open dialog, read into Markdown
+   * on this computer for `author` to start from; null when the dialog was closed. The shell picks it: the page names no file.
+   */
+  pickSourceFile: (title: string, filter: string) => invoke<SourceFileReply | null>('host_pick_source_file', { title, filter }),
   /**
    * What the model set up says to count for `question` about `template`'s documents — its reply, to be checked by the app —
    * told what the documents its fields refer to are counted by (`referred`) and which templates' documents refer to its

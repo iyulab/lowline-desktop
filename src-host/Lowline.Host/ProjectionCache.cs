@@ -86,7 +86,7 @@ internal sealed class ProjectionCache : IAsyncDisposable
         {
             if (!documents.TryGetValue(document.Template, out var ofTemplate))
             {
-                skipped.Add(new SkippedDocument(document.Path, $"template {document.Template} is not in the vault"));
+                skipped.Add(new SkippedDocument(document.Template, document.Path, SkipKind.TemplateMissing, $"template {document.Template} is not in the vault"));
                 continue;
             }
             var body = new JsonObject { [VaultProjection.PathColumn] = document.Path, [VaultProjection.IdColumn] = document.Identity };
@@ -163,7 +163,7 @@ internal sealed class ProjectionCache : IAsyncDisposable
                 if (status.State != ProjectionState.Projected && (await _engine.ProjectAsync(table, cancellationToken)).Projected)
                     projected = true;
                 foreach (var skip in await _engine.GetProjectionSkipsAsync(table, cancellationToken))
-                    skipped.Add(new SkippedDocument(await PathOfAsync(skip.DocumentId, present, cancellationToken), skip.Reason));
+                    skipped.Add(new SkippedDocument(template.Ref, await PathOfAsync(skip.DocumentId, present, cancellationToken), SkipKind.Unmapped, skip.Reason));
                 foreach (var skip in await _engine.GetProjectionFieldSkipsAsync(table, cancellationToken))
                     skippedFields.Add(new SkippedField(template.Ref, await PathOfAsync(skip.DocumentId, present, cancellationToken), skip.Field, skip.Reason));
             }

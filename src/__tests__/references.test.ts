@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DocumentSnapshot, TemplateSnapshot } from '../projection.js'
-import { namedEvidence, referenceChoices, referringDocuments, referringTable, withReferenceNames } from '../references.js'
+import { emptyReferenceNotes, namedEvidence, referenceChoices, referringDocuments, referringTable, withReferenceNames } from '../references.js'
 
 const field = (name: string, reference?: string) => ({ name, label: name, type: 'select', multiple: false, options: [], ...(reference ? { reference } : {}) })
 const customer: TemplateSnapshot = { ref: 'customer@2', fields: [field('등급')], suggest: [], schema: {} }
@@ -13,6 +13,23 @@ const documents = [
   doc('문서/문의 2.md', 'q-2', 'inquiry@1'),
 ]
 const names = new Map([['customer@2', '고객']])
+
+describe('emptyReferenceNotes', () => {
+  it('says, by a reference field with nothing to choose, which template has no document yet', () => {
+    const none = [doc('문서/문의 1.md', 'q-1', 'inquiry@1')]
+    const choices = referenceChoices(inquiry, [customer, inquiry], none, names, {}, 'q-1')
+    expect(emptyReferenceNotes(inquiry, [customer, inquiry], names, choices)).toEqual({
+      고객: { note: '고를 「고객」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.' },
+      상위: { note: '고를 「inquiry」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.' },
+    })
+    expect(emptyReferenceNotes(inquiry, [customer, inquiry], names, referenceChoices(inquiry, [customer, inquiry], documents, names, {}))).toEqual({})
+  })
+
+  it('says nothing of a field pointing at a template the vault does not have — that is the template problem', () => {
+    const lost: TemplateSnapshot = { ...inquiry, fields: [field('거래처', 'nowhere')] }
+    expect(emptyReferenceNotes(lost, [lost], names, referenceChoices(lost, [lost], [], names, {}))).toEqual({})
+  })
+})
 
 describe('referenceChoices', () => {
   it("offers each reference field the documents of the template it names, by name, valued by their ids", () => {

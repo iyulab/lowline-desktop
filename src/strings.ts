@@ -1,5 +1,5 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
-import type { TemplateProblem } from './documents.js'
+import type { FieldEdit, TemplateProblem } from './documents.js'
 import type { FieldStart } from './sample-packs.js'
 import type { AbstainReplay, Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
@@ -98,17 +98,71 @@ export const strings = {
     { combo: 'Esc', description: '서랍·대화상자 닫기' },
     { combo: 'Ctrl+/', description: '단축키 보기' },
   ],
+  shortcutNeedsVault: '먼저 볼트를 여세요 — 서식과 문서는 볼트 안에 있습니다.',
+  newDocumentNeedsTemplate: '새 문서는 서식을 고른 뒤에 씁니다 — 왼쪽 목록에서 서식을 고르세요.',
+  findNeedsTemplate: '문서 찾기는 서식의 문서 목록에서 합니다 — 왼쪽 목록에서 서식을 고르세요.',
   openVault: '볼트 열기',
   openVaultTitle: '볼트로 쓸 폴더 선택',
   tagline: '서식을 노트처럼 쓰는 로컬 에디터',
   noVault: '볼트는 서식과 문서를 담는 폴더입니다. 모든 것이 그 폴더의 파일로 남습니다.',
+  lastVaultUnreachable: (name: string, why: string) =>
+    `마지막에 쓰던 볼트 「${name}」을(를) 열 수 없습니다. ${why} 폴더를 옮겼다면 «볼트 열기»로 다시 고르세요.`,
   newVault: '새 볼트 만들기',
   newVaultTitle: '새 볼트로 쓸 빈 폴더 선택',
-  newVaultNotEmpty: '빈 폴더를 고르세요. 이미 파일이 있는 폴더는 "기존 폴더 열기"로 엽니다.',
-  openFolder: '기존 폴더 열기',
+  newVaultNotEmpty: (name: string) => `「${name}」에는 이미 파일이 있습니다. 새 볼트는 남의 파일 옆에 쓰지 않도록 빈 폴더에 만듭니다.`,
+  newVaultInside: '이 안에 새 폴더를 만들어 거기에',
+  newVaultAsIs: '이 폴더를 그대로 볼트로 열기',
+  /** The folder a new vault is made in, inside a folder that holds files already. */
+  newVaultFolderName: 'Lowline 볼트',
   sampleTemplateName: '문의 접수',
   save: '저장',
   saved: '저장했습니다',
+  // A template's revision (`version`): its documents name the revision they were written with, and stay its documents.
+  revisionChip: (version: string) => `판 ${version}`,
+  revisionAbout: (version: string, earlier: number) =>
+    `이 서식은 ${version}판입니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건도 이 서식의 문서입니다 —` : ''} 값과 배운 것은 판과 상관없이 이어집니다. 판을 올리면 앞으로 쓰는 문서가 새 판으로 적히고, 앞 판 문서는 열 때 본문을 지금 판으로 옮길 수 있습니다.`,
+  revisionBump: (next: string) => `다음 판(${next}판)으로 올려 저장`,
+  revisionNotNumber: (version: string) => `판 «${version}»은 숫자가 아니라 다음 판을 셀 수 없습니다 — 원문 앞부분의 version을 직접 고치세요.`,
+  revisionChoice: '어느 판으로 저장',
+  revisionTouches: (documents: number, changes: string[]) => `바꾼 것이 이미 쓴 문서 ${documents}건에 닿습니다 — ${changes.join(' · ')}.`,
+  revisionChange: (c: { kind: 'removed'; field: string; documents: number } | { kind: 'type'; field: string; from: string; to: string; documents: number } | { kind: 'option-removed'; field: string; option: string; documents: number }) =>
+    c.kind === 'removed'
+      ? `칸 «${c.field}» 뺌(문서 ${c.documents}건에 값, 파일에는 남음)`
+      : c.kind === 'type'
+        ? `칸 «${c.field}» 타입 ${c.from} → ${c.to}(문서 ${c.documents}건)`
+        : `칸 «${c.field}»의 선택지 «${c.option}» 뺌(문서 ${c.documents}건이 씀)`,
+  // Beside a field in the list: what the unsaved edits change in it.
+  fieldEdit: (e: FieldEdit) => {
+    const held = e.documents ? ` — 문서 ${e.documents}건에 값` : ''
+    switch (e.kind) {
+      case 'removed':
+        return `칸 뺌${held}`
+      case 'type':
+        return `${e.from} → ${e.to}${held}`
+      case 'option-removed':
+        return `선택지 «${e.option}» 뺌${e.documents ? ` — 문서 ${e.documents}건이 씀` : ''}`
+      case 'option-added':
+        return `선택지 «${e.option}» 더함`
+      case 'label':
+        return `보이는 이름 «${e.label}»`
+      case 'added':
+        return '새 칸'
+    }
+  },
+  revisionSourceLine: (version: string, next: string) => `version: ${version} → ${next}`,
+  revisionKept: (version: string) => `이미 쓴 문서에 닿지 않는 변화입니다 — 값과 배운 것이 그대로라 ${version}판 그대로 저장합니다.`,
+  revisionNoDocuments: (version: string) => `${version}판으로 저장합니다. 판은 쓴 문서가 생긴 뒤, 그 문서에 닿는 칸을 바꿀 때만 묻습니다.`,
+  revisionSaving: (version: string) => `${version}판으로 저장하는 중…`,
+  revisionNotRaised: '편집은 그대로 있고 판은 올라가지 않았습니다 — 다시 저장하세요.',
+  revisionEarlierDocuments: '앞 판 문서 보기',
+  documentsEarlierOnly: (count: number) => `앞 판만 (${count})`,
+  revisionNext: (next: string) => `새 판(${next}판)으로 저장 — 권함`,
+  revisionNextHelp: (version: string, next: string) =>
+    `앞으로 쓰는 문서는 ${next}판으로 적힙니다. 지금까지의 문서는 ${version}판으로 쓰였다고 열 때 알리고, 본문을 ${next}판으로 옮길 수 있게 합니다. 값과 배운 것은 그대로 이어집니다.`,
+  revisionSame: (version: string) => `${version}판 그대로 저장`,
+  revisionSameHelp: '이미 쓴 문서도 이 모양으로 읽습니다. 뺀 칸의 값은 파일에 남지만 표와 제안에서 빠지고, 서식 문제에 «서식에 없는 칸의 값»으로 보입니다.',
+  savedAsRevision: (next: string, earlier: number) =>
+    `${next}판으로 저장했습니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건은 그대로 이 서식의 문서입니다 — 열면 본문을 ${next}판으로 옮길 수 있습니다.` : ''}`,
   reloadedOutside: '밖에서 바뀌어 다시 읽었습니다',
   changedOutsideDirty: '이 파일이 밖에서 바뀌었습니다. 저장하면 그 변경을 덮어쓰고, 다시 읽으면 내 편집을 버립니다.',
   readOutside: '밖의 내용으로 다시 읽기',
@@ -207,9 +261,9 @@ export const strings = {
   optionsOf: (label: string) => `${label} 선택지`,
   fieldsTitle: '칸',
   suggestInFrontMatter:
-    '이 서식은 판단 칸을 서식 앞부분(lowline.suggest)에 적었습니다. 칸으로 옮기면 각 칸에 suggest:role=judged로 적혀 formdown을 읽는 다른 도구도 같은 칸을 판단 칸으로 읽습니다 — 뜻과 배운 것은 그대로입니다.',
+    '이 서식은 판단 칸을 서식 앞부분에 따로 적었습니다. 칸으로 옮기면 원문의 각 칸에 판단 칸이라고 적혀, 서식을 읽는 다른 도구도 같은 칸을 판단 칸으로 읽습니다 — 뜻과 배운 것은 그대로입니다.',
   moveSuggestToFields: '칸으로 옮기기',
-  fieldsHelp: '체크한 칸은 판단 칸 — 확정한 문서에서 배워 값을 제안받습니다(원문의 그 칸에 suggest:role=judged로 적힘). 선택지는 쉼표로 나눠 적으면 원문의 그 칸에 그대로 적힙니다 — "값=보이는 이름"으로 적으면 문서에는 값이 저장되고 화면에는 이름이 보여, 이름을 바꿔도 저장된 값과 배운 것이 이어집니다. "이름 바꾸기"는 칸이 보이는 이름(label)만 바꿉니다 — 문서의 값과 배운 것은 칸 이름에 붙어 있어 그대로 이어집니다.',
+  fieldsHelp: '체크한 칸은 판단 칸 — 확정한 문서에서 배워 값을 제안받습니다(원문의 그 칸에도 판단 칸이라고 적힙니다). 선택지는 쉼표로 나눠 적으면 원문의 그 칸에 그대로 적힙니다 — "값=보이는 이름"으로 적으면 문서에는 값이 저장되고 화면에는 이름이 보여, 이름을 바꿔도 저장된 값과 배운 것이 이어집니다. "이름 바꾸기"는 칸이 보이는 이름(label)만 바꿉니다 — 문서의 값과 배운 것은 칸 이름에 붙어 있어 그대로 이어집니다.',
   fieldsNone: '이 서식에는 칸이 없습니다.',
   // Beside a field its author turned suggestions off for (`suggest:policy=off`): a field about a person, where suggesting
   // would carry one person's judgments of people over to the next.
@@ -256,7 +310,7 @@ export const strings = {
             ? p.name
               ? `lowline.prior의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 견본 기록에서 잰 문턱과 그 약속(promises)이 함께 있어야 합니다.`
               : `lowline.prior를 읽을 수 없어 쓰지 않습니다 — 판단 칸 이름 아래에 견본 기록에서 잰 문턱을 적습니다.`
-            : `lowline.suggest의 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
+            : `서식 앞부분에 판단 칸으로 적은 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
   // `replay`: what a suggestion waits for, as the sidecar's replay of the settled documents found it — said by its
@@ -389,6 +443,8 @@ export const strings = {
     `*는 판단 칸입니다. 그 값은 ${by}의 제안으로 들어가고, 문서마다 사람이 정하기 전에는 배우지 않습니다. 다른 칸의 값은 가져오는 대로 문서의 값이 됩니다.`,
   tableExport: 'CSV로 내보내기',
   tableExportDocument: '문서',
+  // The CSV's last column: the fields of a row whose value another program only proposed, not yet confirmed by a person.
+  tableExportProposed: '확인 전 값',
   tableExportFilter: 'CSV (쉼표로 구분)',
   tableExported: (file: string) => `${file}(으)로 내보냈습니다`,
   tableEmpty: '이 서식으로 만든 문서가 없습니다.',
@@ -413,7 +469,9 @@ export const strings = {
   referringAdd: (template: string) => `새 ${template}`,
   // A reference field's value naming a document the vault does not have: kept, shown by the start of its id.
   missingReference: (template: string, id: string) => `없는 ${template} (${id.slice(0, 8)})`,
+  referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.`,
   tableSkipped: (n: number) => `표에 넣지 못한 문서 ${n}건`,
+  tableSkippedDocument: (document: string) => `${document} — 칸에 표가 담을 수 없는 값이 있습니다. 열어서 고치세요`,
   tableFilterFrom: (label: string) => `${label} 부터`,
   tableFilterUntil: (label: string) => `${label} 까지`,
   tableSkippedFields: (n: number) => `값을 읽지 못해 비운 칸 ${n}개`,
@@ -462,7 +520,7 @@ export const strings = {
   learningCounts: (accepted: number, corrected: number, rejected: number) => `수락 ${accepted} · 교정 ${corrected} · 거절 ${rejected}`,
   // Each source of suggestions read apart — a share only once there are enough decisions to say one.
   learningBySource: (source: string, decided: number, accepted: number) =>
-    `${source === 'key' ? '함께 확정된 값' : source === 'memory' ? '비슷한 기록' : source === 'proposed' ? '다른 프로그램' : source === 'coarse' ? '앞부분(분류)' : source}에서 낸 제안 ${decided}건 중 ${accepted}건 수락${
+    `${source === 'key' ? '함께 확정된 값' : source === 'memory' ? '비슷한 기록' : source === 'proposed' ? '다른 프로그램' : source === 'coarse' ? '앞부분(분류)' : '그 밖의 곳'}에서 낸 제안 ${decided}건 중 ${accepted}건 수락${
       decided >= 10 ? ` (${Math.round((accepted / decided) * 100)}%)` : ''
     }`,
   // The replay also counts the fields memory left blank, which the curve does not.
@@ -545,8 +603,8 @@ export const strings = {
   chatFromFileTitle: '빈 서식 파일 고르기',
   chatFromFileKinds: '한글·PDF·Word·Excel 서식',
   chatFromFileAsk: (name: string) => `빈 서식 «${name}»으로 이 서식을 만들어 주세요.`,
-  chatFromFileFailed: (name: string, failure: string | null) =>
-    `«${name}»을 읽지 못했습니다. ${
+  chatFromFileFailed: (name: string | null, failure: string | null) =>
+    `${name ? `«${name}»을` : '고른 파일을'} 읽지 못했습니다. ${
       failure === 'unsupported'
         ? '한글(HWP·HWPX), PDF, Word(DOCX), Excel(XLSX) 서식만 읽습니다.'
         : failure === 'empty'
@@ -603,7 +661,7 @@ export const strings = {
   queryCount: '건수',
   queryEvidence: '문서',
   queryBlank: '(비어 있음)',
-  queryMore: (n: number) => `외 ${n}건`,
+  queryMore: (n: number) => `외 ${n}건 — 모두 보려면 이 서식의 «표»에서`,
   queryUnanswerable: (why: string) => `이 서식의 칸으로는 셀 수 없습니다 — ${why}`,
   queryNoPlan: '무엇을 셀지 알아듣지 못했습니다. 서식의 칸 이름을 넣어 다시 물어보세요.',
   queryUnknownField: (field: string) => `서식에 없는 칸(${field})으로 세려 했습니다. 칸 이름을 넣어 다시 물어보세요.`,

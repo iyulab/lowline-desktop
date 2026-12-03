@@ -13,7 +13,9 @@
     ],
     "skipped": [
       {
+        "template": "gone@1",
         "path": "문서/옛.md",
+        "kind": "template-missing",
         "reason": "template gone@1 is not in the vault"
       }
     ],

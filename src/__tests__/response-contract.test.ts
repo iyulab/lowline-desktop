@@ -21,7 +21,7 @@ const ingest: Shape<IngestResult> = {
   appended: 'required',
   retired: 'required',
   projections: 'required',
-  skipped: { presence: 'required', inside: { path: 'required', reason: 'required' } },
+  skipped: { presence: 'required', inside: { template: 'required', path: 'required', kind: 'required', reason: 'required' } },
   skippedFields: { presence: 'required', inside: { template: 'required', path: 'required', field: 'required', reason: 'required' } },
 }
 
