@@ -129,9 +129,9 @@ export const strings = {
   optionsOf: (label: string) => `${label} 선택지`,
   fieldsTitle: '칸',
   suggestInFrontMatter:
-    '이 서식은 판단 칸을 서식 앞부분(lowline.suggest)에 적었습니다. 칸으로 옮기면 각 칸에 suggest:role=judged로 적혀 formdown을 읽는 다른 도구도 같은 칸을 판단 칸으로 읽습니다 — 뜻과 배운 것은 그대로입니다.',
+    '이 서식은 판단 칸을 서식 앞부분에 따로 적었습니다. 칸으로 옮기면 원문의 각 칸에 판단 칸이라고 적혀, 서식을 읽는 다른 도구도 같은 칸을 판단 칸으로 읽습니다 — 뜻과 배운 것은 그대로입니다.',
   moveSuggestToFields: '칸으로 옮기기',
-  fieldsHelp: '체크한 칸은 판단 칸 — 확정한 문서에서 배워 값을 제안받습니다(원문의 그 칸에 suggest:role=judged로 적힘). 선택지는 쉼표로 나눠 적으면 원문의 그 칸에 그대로 적힙니다 — "값=보이는 이름"으로 적으면 문서에는 값이 저장되고 화면에는 이름이 보여, 이름을 바꿔도 저장된 값과 배운 것이 이어집니다. "이름 바꾸기"는 칸이 보이는 이름(label)만 바꿉니다 — 문서의 값과 배운 것은 칸 이름에 붙어 있어 그대로 이어집니다.',
+  fieldsHelp: '체크한 칸은 판단 칸 — 확정한 문서에서 배워 값을 제안받습니다(원문의 그 칸에도 판단 칸이라고 적힙니다). 선택지는 쉼표로 나눠 적으면 원문의 그 칸에 그대로 적힙니다 — "값=보이는 이름"으로 적으면 문서에는 값이 저장되고 화면에는 이름이 보여, 이름을 바꿔도 저장된 값과 배운 것이 이어집니다. "이름 바꾸기"는 칸이 보이는 이름(label)만 바꿉니다 — 문서의 값과 배운 것은 칸 이름에 붙어 있어 그대로 이어집니다.',
   fieldsNone: '이 서식에는 칸이 없습니다.',
   // Beside a field its author turned suggestions off for (`suggest:policy=off`): a field about a person, where suggesting
   // would carry one person's judgments of people over to the next.
@@ -172,7 +172,7 @@ export const strings = {
             ? `칸 "${p.field}"의 "<-> ${p.target}"(여러 문서를 가리킴)은 아직 읽지 않습니다 — 이 칸은 적힌 타입 그대로 쓰입니다. 한 문서를 가리키려면 "->"를 쓰세요.`
           : p.kind === 'stray-values'
             ? `문서 ${p.count}건에 칸 "${p.name}"의 값이 있는데 이 서식에는 그 칸이 없습니다. 값은 파일에 남지만 표와 제안에서 빠집니다 — 보이는 이름만 바꾸려면 칸 이름은 두고 칸 목록의 "이름 바꾸기"를 쓰세요.`
-            : `lowline.suggest의 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
+            : `서식 앞부분에 판단 칸으로 적은 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
   // `replay`: what a suggestion waits for, as the sidecar's replay of the settled documents found it — said by its
@@ -371,7 +371,7 @@ export const strings = {
   learningCounts: (accepted: number, corrected: number, rejected: number) => `수락 ${accepted} · 교정 ${corrected} · 거절 ${rejected}`,
   // Each source of suggestions read apart — a share only once there are enough decisions to say one.
   learningBySource: (source: string, decided: number, accepted: number) =>
-    `${source === 'key' ? '함께 확정된 값' : source === 'memory' ? '비슷한 기록' : source === 'proposed' ? '다른 프로그램' : source === 'coarse' ? '앞부분(분류)' : source}에서 낸 제안 ${decided}건 중 ${accepted}건 수락${
+    `${source === 'key' ? '함께 확정된 값' : source === 'memory' ? '비슷한 기록' : source === 'proposed' ? '다른 프로그램' : source === 'coarse' ? '앞부분(분류)' : '그 밖의 곳'}에서 낸 제안 ${decided}건 중 ${accepted}건 수락${
       decided >= 10 ? ` (${Math.round((accepted / decided) * 100)}%)` : ''
     }`,
   // The replay also counts the fields memory left blank, which the curve does not.

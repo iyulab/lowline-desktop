@@ -996,6 +996,9 @@ export class LlDocuments extends LitElement {
     const listed = this.listed(unsettled)
     const tabStop = this.tabStop(listed.map((l) => l.entry.path))
     const conflictLabel = conflictLabels(this.documents, '.md')
+    // A field that takes a value it does not offer says «Other (please specify)» in English until the form is given
+    // Korean words. TODO(upstream: formdown `words` — on main, unreleased after 0.29.1; `.words=${words}` from
+    // `@formdown/core/words/ko` on the form below once the app takes that release)
     return html`<dp-list-detail ?detail-open=${!!draft || this.importing}>
       <nav slot="list" aria-label=${strings.navDocuments}>
         ${this.scope
