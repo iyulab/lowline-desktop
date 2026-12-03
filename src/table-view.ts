@@ -158,7 +158,10 @@ export class LlTable extends LitElement {
     this.error = ''
     try {
       const name = `${this.names.get(table.template) ?? table.template}.csv`.replace(/[\\/:*?"<>|]/g, ' ')
-      const file = await vault.exportFile(name, tableCsv(this.shown(table), (f) => this.label(f), strings.tableExportDocument), strings.tableExportFilter, 'csv')
+      const file = await vault.exportFile(name, tableCsv(this.shown(table), (f) => this.label(f), strings.tableExportDocument, {
+        heading: strings.tableExportProposed,
+        proposedIn: (path) => this.proposedIn(path),
+      }), strings.tableExportFilter, 'csv')
       if (file) this.exported = strings.tableExported(file)
     } catch (e) {
       this.error = describeError(e)

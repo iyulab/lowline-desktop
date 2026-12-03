@@ -48,4 +48,28 @@ describe('tableCsv', () => {
     )
     expect(csv).toBe('﻿문서,요청 내용,재현됨\r\n접수-1,토너,FALSE\r\n접수-2,"프로젝터, 회의실",\r\n')
   })
+
+  it('names, in a last column, the fields of each row another program only proposed — the values stay as they are', () => {
+    const table = {
+      template: 'intake@1',
+      columns: [
+        { name: '요청', type: 'text' },
+        { name: '분류', type: 'select' },
+        { name: '담당', type: 'select' },
+      ],
+      rows: [
+        { path: '문서/접수-1.md', values: { 요청: '토너', 분류: '소모품', 담당: '총무' } },
+        { path: '문서/접수-2.md', values: { 요청: '프로젝터', 분류: '장비' } },
+      ],
+    }
+    const proposedIn = (path: string) => new Set(path.endsWith('접수-1.md') ? ['분류', '담당'] : [])
+    const label = (field: string) => (field === '분류' ? '분류 칸' : field)
+    expect(tableCsv(table, label, '문서', { heading: '확인 전 값', proposedIn })).toBe(
+      '﻿문서,요청,분류 칸,담당,확인 전 값\r\n접수-1,토너,소모품,총무,"분류 칸, 담당"\r\n접수-2,프로젝터,장비,,\r\n',
+    )
+    // None proposed: no such column.
+    expect(tableCsv(table, label, '문서', { heading: '확인 전 값', proposedIn: () => new Set() })).toBe(
+      '﻿문서,요청,분류 칸,담당\r\n접수-1,토너,소모품,총무\r\n접수-2,프로젝터,장비,\r\n',
+    )
+  })
 })

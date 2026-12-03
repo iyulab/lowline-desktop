@@ -308,6 +308,8 @@ export const strings = {
     `*는 판단 칸입니다. 그 값은 ${by}의 제안으로 들어가고, 문서마다 사람이 정하기 전에는 배우지 않습니다. 다른 칸의 값은 가져오는 대로 문서의 값이 됩니다.`,
   tableExport: 'CSV로 내보내기',
   tableExportDocument: '문서',
+  // The CSV's last column: the fields of a row whose value another program only proposed, not yet confirmed by a person.
+  tableExportProposed: '확인 전 값',
   tableExportFilter: 'CSV (쉼표로 구분)',
   tableExported: (file: string) => `${file}(으)로 내보냈습니다`,
   tableEmpty: '이 서식으로 만든 문서가 없습니다.',
