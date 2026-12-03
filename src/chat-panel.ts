@@ -310,29 +310,24 @@ export class LlChatPanel extends LitElement {
     }
   }
 
-  /** A blank form file the person picks, for the chat to draft the template from. */
+  /**
+   * A blank form file the person picks, read on this computer and handed to the chat with a request to draft the template
+   * from it. The shell opens the dialog and reads what is picked: the page never names a file.
+   */
   private async pickFile() {
-    const path = await vault.pickFile(strings.chatFromFileTitle, strings.chatFromFileKinds, ['hwp', 'hwpx', 'pdf', 'docx', 'xlsx'])
-    if (path !== null) await this.fromFile(path)
-  }
-
-  /** The blank form at `path`, read on this computer and handed to the chat with a request to draft the template from it. */
-  async fromFile(path: string) {
-    const name = path.split(/[\\/]/).pop() ?? path
-    const fail = (failure: string | null) =>
-      (this.shown = [...this.shown, { role: 'assistant', text: strings.chatFromFileFailed(name, failure), failed: true }])
     let read
     try {
-      read = await models.sourceFile(path)
+      read = await models.pickSourceFile(strings.chatFromFileTitle, strings.chatFromFileKinds)
     } catch {
-      fail(null)
+      this.shown = [...this.shown, { role: 'assistant', text: strings.chatFromFileFailed(null, null), failed: true }]
       return
     }
+    if (read === null) return
     if (!read.ok || read.markdown === null) {
-      fail(read.failure)
+      this.shown = [...this.shown, { role: 'assistant', text: strings.chatFromFileFailed(read.name, read.failure), failed: true }]
       return
     }
-    this.source = { name: read.name ?? name, markdown: read.markdown }
+    this.source = { name: read.name ?? '', markdown: read.markdown }
     await this.author(strings.chatFromFileAsk(this.source.name), true)
   }
 

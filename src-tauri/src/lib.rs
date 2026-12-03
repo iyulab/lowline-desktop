@@ -456,38 +456,6 @@ async fn pick_folder(title: String, app: AppHandle) -> CommandResult<Option<Stri
     Ok(picked.and_then(|p| p.first().map(|p| path_text(p))))
 }
 
-/// The file the person picks in the system's open dialog, titled `title` and offering `filter`
-/// (`extensions` without the dot); `None` when it was closed.
-#[tauri::command]
-async fn pick_file(
-    title: String,
-    filter: String,
-    extensions: Vec<String>,
-    app: AppHandle,
-) -> CommandResult<Option<String>> {
-    use tauri_plugin_dialog::DialogExt;
-    let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
-    let filters = [tauri_kit_dialog::Filter {
-        name: &filter,
-        extensions: &extensions,
-    }];
-    let ask = tauri_kit_dialog::Ask {
-        kind: tauri_kit_dialog::Kind::Open,
-        title: &title,
-        default_path: None,
-        filters: &filters,
-    };
-    let picked = ask_dialog(&ask, || {
-        app.dialog()
-            .file()
-            .set_title(&title)
-            .add_filter(&filter, &extensions)
-            .blocking_pick_file()
-            .map(|p| vec![p])
-    })?;
-    Ok(picked.and_then(|p| p.first().map(|p| path_text(p))))
-}
-
 /// Saves `content` (an export — a table as CSV) where the person picks, offering `name` in the
 /// system's save dialog. The file is chosen here, in the shell, so the page never names a path
 /// outside the vault. Returns the chosen file's name, or `None` when the dialog was closed.
@@ -884,15 +852,45 @@ fn chat_author_body(request: &ChatAuthor, key: Option<&str>) -> String {
     .to_string()
 }
 
-/// A blank form the person picked — an HWP, HWPX, PDF, Word or Excel file — read into Markdown by the sidecar, for the chat that
-/// writes templates to start from (`SourceFileReply`). The file is read on this computer and sent nowhere.
+/// The kinds of blank form the chat that writes templates starts from — the sidecar's `SourceFiles.Extensions`.
+const SOURCE_FILE_EXTENSIONS: [&str; 5] = ["hwp", "hwpx", "pdf", "docx", "xlsx"];
+
+/// A blank form the person picks in the system's open dialog — an HWP, HWPX, PDF, Word or Excel file — read into Markdown
+/// by the sidecar, for the chat that writes templates to start from (`SourceFileReply`); `null` when the dialog was
+/// closed. The file is chosen here, in the shell, as an export's is: the page never names a file to read. It is read on
+/// this computer and sent nowhere.
 #[tauri::command]
-async fn host_source_file(
-    path: String,
+async fn host_pick_source_file(
+    title: String,
+    filter: String,
+    app: AppHandle,
     state: State<'_, HostState>,
 ) -> Result<serde_json::Value, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let filters = [tauri_kit_dialog::Filter {
+        name: &filter,
+        extensions: &SOURCE_FILE_EXTENSIONS,
+    }];
+    let ask = tauri_kit_dialog::Ask {
+        kind: tauri_kit_dialog::Kind::Open,
+        title: &title,
+        default_path: None,
+        filters: &filters,
+    };
+    let picked = ask_dialog(&ask, || {
+        app.dialog()
+            .file()
+            .set_title(&title)
+            .add_filter(&filter, &SOURCE_FILE_EXTENSIONS)
+            .blocking_pick_file()
+            .map(|p| vec![p])
+    })
+    .map_err(|e| e.message)?;
+    let Some(path) = picked.and_then(|p| p.into_iter().next()) else {
+        return Ok(serde_json::Value::Null);
+    };
     let client = state.client()?;
-    let body = serde_json::json!({ "path": path }).to_string();
+    let body = serde_json::json!({ "path": path_text(&path) }).to_string();
     host_json(blocking(move || client.post_json("/files/markdown", &body)).await?)
 }
 
@@ -1290,7 +1288,6 @@ pub fn run() {
             remove_file,
             export_file,
             pick_folder,
-            pick_file,
             host_status,
             host_ingest,
             host_projection,
@@ -1310,7 +1307,7 @@ pub fn run() {
             host_local_models,
             host_local_prepare,
             host_chat_author,
-            host_source_file,
+            host_pick_source_file,
             host_chat_extract,
             host_chat_query,
             host_query_plan,

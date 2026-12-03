@@ -452,8 +452,8 @@ export const strings = {
   chatFromFileTitle: '빈 서식 파일 고르기',
   chatFromFileKinds: '한글·PDF·Word·Excel 서식',
   chatFromFileAsk: (name: string) => `빈 서식 «${name}»으로 이 서식을 만들어 주세요.`,
-  chatFromFileFailed: (name: string, failure: string | null) =>
-    `«${name}»을 읽지 못했습니다. ${
+  chatFromFileFailed: (name: string | null, failure: string | null) =>
+    `${name ? `«${name}»을` : '고른 파일을'} 읽지 못했습니다. ${
       failure === 'unsupported'
         ? '한글(HWP·HWPX), PDF, Word(DOCX), Excel(XLSX) 서식만 읽습니다.'
         : failure === 'empty'

@@ -466,9 +466,9 @@ export default {
       // in the person's words, the draft put in the editor.
       const form = join(await mkdtemp(join(tmpdir(), 'lowline-form-')), '신청서.pdf')
       await writeFile(form, minimalPdf('Requester name: ____'))
-      // The system's file picker is the operating system's; the scenario hands the panel the path it would have answered.
-      assert.ok(await app.cdp.evaluate(`[...${chat}.querySelectorAll('.model dc-button')].some((b) => b.textContent.includes('빈 서식 파일에서'))`), 'a way to start from a blank form file')
-      await app.cdp.evaluate(`__e2e.all('ll-chat-panel')[0].fromFile(${q(form)}).then(() => true)`)
+      // The shell's open dialog picks it and the shell reads it — the page names no file; the scenario answers the dialog.
+      app.answerDialogs([{ kind: 'open', paths: [form] }])
+      await app.cdp.evaluate(`[...${chat}.querySelectorAll('.model dc-button')].find((b) => b.textContent.includes('빈 서식 파일에서')).click()`)
       await app.cdp.waitFor(`[...${chat}.querySelectorAll('.note[role=status]')].some((n) => /넣은 칸:[^/]*신청인/.test(n.textContent))`, 'the draft from the blank form put into the editor', { timeoutMs: 30_000 })
       assert.match(asked[3].messages[0].content, /«신청서\.pdf»[\s\S]*Requester name/, "the form's name and text after the rules")
       assert.equal(asked[3].messages.at(-1).content, '빈 서식 «신청서.pdf»으로 이 서식을 만들어 주세요.', "the request in the person's words")
