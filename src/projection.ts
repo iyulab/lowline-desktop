@@ -339,7 +339,12 @@ export interface IngestResult {
   appended: number
   retired: number
   projections: string[]
-  skipped: { path: string; reason: string }[]
+  /**
+   * Documents no table shows, under the template each names: `template-missing` — the vault has no such template (they are
+   * among the documents of no template); `unmapped` — a value its table cannot hold kept it out. `reason` is the
+   * projection's own, in English.
+   */
+  skipped: { template: string; path: string; kind: 'template-missing' | 'unmapped'; reason: string }[]
   /** Fields a row leaves empty because their value could not be read as the field's type. */
   skippedFields: { template: string; path: string; field: string; reason: string }[]
 }

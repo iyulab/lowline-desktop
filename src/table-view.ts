@@ -317,6 +317,29 @@ export class LlTable extends LitElement {
    * The fields of this template's rows left empty because their value could not be read as the field's
    * type — each names its document, which opens to fix it.
    */
+  /**
+   * This template's documents its table leaves out — each names its document, which opens to fix it. A document of a
+   * template the vault does not have is no table's: it is among the documents of no template. Which field kept it out, and
+   * why, is the projection's English sentence only (the button's title). TODO(upstream: Formbase — a projection skip's kind and
+   * field, to say it in Korean)
+   */
+  private renderSkipped() {
+    const documents = (this.ingest?.skipped ?? []).filter((s) => s.template === this.selected)
+    if (!documents.length) return nothing
+    return html`<details class="skipped">
+      <summary class="error">${strings.tableSkipped(documents.length)}</summary>
+      <ul>
+        ${documents.map(
+          (s) => html`<li>
+            <dc-button size="sm" variant="ghost" title=${s.reason} @click=${() => this.openRow(s.path)}
+              >${strings.tableSkippedDocument(fileName(s.path, '.md'))}</dc-button
+            >
+          </li>`,
+        )}
+      </ul>
+    </details>`
+  }
+
   private renderSkippedFields() {
     const fields = (this.ingest?.skippedFields ?? []).filter((s) => s.template === this.selected)
     if (!fields.length) return nothing
@@ -354,7 +377,6 @@ export class LlTable extends LitElement {
     if (this.error) return html`<p class="error" role="alert">${this.error}</p>`
     if (this.waiting) return html`<p class="message" role="status">${strings.hostStarting}</p>`
     const table = this.table && this.shown(this.table)
-    const skipped = this.ingest?.skipped.length ?? 0
     const filtered = this.filters.size > 0
     return html`
       ${this.renderFilters(this.templates.find((t) => t.ref === this.template))}
@@ -367,8 +389,8 @@ export class LlTable extends LitElement {
         ${table && table.rows.length
           ? html`<dc-button size="sm" variant="secondary" @click=${() => void this.exportTable()}>${strings.tableExport}</dc-button>`
           : nothing}
-        ${skipped ? html`<span class="error">${strings.tableSkipped(skipped)}</span>` : nothing}
       </div>
+      ${this.renderSkipped()}
       ${this.renderSkippedFields()}
       ${table
         ? html`<dc-data-table

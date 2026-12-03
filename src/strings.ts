@@ -334,6 +334,7 @@ export const strings = {
   missingReference: (template: string, id: string) => `없는 ${template} (${id.slice(0, 8)})`,
   referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.`,
   tableSkipped: (n: number) => `표에 넣지 못한 문서 ${n}건`,
+  tableSkippedDocument: (document: string) => `${document} — 칸에 표가 담을 수 없는 값이 있습니다. 열어서 고치세요`,
   tableFilterFrom: (label: string) => `${label} 부터`,
   tableFilterUntil: (label: string) => `${label} 까지`,
   tableSkippedFields: (n: number) => `값을 읽지 못해 비운 칸 ${n}개`,

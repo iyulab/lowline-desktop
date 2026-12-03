@@ -119,7 +119,21 @@ public sealed record IngestResult(
     int Appended, int Retired, IReadOnlyList<string> Projections, IReadOnlyList<SkippedDocument> Skipped,
     IReadOnlyList<SkippedField> SkippedFields);
 
-public sealed record SkippedDocument(string Path, string Reason);
+/// <summary>
+/// A document no table shows: the template it names (<see cref="Template"/>), what kind of failure it was
+/// (<see cref="SkipKind"/>) for the UI to say in its own words, and the reason as the projection gave it.
+/// </summary>
+public sealed record SkippedDocument(string Template, string Path, string Kind, string Reason);
+
+/// <summary>Why a document is in no table, as <see cref="SkippedDocument.Kind"/> says it.</summary>
+public static class SkipKind
+{
+    /// <summary>The template it names is not in the vault.</summary>
+    public const string TemplateMissing = "template-missing";
+
+    /// <summary>A value its template's table cannot hold kept it out.</summary>
+    public const string Unmapped = "unmapped";
+}
 
 /// <summary>A document's field whose value its row in <see cref="Template"/>'s table leaves empty, and why.</summary>
 public sealed record SkippedField(string Template, string Path, string Field, string Reason);
