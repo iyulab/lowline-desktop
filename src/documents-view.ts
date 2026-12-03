@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { formdownTheme } from './formdown-theme.js'
+import { words as formWords } from '@formdown/core/words/ko'
 import { desktopMedia } from '@iyulab/desktop-patterns/breakpoints'
 import '@iyulab/desktop-patterns/list-detail'
 import { guard } from 'lit/directives/guard.js'
@@ -1002,9 +1003,6 @@ export class LlDocuments extends LitElement {
     const listed = this.listed(unsettled)
     const tabStop = this.tabStop(listed.map((l) => l.entry.path))
     const conflictLabel = conflictLabels(this.documents, '.md')
-    // A field that takes a value it does not offer says «Other (please specify)» in English until the form is given
-    // Korean words. TODO(upstream: formdown `words` — on main, unreleased after 0.29.1; `.words=${words}` from
-    // `@formdown/core/words/ko` on the form below once the app takes that release)
     return html`<dp-list-detail ?detail-open=${!!draft || this.importing}>
       <nav slot="list" aria-label=${strings.navDocuments}>
         ${this.scope
@@ -1149,6 +1147,7 @@ export class LlDocuments extends LitElement {
               ? html`<p class="message" role="status">${this.message}</p>`
               : nothing}
       </section>
+                .words=${formWords}
     </dp-list-detail>`
   }
 }

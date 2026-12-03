@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { live } from 'lit/directives/live.js'
 import { formdownTheme } from './formdown-theme.js'
+import { words as formWords } from '@formdown/core/words/ko'
 import { authoringCompletion, parseFormdown, setFieldAttribute } from '@formdown/core'
 import {
   fileName,
@@ -843,7 +844,7 @@ export class LlTemplates extends LitElement {
               ${this.renderFields()}
               <h3>${strings.preview}</h3>
               <div class="preview">
-                <formdown-ui .content=${this.source}></formdown-ui>
+                <formdown-ui .content=${this.source} .words=${formWords}></formdown-ui>
               </div>
             </section>
             ${this.chatting
