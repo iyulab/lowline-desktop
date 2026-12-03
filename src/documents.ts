@@ -376,22 +376,28 @@ export function strayFields(
     .map(([name, count]) => ({ kind: 'stray-values', name, count }))
 }
 
-/**
- * What saving `after` over `before` changes in how the documents written so far read — each change that at least one of
- * the template's documents (of any revision) holds a value in: a field gone (its value stays in the file, but out of the
- * table and suggestions), a field's type, an option a document holds gone. A label, a new field or option, or a field
- * or option no document holds reads every document the same and is none. Either source unreadable: none.
- */
+/** A field edit the documents written so far may read differently; `documents` hold a value in it (0: none does). */
 export type RevisionChange =
   | { kind: 'removed'; field: string; documents: number }
   | { kind: 'type'; field: string; from: string; to: string; documents: number }
   | { kind: 'option-removed'; field: string; option: string; documents: number }
 
-export function revisionChanges(
+/** A field edit: one a document may read differently, or one every document reads the same. */
+export type FieldEdit =
+  | RevisionChange
+  | { kind: 'added'; field: string; documents: 0 }
+  | { kind: 'label'; field: string; label: string; documents: 0 }
+  | { kind: 'option-added'; field: string; option: string; documents: 0 }
+
+/**
+ * What `after` changes in the fields of `before`, each with how many of the template's documents (of any revision) hold
+ * a value it concerns. Either source unreadable: none.
+ */
+export function fieldEdits(
   before: string,
   after: string,
   documents: readonly { template: string; values: Record<string, unknown> }[],
-): RevisionChange[] {
+): FieldEdit[] {
   let id: string
   let was: ReturnType<typeof parseFormdown>['forms']
   let now: ReturnType<typeof parseFormdown>['forms']
@@ -411,26 +417,43 @@ export function revisionChanges(
       if (!holdsValue(held)) return false
       return value === undefined || held === value || (Array.isArray(held) && held.includes(value))
     }).length
-  const changes: RevisionChange[] = []
+  const edits: FieldEdit[] = []
   for (const field of was) {
     const next = now.find((f) => f.name === field.name)
     if (!next) {
-      const n = holding(field.name)
-      if (n) changes.push({ kind: 'removed', field: field.name, documents: n })
-    } else if (next.type !== field.type) {
-      const n = holding(field.name)
-      if (n) changes.push({ kind: 'type', field: field.name, from: field.type, to: next.type, documents: n })
-    } else {
-      const kept = new Set((next.options ?? []).map((o) => o.value))
-      for (const option of field.options ?? []) {
-        if (kept.has(option.value)) continue
-        const n = holding(field.name, option.value)
-        if (n) changes.push({ kind: 'option-removed', field: field.name, option: option.value, documents: n })
-      }
+      edits.push({ kind: 'removed', field: field.name, documents: holding(field.name) })
+      continue
     }
+    if (next.type !== field.type) edits.push({ kind: 'type', field: field.name, from: field.type, to: next.type, documents: holding(field.name) })
+    else {
+      const had = new Set((field.options ?? []).map((o) => o.value))
+      const kept = new Set((next.options ?? []).map((o) => o.value))
+      for (const option of had) if (!kept.has(option)) edits.push({ kind: 'option-removed', field: field.name, option, documents: holding(field.name, option) })
+      for (const option of kept) if (!had.has(option)) edits.push({ kind: 'option-added', field: field.name, option, documents: 0 })
+    }
+    const label = next.label ?? next.name
+    if (label !== (field.label ?? field.name)) edits.push({ kind: 'label', field: field.name, label, documents: 0 })
   }
+  const names = new Set(was.map((f) => f.name))
+  for (const name of new Set(now.map((f) => f.name))) if (!names.has(name)) edits.push({ kind: 'added', field: name, documents: 0 })
+  return edits
+}
+
+/**
+ * What saving `after` over `before` changes in how the documents written so far read — each edit that at least one of
+ * the template's documents holds a value in: a field gone (its value stays in the file, but out of the table and
+ * suggestions), a field's type, an option a document holds gone. A label, a new field or option, or a field or option no
+ * document holds reads every document the same and is none.
+ */
+export function revisionChanges(
+  before: string,
+  after: string,
+  documents: readonly { template: string; values: Record<string, unknown> }[],
+): RevisionChange[] {
   const order = { removed: 0, type: 1, 'option-removed': 2 }
-  return changes.sort((a, b) => order[a.kind] - order[b.kind])
+  return fieldEdits(before, after, documents)
+    .filter((e): e is RevisionChange => e.kind in order && e.documents > 0)
+    .sort((a, b) => order[a.kind] - order[b.kind])
 }
 
 /**

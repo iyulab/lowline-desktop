@@ -1,5 +1,5 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
-import type { TemplateProblem } from './documents.js'
+import type { FieldEdit, TemplateProblem } from './documents.js'
 import type { AbstainReplay, Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
 interface Replayed {
@@ -130,6 +130,31 @@ export const strings = {
       : c.kind === 'type'
         ? `칸 «${c.field}» 타입 ${c.from} → ${c.to}(문서 ${c.documents}건)`
         : `칸 «${c.field}»의 선택지 «${c.option}» 뺌(문서 ${c.documents}건이 씀)`,
+  // Beside a field in the list: what the unsaved edits change in it.
+  fieldEdit: (e: FieldEdit) => {
+    const held = e.documents ? ` — 문서 ${e.documents}건에 값` : ''
+    switch (e.kind) {
+      case 'removed':
+        return `칸 뺌${held}`
+      case 'type':
+        return `${e.from} → ${e.to}${held}`
+      case 'option-removed':
+        return `선택지 «${e.option}» 뺌${e.documents ? ` — 문서 ${e.documents}건이 씀` : ''}`
+      case 'option-added':
+        return `선택지 «${e.option}» 더함`
+      case 'label':
+        return `보이는 이름 «${e.label}»`
+      case 'added':
+        return '새 칸'
+    }
+  },
+  revisionSourceLine: (version: string, next: string) => `version: ${version} → ${next}`,
+  revisionKept: (version: string) => `이미 쓴 문서에 닿지 않는 변화입니다 — 값과 배운 것이 그대로라 ${version}판 그대로 저장합니다.`,
+  revisionNoDocuments: (version: string) => `${version}판으로 저장합니다. 판은 쓴 문서가 생긴 뒤, 그 문서에 닿는 칸을 바꿀 때만 묻습니다.`,
+  revisionSaving: (version: string) => `${version}판으로 저장하는 중…`,
+  revisionNotRaised: '편집은 그대로 있고 판은 올라가지 않았습니다 — 다시 저장하세요.',
+  revisionEarlierDocuments: '앞 판 문서 보기',
+  documentsEarlierOnly: (count: number) => `앞 판만 (${count})`,
   revisionNext: (next: string) => `새 판(${next}판)으로 저장 — 권함`,
   revisionNextHelp: (version: string, next: string) =>
     `앞으로 쓰는 문서는 ${next}판으로 적힙니다. 지금까지의 문서는 ${version}판으로 쓰였다고 열 때 알리고, 본문을 ${next}판으로 옮길 수 있게 합니다. 값과 배운 것은 그대로 이어집니다.`,

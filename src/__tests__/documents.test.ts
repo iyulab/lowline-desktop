@@ -20,6 +20,7 @@ import {
   referenceProblems,
   sharedId,
   strayFields,
+  fieldEdits,
   revisionChanges,
   revisionToSave,
   nextVersion,
@@ -428,6 +429,25 @@ describe('revisionChanges', () => {
     const noDocuments = before.replace('@담당: [text]\n', '')
     expect(revisionChanges(before, noDocuments, [doc({ 요청: '휴가', 담당: '' })])).toEqual([])
     expect(revisionChanges(before, '# 앞부분 없음\n', documents)).toEqual([])
+  })
+})
+
+describe('fieldEdits', () => {
+  const before = '---\nid: intake\nversion: 3\n---\n@요청: [text]\n\n@배정: [select options="장비,인사"]\n\n@담당: [text]\n\n@메모: [text]\n'
+
+  it('names every field edit with how many documents hold a value it concerns — none for what reads them the same', () => {
+    const after = '---\nid: intake\nversion: 3\n---\n@요청(요청 내용): [text]\n\n@배정: [select options="장비,총무"]\n\n@비고: [text]\n'
+    const documents = [{ template: 'intake@3', values: { 배정: '인사', 담당: '김', 메모: '' } }]
+    expect(fieldEdits(before, after, documents)).toEqual([
+      { kind: 'label', field: '요청', label: '요청 내용', documents: 0 },
+      { kind: 'option-removed', field: '배정', option: '인사', documents: 1 },
+      { kind: 'option-added', field: '배정', option: '총무', documents: 0 },
+      { kind: 'removed', field: '담당', documents: 1 },
+      { kind: 'removed', field: '메모', documents: 0 },
+      { kind: 'added', field: '비고', documents: 0 },
+    ])
+    expect(fieldEdits(before, before, documents)).toEqual([])
+    expect(fieldEdits(before, '# 앞부분 없음\n', documents)).toEqual([])
   })
 })
 

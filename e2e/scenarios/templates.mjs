@@ -155,12 +155,15 @@ export default {
       await app.cdp.waitFor(`__e2e.one('textarea')?.value.includes('id: visit')`, 'the template source')
       await app.click('dc-button', '판 1')
       await app.cdp.waitFor(`!!__e2e.one('.revision-about')?.textContent.includes('1판입니다')`, 'what a revision is')
-      await app.click('dc-button', '판 1')
+      await app.cdp.evaluate(`__e2e.one('.revision-about').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }))`)
+      await app.cdp.waitFor(`!__e2e.one('.revision-about')`, 'the note closed with Escape')
 
       // Taking out a field a document holds a value in: the save asks which revision, the next one picked.
       await app.fill('textarea', source.replace('\n@메모: [text]\n', ''))
       await app.cdp.waitFor(`!!__e2e.one('.revision-choice')?.textContent.includes('칸 «메모» 뺌(문서 1건에 값')`, 'the change the document would read differently')
       assert.equal(await app.cdp.evaluate(`__e2e.one('.revision-choice input')?.checked`), true, 'the next revision picked')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.revision-choice code')?.textContent`), 'version: 1 → 2')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.edit.touches')?.textContent`), '칸 뺌 — 문서 1건에 값')
       await app.click('dc-button', '저장')
       // Said with the document written with the revision before: still the template's, to move on opening.
       await app.status('2판으로 저장했습니다. 앞 판으로 쓴 문서 1건은 그대로 이 서식의 문서입니다 — 열면 본문을 2판으로 옮길 수 있습니다.')
@@ -170,12 +173,21 @@ export default {
 
       // A new field reads every document the same: saved as it is, nothing asked.
       const saved = await readFile(path, 'utf8')
-      await app.fill('textarea', `${saved}\n@비고: [text]\n`)
+      await app.fill('textarea', `${saved}\n@구분: [radio options="점검,상담,*"]\n`)
       await new Promise((resolve) => setTimeout(resolve, 300))
       assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'a new field asks nothing')
+      await app.cdp.waitFor(`!!__e2e.one('.revision-kept')?.textContent.includes('2판 그대로')`, 'why nothing is asked')
+      // The form's own words are Korean: the choice that takes a value it does not offer.
+      await app.cdp.waitFor(`__e2e.one('.formdown-other-input')?.placeholder === '직접 입력' && !!__e2e.one('.formdown-option-label', '기타')`, 'the other choice in Korean')
       await app.click('dc-button', '저장')
       await app.status('저장했습니다')
       assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
+
+      // The documents written with the revision before, from the revision's note: listed alone.
+      await app.click('dc-button', '판 2')
+      await app.click('dc-button', '앞 판 문서 보기')
+      await app.cdp.waitFor(`!!__e2e.one('dc-checkbox.earlier', '앞 판만 (1)')`, 'the list narrowed to the revision before')
+      await app.cdp.waitFor(`!!__e2e.one('button.document', '방문-1')`, 'the document written with it')
       await app.noAlert()
     } finally {
       await app.learning()

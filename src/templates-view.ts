@@ -8,11 +8,13 @@ import {
   fileName,
   fileNameFor,
   moveSuggestToFields,
+  fieldEdits,
   nextVersion,
   optionsText,
   revisionChanges,
   revisionToSave,
   withVersion,
+  type FieldEdit,
   type RevisionChange,
   referenceProblems,
   setOptions,
@@ -42,6 +44,8 @@ import { failureKind, removedBy, Saves, touches, vault, type VaultChanged, type 
 
 /** What a template's file name ends with. */
 const TEMPLATE_SUFFIX = '.fd.md'
+
+type Revision = ReturnType<LlTemplates['revision']>
 
 /** A template: its Formdown source next to a live preview, saved in place. */
 @customElement('ll-templates')
@@ -161,6 +165,31 @@ export class LlTemplates extends LitElement {
       grid-column: 2;
       color: var(--dc-color-text-muted);
     }
+    .revision-choice label code {
+      grid-column: 2;
+      justify-self: start;
+      font-family: var(--dc-font-mono);
+      font-size: 12px;
+    }
+    .revision-kept {
+      margin: 0;
+      font-size: 0.875em;
+    }
+    .edits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--dc-space-1);
+    }
+    .edit {
+      padding: 0 var(--dc-space-1);
+      border: 1px solid var(--dc-color-border);
+      border-radius: var(--dc-radius-sm);
+      color: var(--dc-color-text-muted);
+    }
+    .edit.touches {
+      border-color: currentcolor;
+      color: var(--dc-color-warning-text);
+    }
     .problems {
       margin: 0 0 var(--dc-space-2);
       padding-inline-start: 1.25em;
@@ -238,6 +267,11 @@ export class LlTemplates extends LitElement {
   @state() private keepRevision = false
   /** The revision's note, opened from the revision beside the title. */
   @state() private aboutRevision = false
+  /** The revision being saved as, while a save is running: the choice is locked until it lands. */
+  @state() private saving?: string
+  private running?: Promise<void>
+  /** The last save raised the revision over documents written with an earlier one: they can be shown. */
+  @state() private raised = false
   /** A completion is being inserted: its own input is not completed again. */
   private completing = false
 
@@ -322,6 +356,7 @@ export class LlTemplates extends LitElement {
     this.changedOutside = false
     this.keepRevision = false
     this.aboutRevision = false
+    this.raised = false
   }
 
   /** Drops the unsaved edits and shows the template as it is on disk now. */
@@ -580,74 +615,96 @@ export class LlTemplates extends LitElement {
   }
 
 
-  /** Saves the template as it is on screen; the app's save shortcut calls this too. */
-  save() {
-    return this.saves.run(() => this.write())
+  /**
+   * Saves the template as it is on screen; the app's save shortcut calls this too. Asked again while a save is running,
+   * it is that save: a second one would meet the first's own write as a change made outside.
+   */
+  save(): Promise<void> {
+    return this.saveAs()
   }
 
-  private async write() {
+  /** Saves the template as it is on screen, as `version` when one is given. */
+  private saveAs(version?: string): Promise<void> {
+    this.running ??= this.saves.run(() => this.write(version)).finally(() => (this.running = undefined))
+    return this.running
+  }
+
+  private async write(version?: string) {
     if (!this.selected) return
     this.error = ''
     this.message = '' // "saved" is said again only once this save has landed
+    const typed = this.source
+    let next: string | undefined
     try {
       // Unreadable front matter would read as a missing id: say what is actually wrong.
-      const unreadable = templateProblems(this.source).find((p) => p.kind === 'front-matter')
+      const unreadable = templateProblems(typed).find((p) => p.kind === 'front-matter')
       if (unreadable) {
         this.error = strings.templateProblem(unreadable)
         return
       }
-      templateInfo(this.source) // a template must name itself
+      const own = templateInfo(typed) // a template must name itself
       // An edit the documents written so far would read differently is a new revision, unless the person kept this one.
       // The source on screen takes it only once the save lands: a save that fails is not counted up again on the next.
-      const next = revisionToSave(this.loaded, this.source, this.documents, this.keepRevision)
-      const source = next ? withVersion(this.source, next) : this.source
+      next = version ?? revisionToSave(this.loaded, typed, this.documents, this.keepRevision)
+      const source = next ? withVersion(typed, next) : typed
+      this.saving = next ?? own.version
       // Unless the person was told the file changed outside, an edit made there since is not overwritten unseen.
       try {
         if (this.changedOutside) await vault.write(this.selected, source)
         else await vault.writeIfUnchanged(this.selected, this.loaded, source)
       } catch (e) {
-        if (failureKind(e) !== 'changed-outside') throw e
+        if (failureKind(e) !== 'changed-outside') {
+          this.error = next ? `${describeError(e)} ${strings.revisionNotRaised}` : describeError(e)
+          return
+        }
         this.error = strings.changedOutsideDirty
         this.changedOutside = true
         return
       }
-      this.source = source
       this.loaded = source
+      // An edit made while the file was being written is not in it: it stays on screen, unsaved, with the revision saved.
+      const untouched = this.source === typed
+      this.source = untouched ? source : next ? withVersion(this.source, next) : this.source
       // The app's own writes are not reported back: a template made again after it was removed
       // outside rejoins the list here.
       await this.refresh()
-      this.dirty = false
+      this.dirty = this.source !== source
       this.changedOutside = false
       this.keepRevision = false
-      this.message = next ? strings.savedAsRevision(next, this.revision().earlier) : strings.saved
+      const { earlier } = this.revision()
+      this.message = next ? strings.savedAsRevision(next, earlier) : strings.saved
+      this.raised = !!next && earlier > 0
       this.dispatchEvent(new CustomEvent('ll-confirmed', { bubbles: true, composed: true }))
     } catch (e) {
       this.error = describeError(e)
+    } finally {
+      this.saving = undefined
     }
   }
 
   /**
-   * The open template's revision as saved, the next one when it is a whole number, how many of its documents were written
-   * with an earlier one, and what the unsaved edits change in how the documents written so far read.
+   * The open template's revision as saved, the next one when it is a whole number, how many documents it has and how many
+   * of them were written with an earlier one, what the unsaved edits change in its fields, and which of those the
+   * documents written so far would read differently — asked about unless the source already names another revision.
    */
-  private revision(): { version: string; next?: string; earlier: number; changes: RevisionChange[] } {
+  private revision(): { version: string; next?: string; documents: number; earlier: number; edits: FieldEdit[]; changes: RevisionChange[] } {
     let id: string
     let version: string
     try {
       ;({ id, version } = templateInfo(this.loaded))
     } catch {
-      return { version: '', earlier: 0, changes: [] }
+      return { version: '', documents: 0, earlier: 0, edits: [], changes: [] }
     }
-    const earlier = this.documents.filter((d) => templateId(d.template) === id && templateVersion(d.writtenWith ?? d.template) !== version).length
-    // A source already naming another revision is saved as that one: nothing to ask.
+    const own = this.documents.filter((d) => templateId(d.template) === id)
+    const earlier = own.filter((d) => templateVersion(d.writtenWith ?? d.template) !== version).length
+    const edits = this.dirty ? fieldEdits(this.loaded, this.source, this.documents) : []
     const asked = this.dirty && revisionToSave(this.loaded, this.source, this.documents, false) !== undefined
     const changes = asked ? revisionChanges(this.loaded, this.source, this.documents) : []
-    return { version, next: nextVersion(version), earlier, changes }
+    return { version, next: nextVersion(version), documents: own.length, earlier, edits, changes }
   }
 
   /** The revision beside the title: what a revision is, and the way to save the template as the next one. */
-  private renderRevisionChip() {
-    const { version } = this.revision()
+  private renderRevisionChip({ version }: Revision) {
     if (!version) return nothing
     return html`<dc-button
       size="sm"
@@ -659,43 +716,85 @@ export class LlTemplates extends LitElement {
     >`
   }
 
-  private renderRevision() {
-    const { version, next, earlier, changes } = this.revision()
+  /** Escape closes the revision's note, from the revision itself or from inside the note. */
+  private readonly onRevisionKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !this.aboutRevision) return
+    const chip = this.renderRoot.querySelector<HTMLElement>('dc-button.revision')
+    const from = e.composedPath()
+    if (!from.some((n) => n === chip || (n instanceof Element && n.classList.contains('revision-about')))) return
+    e.preventDefault()
+    this.aboutRevision = false
+    chip?.focus()
+  }
+
+  private renderEarlierDocuments() {
+    return html`<dc-button
+      size="sm"
+      variant="secondary"
+      class="earlier-documents"
+      @click=${() => this.dispatchEvent(new CustomEvent('ll-earlier-documents', { bubbles: true, composed: true }))}
+      >${strings.revisionEarlierDocuments}</dc-button
+    >`
+  }
+
+  private renderRevision({ version, next, documents, earlier, changes }: Revision) {
     const about = this.aboutRevision
       ? html`<div class="revision-about" role="note">
           <p>${strings.revisionAbout(version, earlier)}</p>
           ${next
-            ? html`<dc-button size="sm" variant="secondary" @click=${() => void this.saveAsNext(next)}>${strings.revisionBump(next)}</dc-button>`
+            ? html`<dc-button size="sm" variant="secondary" ?disabled=${!!this.saving} @click=${() => void this.saveAsNext(next)}
+                >${strings.revisionBump(next)}</dc-button
+              >`
             : html`<p>${strings.revisionNotNumber(version)}</p>`}
+          ${earlier ? this.renderEarlierDocuments() : nothing}
         </div>`
       : nothing
-    if (changes.length === 0 || !next) return about
+    if (changes.length === 0 || !next) return html`${about}${this.renderRevisionKept(version, documents)}`
     const written = Math.max(...changes.map((c) => c.documents))
+    const locked = !!this.saving
     return html`${about}
-      <div class="revision-choice" role="radiogroup" aria-label=${strings.revisionChoice}>
+      <div class="revision-choice" role="radiogroup" aria-label=${strings.revisionChoice} aria-disabled=${locked ? 'true' : 'false'}>
         <p>${strings.revisionTouches(written, changes.map((c) => strings.revisionChange(c)))}</p>
         <label
-          ><input type="radio" name="revision" .checked=${live(!this.keepRevision)} @change=${() => (this.keepRevision = false)} /><b
-            >${strings.revisionNext(next)}</b
-          >
-          <span>${strings.revisionNextHelp(version, next)}</span></label
+          ><input
+            type="radio"
+            name="revision"
+            ?disabled=${locked}
+            .checked=${live(!this.keepRevision)}
+            @change=${() => (this.keepRevision = false)}
+          /><b>${strings.revisionNext(next)}</b>
+          <span>${strings.revisionNextHelp(version, next)}</span>
+          ${this.keepRevision ? nothing : html`<code>${strings.revisionSourceLine(version, next)}</code>`}</label
         >
         <label
-          ><input type="radio" name="revision" .checked=${live(this.keepRevision)} @change=${() => (this.keepRevision = true)} /><b
-            >${strings.revisionSame(version)}</b
-          >
+          ><input
+            type="radio"
+            name="revision"
+            ?disabled=${locked}
+            .checked=${live(this.keepRevision)}
+            @change=${() => (this.keepRevision = true)}
+          /><b>${strings.revisionSame(version)}</b>
           <span>${strings.revisionSameHelp}</span></label
         >
       </div>`
   }
 
+  /** Why an unsaved edit asks no revision: no document is written yet, or none would read differently. */
+  private renderRevisionKept(version: string, documents: number) {
+    if (!this.dirty) return nothing
+    try {
+      if (templateInfo(this.source).version !== version) return nothing // the source names the revision to save
+    } catch {
+      return nothing // said as a problem
+    }
+    if (nextVersion(version) === undefined && revisionChanges(this.loaded, this.source, this.documents).length > 0) return nothing
+    return html`<p class="message revision-kept">${documents ? strings.revisionKept(version) : strings.revisionNoDocuments(version)}</p>`
+  }
+
   /** Saves the template, edits and all, as the revision after this one. */
   private async saveAsNext(next: string) {
     this.aboutRevision = false
-    this.source = withVersion(this.source, next)
-    this.dirty = true // the source names the next revision now: saved as that, not counted up again
-    await this.save()
-    if (!this.dirty) this.message = strings.savedAsRevision(next, this.revision().earlier)
+    await this.saveAs(next)
   }
 
   /** What stands in the way of the source working as written, as it is typed. */
@@ -740,9 +839,19 @@ export class LlTemplates extends LitElement {
     </p>`
   }
 
+  /** What an unsaved edit changes in a field: set off when documents written so far would read it differently. */
+  private renderEdit(e: FieldEdit) {
+    return html`<span class="edit ${e.documents > 0 ? 'touches' : ''}">${strings.fieldEdit(e)}</span>`
+  }
+
   /** The template's fields: each can be made a judgment field, and a choice field's options edited. */
-  private renderFields() {
+  private renderFields(edits: FieldEdit[]) {
     const fields = this.fields()
+    const editsOf = (field: string) => {
+      const own = edits.filter((e) => e.field === field && e.kind !== 'removed')
+      return own.length ? html`<p class="edits">${own.map((e) => this.renderEdit(e))}</p>` : nothing
+    }
+    const removed = edits.filter((e) => e.kind === 'removed')
     const commit = (field: string) => (e: Event) => {
       const input = e.currentTarget as HTMLInputElement
       this.writeOptions(field, input.value, input)
@@ -782,20 +891,23 @@ export class LlTemplates extends LitElement {
                       : nothing}
                   </p>`
                 : nothing}
-              ${f.noClues ? html`<p class="message no-clues">${strings.fieldNoClues}</p>` : nothing}`,
+              ${f.noClues ? html`<p class="message no-clues">${strings.fieldNoClues}</p>` : nothing}
+              ${editsOf(f.name)}`,
           )}
+      ${removed.map((e) => html`<p class="edits"><del>${e.field}</del> ${this.renderEdit(e)}</p>`)}
     </div>`
   }
 
   render() {
+    const revision = this.revision()
     return html`
       ${this.selected
-        ? html`<div class="page ${this.chatting ? 'chatting' : ''}">
+        ? html`<div class="page ${this.chatting ? 'chatting' : ''}" @keydown=${this.onRevisionKey}>
             <section>
               <div class="bar">
                 <h3>${strings.templateSource}</h3>
-                ${this.renderRevisionChip()}
-                <dc-button size="sm" ?disabled=${!this.dirty} @click=${this.save}>${strings.save}</dc-button>
+                ${this.renderRevisionChip(revision)}
+                <dc-button size="sm" ?disabled=${!this.dirty || !!this.saving} @click=${() => void this.save()}>${strings.save}</dc-button>
                 <ll-rename
                   .name=${fileName(this.selected, TEMPLATE_SUFFIX)}
                   @ll-rename=${(e: CustomEvent<{ name: string }>) => void this.rename(e.detail.name)}
@@ -810,7 +922,10 @@ export class LlTemplates extends LitElement {
                 ></ll-delete>
                 ${this.error
                   ? html`<span class="error" role="alert">${this.error}</span>`
-                  : html`<span class="message" role="status">${this.message}</span>`}
+                  : html`<span class="message" role="status"
+                      >${this.saving && revision.changes.length > 0 ? strings.revisionSaving(this.saving) : this.message}</span
+                    >`}
+                ${this.raised && this.message ? this.renderEarlierDocuments() : nothing}
                 ${this.changedOutside
                   ? html`<dc-button size="sm" variant="secondary" @click=${this.readOutside}>${strings.readOutside}</dc-button>`
                   : nothing}
@@ -831,17 +946,18 @@ export class LlTemplates extends LitElement {
                   @ll-keep-copy-cancel=${() => (this.originalUntrashable = false)}
                 ></ll-keep-copy>`,
               })}
-              ${this.renderRevision()}
+              ${this.renderRevision(revision)}
               ${this.renderProblems()}
               <textarea
                 spellcheck="false"
                 aria-label=${strings.templateSource}
                 .value=${this.source}
+                ?readonly=${!!this.saving}
                 @input=${this.onSourceInput}
               ></textarea>
             </section>
             <section class="side">
-              ${this.renderFields()}
+              ${this.renderFields(revision.edits)}
               <h3>${strings.preview}</h3>
               <div class="preview">
                 <formdown-ui .content=${this.source} .words=${formWords}></formdown-ui>

@@ -231,6 +231,8 @@ export class LlApp extends LitElement {
       const { template, values } = (e as CustomEvent<{ template: string; values: FieldValues }>).detail
       this.openIn(template, { values })
     })
+    // The documents a template's revision was raised over.
+    this.addEventListener('ll-earlier-documents', () => void this.toDocuments((documents) => documents.showEarlier()))
     // The template showing was deleted: its place is gone, and the app shows the next one.
     this.addEventListener('ll-template-deleted', async (e) => {
       const { permanently } = (e as CustomEvent<{ permanently: boolean }>).detail
