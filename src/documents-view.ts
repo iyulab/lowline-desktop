@@ -28,7 +28,7 @@ import { currentRefs, revisedRef, templateId, templateVersion } from './template
 import { describeError } from './errors.js'
 import { JudgmentController } from './judgment-controller.js'
 import { cellText, referenceTargets, type CaseHit, type DocumentSnapshot, type Suggestion, type TemplateSnapshot } from './projection.js'
-import { namedEvidence, referenceChoices, referringDocuments, referringTable } from './references.js'
+import { namedEvidence, emptyReferenceNotes, referenceChoices, referringDocuments, referringTable } from './references.js'
 import { strings } from './strings.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { failureKind, host, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
@@ -795,6 +795,12 @@ export class LlDocuments extends LitElement {
   }
 
   /** What the draft's reference fields can name: the documents of the templates they refer to. */
+  /** A note by each reference field with no document to choose, saying which template has none yet. */
+  private emptyReferences(draft: Draft) {
+    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
+    return emptyReferenceNotes(template, this.vaultTemplates, this.templateNames, this.choices(draft))
+  }
+
   private choices(draft: Draft) {
     const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
     return referenceChoices(template, this.vaultTemplates, this.vaultDocuments, this.templateNames, this.initialValues, draft.kind === 'existing' ? draft.id : undefined)
@@ -1124,7 +1130,10 @@ export class LlDocuments extends LitElement {
                 .content=${draft.kind === 'new' ? templateBody(draft.templateSource) : (draft.filled ?? draft.source)}
                 .data=${guard([this.opened, this.applied], () => this.initialValues)}
                 .choices=${guard([this.opened, this.reads], () => this.choices(draft))}
-                .fieldStates=${guard([this.judgment.suggestions, this.judgment.abstained, this.judgment.proposed], () => this.judgment.fieldStates())}
+                .fieldStates=${guard([this.judgment.suggestions, this.judgment.abstained, this.judgment.proposed, this.opened, this.reads], () => ({
+                  ...this.emptyReferences(draft),
+                  ...this.judgment.fieldStates(),
+                }))}
                 @focusin=${this.onFormFocus}
                 @formdown-data-update=${(e: CustomEvent<{ formData: Record<string, unknown> }>) => this.onData(e, opened)}
                 @formdown-suggestion-pick=${(e: CustomEvent<{ field: string; value: string }>) => this.accept(e.detail.field, e.detail.value)}

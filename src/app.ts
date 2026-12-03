@@ -176,12 +176,15 @@ export class LlApp extends LitElement {
       const editor = this.renderRoot.querySelector<HTMLElement & { save(): Promise<void> }>('ll-templates, ll-documents')
       void editor?.save()
     } else if (key === 'enter') void this.renderRoot.querySelector<LlDocuments>('ll-documents')?.saveAndNext()
+    else if (key === 'f' && this.place?.kind === 'orphans') this.renderRoot.querySelector<LlDocuments>('ll-documents')?.focusFinder()
+    else if (this.place?.kind !== 'template')
+      // Nothing to start or find here: said, so a key that does nothing is not taken for one that is broken.
+      this.notice = !this.vaultInfo ? strings.shortcutNeedsVault : key === 'n' ? strings.newDocumentNeedsTemplate : strings.findNeedsTemplate
     else void this.toDocuments((documents) => (key === 'n' ? documents.newDocument() : documents.focusFinder()))
   }
 
-  /** Shows the documents tab of the template shown, then does `then` there; elsewhere does nothing. */
+  /** Shows the documents tab of the template shown, then does `then` there. */
   private async toDocuments(then: (documents: LlDocuments) => void) {
-    if (this.place?.kind !== 'template') return
     if (this.tab !== 'documents') {
       await this.switchTab('documents')
       if ((this.tab as Tab) !== 'documents') return // the edits were kept: the tab stayed

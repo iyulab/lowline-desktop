@@ -115,6 +115,14 @@ export default {
     await ctrl('f')
     await app.cdp.waitFor(`(() => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el?.type === 'search' })()`, 'the find box focused')
     await app.noAlert()
+
+    // Where there is no template to start a document of, the shortcut says so instead of doing nothing.
+    await app.learning()
+    await ctrl('n')
+    await app.cdp.waitFor(`__e2e.all('p.notice').some((p) => p.textContent.includes('서식을 고른 뒤에'))`, 'Ctrl+N said to need a template')
+    await ctrl('f')
+    await app.cdp.waitFor(`__e2e.all('p.notice').some((p) => p.textContent.includes('서식의 문서 목록에서'))`, 'Ctrl+F said to need a template')
+    await app.noAlert()
   },
 
   async 'keeps the keyboard in the document: a new one opens on its first field, and a save leaves the cursor where it was'(app, vault) {
