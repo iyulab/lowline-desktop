@@ -178,7 +178,7 @@ export default {
       assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'a new field asks nothing')
       await app.cdp.waitFor(`!!__e2e.one('.revision-kept')?.textContent.includes('2판 그대로')`, 'why nothing is asked')
       // The form's own words are Korean: the choice that takes a value it does not offer.
-      await app.cdp.waitFor(`__e2e.one('.formdown-other-input')?.placeholder === '직접 입력' && !!__e2e.one('.formdown-option-label', '기타')`, 'the other choice in Korean')
+      await app.cdp.waitFor(`__e2e.one('.formdown-other-input')?.placeholder === '직접 입력' && !!__e2e.one('.formdown-option-label', '기타:')`, 'the other choice in Korean')
       await app.click('dc-button', '저장')
       await app.status('저장했습니다')
       assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
