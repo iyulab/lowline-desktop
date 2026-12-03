@@ -1373,10 +1373,10 @@ mod tests {
 
     #[test]
     fn resumes_the_last_vault_with_the_session_as_written() {
-        let session = r#"{"vault":"/home/a/팀 볼트","place":"t"}"#;
+        let session = r#"{"vault":"/vaults/팀 볼트","place":"t"}"#;
         match resume_from(session, opened) {
             Some(Resume::Opened { vault, session: s }) => {
-                assert_eq!(vault.root, "/home/a/팀 볼트");
+                assert_eq!(vault.root, "/vaults/팀 볼트");
                 assert_eq!(s, session);
             }
             _ => panic!("expected the vault opened"),
