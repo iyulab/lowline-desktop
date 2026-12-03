@@ -5,9 +5,9 @@ import '@iyulab/chat-components/dist/components/message/UMessage.js'
 import '@iyulab/chat-components/dist/components/prompt/UPrompt.js'
 import '@iyulab/chat-components/dist/components/blocks/UMarkedBlock.js'
 import { strings } from './strings.js'
-import { failureText, modelLabel } from './model-settings.js'
+import { failureText, modelLabel, outsideOf } from './model-settings.js'
 import { draftProblems, draftsOf, fieldChanges, leftoverFields, retryMessage, rowProblems, sourceId, spreadRows, tidyDraft, wordsOf } from './chat-authoring.js'
-import { planChecked, planWords, queryPlan, type ReadPlan } from './chat-query.js'
+import { namedDocuments, planChecked, planWords, type ReadPlan } from './chat-query.js'
 import { fileName, fileNameFor } from './documents.js'
 import { cellText, countColumns, referringTemplates, templateSnapshot, type AggregateAnswer, type CountColumn, type TemplateField, type TemplateSnapshot } from './projection.js'
 import { host, model as models, vault, type ChatSource, type ChatTurn } from './vault-client.js'
@@ -124,6 +124,7 @@ export class LlChatPanel extends LitElement {
       flex-direction: column;
       gap: var(--dc-space-2);
     }
+    .outside,
     .empty,
     .note {
       margin: 0;
@@ -163,9 +164,6 @@ export class LlChatPanel extends LitElement {
       border-bottom: 1px solid var(--dc-color-border);
       text-align: left;
       vertical-align: top;
-      /* A value breaks only where it is longer than the panel is wide, so a short one keeps its width. */
-      overflow-wrap: break-word;
-      word-break: keep-all;
     }
     th {
       font-weight: normal;
@@ -274,7 +272,7 @@ export class LlChatPanel extends LitElement {
       // model took its time, and "there is no such template" must be a fact about the vault, not about a moment ago.
       const { read, basis } = await planChecked(
         first,
-        (b) => queryPlan(reply.text!, b.columns, new Date(), b.names, b.referring, question),
+        (b) => host.queryPlan(reply.text!, b.columns, b.referring, question),
         async () => queryBasis(template, await readVaultAgain()),
       )
       if (ask !== this.asked) return
@@ -286,22 +284,23 @@ export class LlChatPanel extends LitElement {
       const of = read.plan.of ? referring.find((r) => r.ref === read.plan.of) : undefined
       const counted = (of && vaultNow.templates.find((t) => t.ref === of.ref)) || template
       const countedColumns = of?.columns ?? columns
-      const counts = await host.aggregate(counted.ref, read.plan.groupBy, read.plan.filters, undefined, read.plan.sum)
+      const plan = namedDocuments(read.plan, countedColumns, names)
+      const counts = await host.aggregate(counted.ref, plan.groupBy, plan.filters, undefined, plan.sum)
       // The sum over every kept document is the vault's too — added here, decimals would not stay exact.
-      const overall = !read.plan.sum
+      const overall = !plan.sum
         ? null
-        : read.plan.groupBy.length === 0
+        : plan.groupBy.length === 0
           ? (counts.groups[0]?.sum ?? null)
-          : ((await host.aggregate(counted.ref, [], read.plan.filters, 1, read.plan.sum)).groups[0]?.sum ?? null)
+          : ((await host.aggregate(counted.ref, [], plan.filters, 1, plan.sum)).groups[0]?.sum ?? null)
       if (ask !== this.asked) return
       const total = counts.groups.reduce((sum, g) => sum + g.count, 0)
-      const top = read.plan.top ? { ...counts, groups: counts.groups.slice(0, read.plan.top) } : counts
+      const top = plan.top ? { ...counts, groups: counts.groups.slice(0, plan.top) } : counts
       this.shown = [
         ...this.shown,
         {
           role: 'assistant',
           text: '',
-          answer: { template: counted, columns: countedColumns, names, counted: planWords(read.plan, countedColumns, names, of?.name), counts: top, total, sum: overall },
+          answer: { template: counted, columns: countedColumns, names, counted: planWords(plan, countedColumns, names, of?.name), counts: top, total, sum: overall },
         },
       ]
     } catch (e) {
@@ -541,6 +540,7 @@ export class LlChatPanel extends LitElement {
     if (!this.model || this.settingUp) {
       return html`<ll-model-settings .current=${this.model} @ll-model=${() => (this.settingUp = false)}></ll-model-settings>`
     }
+    const outside = outsideOf(this.model)
     return html`
       <div class="model">
         <span>${modelLabel(this.model)}</span>
@@ -549,6 +549,9 @@ export class LlChatPanel extends LitElement {
           ? html`<dc-button size="sm" variant="ghost" ?disabled=${this.writing} @click=${() => void this.pickFile()}>${strings.chatFromFile}</dc-button>`
           : nothing}
       </div>
+      ${outside
+        ? html`<p class="outside">${this.mode === 'ask' ? strings.chatAskGoesOutside(outside) : strings.chatAuthorGoesOutside(outside)}</p>`
+        : nothing}
       <dc-segmented-control
         size="sm"
         aria-label=${strings.chatModes}

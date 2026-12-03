@@ -5,7 +5,7 @@ import { documentTitle, newDocument } from './documents.js'
 import { newDocumentId } from './identity.js'
 import { describeError } from './errors.js'
 import { importFields, planImport, recordsFromReply, rowsFromRecords, textPieces, type ColumnUse, type ImportField, type ImportPlan } from './import.js'
-import { failureText } from './model-settings.js'
+import { LOCAL_PRESET, failureText, localModelLabel, outsideOf } from './model-settings.js'
 import { templateSnapshot } from './projection.js'
 import { documentNames, type DocumentNames } from './references.js'
 import type { ModelSettings } from './settings.js'
@@ -208,7 +208,7 @@ export class LlImport extends LitElement {
     }
     if (this.read.done < pieces.length) this.partial = strings.importTextPartial(this.read.done, pieces.length)
     this.rows = rowsFromRecords(records, this.fields)
-    this.proposedBy = strings.importProposedBy(model.model.replace(/^gguf:/, ''))
+    this.proposedBy = strings.importProposedBy(model.preset === LOCAL_PRESET ? localModelLabel(model.model) : model.model)
     this.plan = planImport(this.rows, this.fields, this.fields.map(() => undefined), this.names)
   }
 
@@ -278,6 +278,7 @@ export class LlImport extends LitElement {
   private renderText() {
     if (!this.model) return html`<h3>${strings.importTextTitle}</h3><p class="message">${strings.importTextNoModel}</p>`
     const over = this.text.length > TEXT_LIMIT
+    const outside = outsideOf(this.model)
     return html`
       <h3>${strings.importTextTitle}</h3>
       <p class="message">${strings.importTextHint(TEXT_LIMIT)}</p>
@@ -292,6 +293,7 @@ export class LlImport extends LitElement {
           >${strings.importTextRead}</dc-button
         >
         <span class=${over ? 'error' : 'message'}>${strings.importTextCount(this.text.length, TEXT_LIMIT)}</span>
+        ${outside ? html`<span class="message outside">${strings.importTextGoesOutside(outside)}</span>` : nothing}
         ${this.reading
           ? html`<span class="message" role="status">${strings.importTextReading(this.read.done, this.read.of, this.read.found)}</span>
               <dc-button size="sm" variant="ghost" ?disabled=${this.stopReading} @click=${() => (this.stopReading = true)}
@@ -322,6 +324,15 @@ export class LlImport extends LitElement {
     </div>
     <p class="message">${strings.importProposedNote(this.proposedBy)}</p>
     ${this.partial ? html`<p class="message" role="status">${this.partial}</p>` : nothing}`
+  }
+
+  /**
+   * Pasted values of a judgment field come in as the person's own decisions and are learned from — the person's own
+   * records are the first day's experience — so the preview says so before anything is written.
+   */
+  private renderJudgedNote(plan: ImportPlan) {
+    const judged = plan.columns.flatMap((c) => (c.field && this.judgment.includes(c.field) ? [this.label(c.field)] : []))
+    return judged.length ? html`<p class="message">${strings.importJudgedNote(judged.join(' · '))}</p>` : nothing
   }
 
   /** Which field each pasted column fills — or, for one that fills none, what it is kept for. */
@@ -362,6 +373,7 @@ export class LlImport extends LitElement {
     const problems = plan.problems
     return html`
       ${this.proposedBy ? this.renderRecords(plan) : this.renderColumns(plan)}
+      ${this.proposedBy ? nothing : this.renderJudgedNote(plan)}
       <p class="message" role="status">${strings.importSummary(plan.documents.length, plan.skipped)}</p>
       ${problems.length
         ? html`<p>${strings.importProblems(problems.length)}</p>

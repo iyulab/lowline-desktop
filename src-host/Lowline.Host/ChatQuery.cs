@@ -44,9 +44,9 @@ public static class ChatQuery
         답하는 법:
         - JSON 객체 하나만 ```json 코드 블록에 담아 답합니다. 다른 말은 쓰지 않습니다.
         - `groupBy`: 무엇별로 셀지 — 칸 이름의 배열(`@` 없이). 전체 건수만 물으면 `[]`.
-        - `filters`: 어떤 기록만 셀지 — `{"field": 칸 이름, "op": 조건, "value": 값}`의 배열. 조건은 `equal`(같음), `contains`(글에 포함), `atLeast`(이상), `atMost`(이하), `empty`(비어 있음, 값 없이), `period`(날짜 칸의 기간).
+        - `filters`: 어떤 기록만 셀지 — `{"field": 칸 이름, "op": 조건, "value": 값}`의 배열. 조건은 {{Ops}}.
         - `filters`에는 질문이 말한 조건만 넣습니다. 질문이 거르라고 하지 않으면 `[]`입니다 — 「가장 많은」「~별」은 거르는 조건이 아닙니다.
-        - 「오늘·어제·이번 주·지난주·이번 달·지난달·올해·작년」은 날짜를 계산하지 말고 `period`로 씁니다 — 값은 `today`, `yesterday`, `this-week`, `last-week`, `this-month`, `last-month`, `this-year`, `last-year` 중 하나. 날짜는 Lowline이 셉니다.
+        - 「오늘·어제·이번 주·지난주·이번 달·지난달·올해·작년」은 날짜를 계산하지 말고 `period`로 씁니다 — 값은 {{PeriodWords}} 중 하나. 날짜는 Lowline이 셉니다.
         - 달 하나나 해 하나를 말하면 그것도 `period`로 씁니다 — 값은 달이면 `YYYY-MM`, 해면 `YYYY`. 오늘은 {{today:yyyy-MM-dd}}이니 「작년 12월」은 `{{today.Year - 1}}-12`, 「3월」은 `{{today.Year}}-03`입니다.
         - `period`의 값은 위의 낱말 하나, `YYYY-MM` 하나, `YYYY` 하나 중 하나입니다. 둘을 섞어 쓰지 않습니다.
         - 「9월 1일부터」처럼 날을 직접 말한 질문만 `atLeast`·`atMost`에 `YYYY-MM-DD`로 씁니다(연도를 말하지 않으면 올해).
@@ -104,8 +104,18 @@ public static class ChatQuery
             {{string.Join("\n", referring.Select(t => $"- `{t.Name}` — {string.Join(", ", t.Via.Select(v => $"`{v}`"))} 칸이 이 서식의 문서를 가리킵니다. 셀 수 있는 칸: {string.Join(", ", t.Columns.Select(Column))}"))}}
             이 서식의 문서마다 그것을 가리키는 기록을 세려면(「{{referring[0].Name}} 기록이 많은 것」) 가리키는 칸으로 묶습니다: `{"of": "{{referring[0].Name}}", "groupBy": ["{{referring[0].Via[0]}}"]}`.
             세는 것이 그 서식의 기록이면 `of`를 쓰고, 이 서식의 문서 자체이면 쓰지 않습니다: 「{{referring[0].Name}} 기록이 가장 많은 3개」는 `{"of": "{{referring[0].Name}}", "groupBy": ["{{referring[0].Via[0]}}"], "top": 3}`, 이 서식의 문서가 칸 값마다 몇 개인지는 `of` 없이 이 서식의 칸으로 묶습니다.
-            {{ReferringByField(referring[0])}}{{OwnCount(referring[0], template)}}{{ReferringSum(referring[0])}}
+            {{PerDocument(referring[0])}}{{ReferringByField(referring[0])}}{{OwnCount(referring[0], template)}}{{ReferringSum(referring[0])}}
             """;
+
+    /// <summary>
+    /// That counting per document of this template is by the field naming it, not by a field of the document it names —
+    /// a value two documents share would count them as one. Said with the first field the reference brings; nothing
+    /// when it brings none.
+    /// </summary>
+    private static string PerDocument(ReferringTemplate referring) =>
+        referring.Columns.FirstOrDefault(c => c.Name.StartsWith(referring.Via[0] + ".", StringComparison.Ordinal)) is { } column
+            ? $$"""이 서식의 문서 하나하나로 묶을 때(「~마다」「~별」「가장 많은 ~」가 이 서식의 문서를 말할 때)는 가리키는 칸 `{{referring.Via[0]}}` 그 자체로 묶습니다. `{{column.Name}}`처럼 그 문서의 칸으로 묶으면 값이 같은 문서들이 하나로 합쳐집니다.""" + " "
+            : "";
 
     /// <summary>
     /// How to count the template's own documents by one of its choice fields — "requisitions per department" counts the
@@ -139,6 +149,12 @@ public static class ChatQuery
         referring.Columns.FirstOrDefault(c => IsNumber(c) && !c.Name.Contains('.')) is { } number
             ? "\n" + $$"""이 서식의 문서마다 {{referring.Name}} 기록의 숫자 칸을 더하려면(「{{number.Name}} 합계」) `sum`을 함께 씁니다: `{"of": "{{referring.Name}}", "groupBy": ["{{referring.Via[0]}}"], "sum": "{{number.Name}}"}`."""
             : "";
+
+    /// <summary>The conditions a plan may put, as the model is told them — the list the reply is checked against.</summary>
+    private static string Ops => string.Join(", ", QueryOp.All.Select(o => $"`{o.Name}`({o.Said})"));
+
+    /// <summary>The periods a plan may name relative to today — the ones the reply is read by.</summary>
+    private static string PeriodWords => string.Join(", ", QueryPlans.Periods.Select(p => $"`{p}`"));
 
     private static bool IsNumber(ReferredColumn c) => c.Type is "number" or "range";
 

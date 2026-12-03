@@ -1,18 +1,23 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit'
 import type { FieldStates } from '@formdown/ui'
-import { holdsValue, isEmpty, type FieldValues } from './documents.js'
+import { isEmpty, type FieldValues } from './documents.js'
 import { charactersTyped, checkEvents, fillOrder, presentation, suggestionEvents, type Check, type Offer } from './events.js'
-import type { Abstention, Suggestion, TemplateSnapshot } from './projection.js'
+import type { AbstainReplay, Abstention, Suggestion, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
 import { host, vault } from './vault-client.js'
 import { readVault, syncVault } from './vault-snapshot.js'
 
 /** How long typing pauses before suggestions are asked for again. */
 const SUGGEST_DELAY_MS = 300
-/** The field types whose value a person types out, rather than picks, checks or enters as a number or date. */
-const TYPED_TYPES = new Set(['text', 'textarea', 'email', 'tel', 'url', 'search'])
 
 /** What the panel reads from the view that holds it: the open draft and its form's values. */
+
+/** Why a field the sidecar answered has no suggestion, as it said it. */
+interface Abstained {
+  reason: Abstention | null
+  confirmed: number
+  replay: AbstainReplay | null
+}
 export interface JudgmentSource {
   /** The open draft's template reference, and its document id once it has one; undefined when nothing is open. */
   draft(): { templateRef?: string; id?: string } | undefined
@@ -35,7 +40,7 @@ export class JudgmentController implements ReactiveController {
   /** Suggestions for the draft's empty judgment fields, by field name. */
   suggestions = new Map<string, Suggestion>()
   /** Judgment fields asked for a suggestion and given none, with why — or `unavailable` when asking failed. */
-  abstained = new Map<string, Abstention | null | 'unavailable'>()
+  abstained = new Map<string, Abstained | 'unavailable'>()
   /** The open draft's template has judgment fields, and the sidecar that suggests for them did not start. */
   unavailable = false
   /** Every suggestion shown since the draft was opened or last saved: what a save confirms or not. */
@@ -61,8 +66,6 @@ export class JudgmentController implements ReactiveController {
   private shownAsIs = new Map<string, FieldValues[string] | undefined>()
   /** Proposed values the person turned down: the save takes them out of the document, with their marks. */
   private cleared = new Set<string>()
-  /** For each judgment field, how many settled documents of the template hold a value in it. */
-  private learned = new Map<string, number>()
   /** The draft's filled fields in the order they were filled (see `fillOrder`). */
   private filled: string[] = []
   /**
@@ -205,9 +208,6 @@ export class JudgmentController implements ReactiveController {
       const template = synced.templates.find((t) => t.ref === templateRef)
       if (this.source.draft()?.templateRef !== templateRef) return // another draft opened meanwhile
       this.template = template?.suggest.length ? template : undefined
-      // A value another program proposed is not learned from: it is not counted as settled.
-      const settled = synced.documents.filter((d) => d.template === templateRef && !d.conflicted)
-      this.learned = new Map(template?.suggest.map((f) => [f, settled.filter((d) => holdsValue(d.values[f]) && !d.proposed?.includes(f)).length]))
       this.unavailable = false
       this.host.requestUpdate()
       await this.suggest()
@@ -290,12 +290,20 @@ export class JudgmentController implements ReactiveController {
       const events = suggestionEvents(this.offered, this.rejected, values, id, at, this.template?.ref)
       const classes = suggestionEvents(this.classes, new Set(), values, id, at, this.template?.ref)
       const checks = checkEvents(this.checks, values, id, at, this.template?.ref)
-      for (const event of checks) this.checks.delete(event.field)
-      // Each event is recorded once; a rejection stays in force while the draft is open. A suggestion
-      // the save said nothing about is still the one showing, not a new presentation.
-      for (const event of events) this.offered.delete(event.field)
+      // Each event is recorded once, and what it records is forgotten only once it is: when recording fails, the next
+      // save makes it again rather than leaving the value to read as typed with nothing in view. A rejection stays in
+      // force while the draft is open; a suggestion the save said nothing about is still the one showing.
+      const recorded: [typeof classes, Map<string, unknown>][] = [
+        [classes, this.classes],
+        [events, this.offered],
+        [checks, this.checks],
+      ]
+      for (const [made, from] of recorded)
+        for (const event of made) {
+          await vault.recordEvent(event)
+          from.delete(event.field)
+        }
       this.classes = new Map()
-      for (const event of [...classes, ...events, ...checks]) await vault.recordEvent(event)
     }
     this.typing = new Set()
     // The file holds marks only on the values not yet decided.
@@ -316,12 +324,12 @@ export class JudgmentController implements ReactiveController {
       states[field] = { suggestions: [s.value!], note, decline: strings.reject }
     }
     for (const field of this.checks.keys()) states[field] = { note: strings.judgmentCheck }
-    for (const [field, reason] of this.abstained) {
+    for (const [field, abstained] of this.abstained) {
       states[field] = {
         note:
-          reason === 'unavailable'
+          abstained === 'unavailable'
             ? strings.judgmentUnavailable
-            : strings.judgmentAbstained(reason, this.learned.get(field) ?? 0, this.source.hasCases()),
+            : strings.judgmentAbstained(abstained.reason, abstained.confirmed, this.source.hasCases(), abstained.replay),
       }
     }
     return states
@@ -339,9 +347,12 @@ export class JudgmentController implements ReactiveController {
     const run = ++this.suggestRun
     const values = { ...this.source.values() }
     const next = new Map<string, Suggestion>()
-    const abstained = new Map<string, Abstention | null | 'unavailable'>()
+    const abstained = new Map<string, Abstained | 'unavailable'>()
     const typedWhenAsked = new Map<string, number>()
     const drawn = new Map<string, Suggestion>()
+    // Fields asked about, not being typed into, that are now shown no value: what was offered in them before is gone
+    // from view, and a value the person enters there next was entered with nothing in view.
+    const withdrawn = new Set<string>()
     for (const field of template.suggest) {
       // Drawn to check it: its value stays held back while the draft is open.
       if (this.checks.has(field)) continue
@@ -362,22 +373,31 @@ export class JudgmentController implements ReactiveController {
         if (this.rejected.has(field) || suggestion.mode === 'rejected') continue
         if (suggestion.mode === 'check') {
           drawn.set(field, suggestion)
+          if (typed === undefined) withdrawn.add(field)
           continue
         }
         // While typing, only a value that adds to the text is worth showing, and no reason is given for there being none.
         if (typed !== undefined) {
           if (suggestion.value !== null && suggestion.value !== typed) next.set(field, suggestion)
         } else if (suggestion.value !== null) next.set(field, suggestion)
-        else abstained.set(field, suggestion.reason ?? null)
+        else {
+          abstained.set(field, { reason: suggestion.reason ?? null, confirmed: suggestion.confirmed ?? 0, replay: suggestion.replay ?? null })
+          withdrawn.add(field)
+        }
         typedWhenAsked.set(field, charactersTyped(typed))
       } catch {
         abstained.set(field, 'unavailable')
+        if (typed === undefined) withdrawn.add(field)
       }
     }
     // Values may have changed (or another draft opened) while these were asked for.
     if (run !== this.suggestRun || this.template !== template) return
     this.suggestions = next
     this.abstained = abstained
+    // Only while the field is still empty and not turned down: a value picked while the answer was on its way was
+    // picked with the earlier suggestion in view, and a rejection is still to be recorded.
+    const now = this.source.values()
+    for (const field of withdrawn) if (isEmpty(now[field]) && !this.rejected.has(field)) this.offered.delete(field)
     const filled = fillOrder(this.filled, values)
     for (const [field, { held, probability, promise }] of drawn) {
       if (typeof held === 'string' && typeof probability === 'number')
@@ -427,7 +447,7 @@ export class JudgmentController implements ReactiveController {
   /** Whether a person types a field's value out — one value of a text kind, with no choices to pick from. */
   private typeable(field: string): boolean {
     const f = this.template?.fields.find((f) => f.name === field)
-    return !!f && !f.multiple && f.options.length === 0 && TYPED_TYPES.has(f.type)
+    return !!f?.typed
   }
 }
 

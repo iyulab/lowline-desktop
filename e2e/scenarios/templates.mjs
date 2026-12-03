@@ -142,6 +142,37 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '이전 방식')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'turns suggestions on for a field about a person only once told what it undoes'(app, vault) {
+    const GUARDED = { name: '면담 기록', ref: 'interview@1', path: '서식/면담 기록.fd.md' }
+    const path = join(vault, GUARDED.path)
+    await writeFile(path, '---\nid: interview\nversion: 1\n---\n# 면담 기록\n\n@부서: [text]\n\n@평가: [select options="상,중,하" suggest:policy=off]\n')
+    await app.sidebar(GUARDED.name, { timeoutMs: 30_000 })
+    await app.templateOf(GUARDED)
+    await app.cdp.waitFor(`__e2e.one('textarea')?.value.includes('id: interview')`, 'the template source')
+    await app.cdp.waitFor(`!!__e2e.one('p.guarded')`, 'the field said to be about a person')
+
+    // Ticked, it is asked about first: nothing is written yet, and the box stays clear.
+    await app.click('dc-checkbox', '평가')
+    await app.cdp.waitFor(`__e2e.one('p.guarded')?.textContent.includes('그래도 제안 켜기')`, 'what turning it on undoes')
+    assert.equal(await app.cdp.evaluate(`__e2e.one('dc-checkbox[name="평가"]')?.checked`), false, 'not on yet')
+    assert.equal(await app.cdp.evaluate(`__e2e.one('textarea')?.value.includes('suggest:role')`), false, 'nothing written yet')
+    await app.click('dc-button', '꺼 둔 채로')
+    assert.equal(await app.cdp.evaluate(`__e2e.one('textarea')?.value.includes('suggest:policy="off"') || __e2e.one('textarea')?.value.includes('suggest:policy=off')`), true, 'the guard kept')
+
+    await app.click('dc-checkbox', '평가')
+    await app.click('dc-button', '그래도 제안 켜기')
+    await app.cdp.waitFor(`__e2e.one('textarea')?.value.includes('suggest:role="judged"')`, 'the choice written on the field')
+    await app.click('dc-button', '저장')
+    await app.status('저장했습니다')
+    assert.deepEqual(parseFormdown(await readFile(path, 'utf8')).forms.find((f) => f.name === '평가')?.suggest, { role: 'judged' })
+    await app.noAlert()
+
+    // Leave the vault as the scenarios after this one expect it.
+    await app.learning()
+    await rm(path)
+    await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '면담 기록')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
+  },
+
   async 'edits the options of a choice field from the template page, in its place in the source'(app, vault) {
     const path = join(vault, TEMPLATE)
     await app.templateOf(BUG)
@@ -457,9 +488,21 @@ export default {
       try {
         await app.cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false })
         await app.cdp.waitFor(`innerWidth === 1600 && ${side} !== 'none'`, 'all three in a wide window')
+        // The page holds still and each column scrolls on its own: no scrollbar for the page, the chat's input in the window.
+        const still = async (size) => {
+          await app.cdp.waitFor(`(() => { const p = __e2e.all('dp-page')[0]; return p.scrollHeight <= p.clientHeight })()`, `the page holding still in ${size}`)
+          assert.ok(await app.cdp.evaluate(`${chat}.querySelector('u-prompt').getBoundingClientRect().bottom <= innerHeight`), `the chat's input in the window in ${size}`)
+        }
+        await still('a wide window')
         await app.cdp.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 560, deviceScaleFactor: 1, mobile: false })
         await app.cdp.waitFor(`innerWidth === 800 && ${side} === 'none'`, 'the chat in the place of the preview')
         assert.ok(await app.cdp.evaluate(`__e2e.all('ll-chat-panel')[0].getBoundingClientRect().width >= 256`), 'the chat as wide as it needs')
+        await still('a narrow window')
+        await app.cdp.send('Emulation.setDeviceMetricsOverride', { width: 720, height: 450, deviceScaleFactor: 1, mobile: false })
+        await app.cdp.waitFor('innerHeight === 450', 'the smallest window')
+        await still('the smallest window')
+        await app.cdp.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 560, deviceScaleFactor: 1, mobile: false })
+        await app.cdp.waitFor('innerHeight === 560', 'the narrow window again')
         // A long line in the box folds at its width rather than running past it.
         const box = `(() => { const find = (root) => root.querySelector('textarea') ?? [...root.querySelectorAll('*')].map((el) => el.shadowRoot && find(el.shadowRoot)).find(Boolean); return find(${chat}) })()`
         const oneLine = await app.cdp.evaluate(`${box}.clientHeight`)
@@ -686,7 +729,7 @@ export default {
       await app.cdp.waitFor(`!!${chat}?.querySelector('u-prompt')`, 'the chat beside 고객')
       await app.cdp.evaluate(`[...${chat}.querySelector('dc-segmented-control').shadowRoot.querySelectorAll('[role=radio]')].find((b) => b.textContent.includes('기록에 묻기')).click()`)
       const most = await ask('문의가 제일 많은 고객은?', '{"of": "문의", "groupBy": ["고객"], "top": 1}')
-      assert.match(most, /센 것: 「문의」의 모든 기록 · 고객별 · 많은 것 1개/, `what was counted, in words: ${most}`)
+      assert.match(most, /센 것: 「문의」의 모든 기록 · 고객별 · 많은 것 1개/, `what was counted, in words: ${most} — asked of ${asked.at(-1)?.messages[0].content.match(/^# .+$/m)?.[0]}`)
       const mostRows = await app.cdp.evaluate(`[...${chat}.querySelectorAll('u-message:last-of-type tbody tr')].map((tr) => [tr.cells[0].textContent.trim(), Number(tr.cells[1].textContent)])`)
       assert.deepEqual(mostRows, [['가나상사', 2]])
       // Their amounts added up per customer, the largest sum first: a customer whose inquiries have none has no sum — not 0 —

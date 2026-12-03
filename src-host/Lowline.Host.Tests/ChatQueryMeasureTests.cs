@@ -1,21 +1,33 @@
 using System.Diagnostics;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Lowline.Host.Tests;
 
 /// <summary>
 /// What a model on this computer makes of questions asked of documents others refer to — businesses and their
-/// inspections, aircraft and their accidents, requisitions and their item rows: each question's reply, with the reply meant, for the app's side to judge
-/// as the app reads them (<c>src/__tests__/chat-query-measure.test.ts</c>). A measurement, not a test of the model: only
-/// that each reply arrives is asserted. Runs only with <c>LOWLINE_CHAT_MEASURE</c> naming the file to write and the
-/// model (<c>LOWLINE_CHAT_MODEL</c>, the recommended one by default) already on this computer — nothing is fetched.
-/// The file holds a line naming each set's template and referring templates, then a line for each of its questions.
+/// inspections, aircraft and their accidents, requisitions and their item rows: each question's reply read as the app
+/// reads it (<see cref="QueryPlans.Read"/>) and judged against the reply meant. A measurement, not a test of the model:
+/// it says how many plans were as meant, and asserts only that each reply arrives. Runs only with
+/// <c>LOWLINE_CHAT_MEASURE</c> naming the file to write the replies to and the model (<c>LOWLINE_CHAT_MODEL</c>, the
+/// recommended one by default) already on this computer — nothing is fetched. The file holds a line naming each set's
+/// template and referring templates, then a line for each of its questions.
 /// </summary>
 public sealed class ChatQueryMeasureTests
 {
-    /// <summary>A template asked about, the templates whose documents refer to it, and its questions with the replies meant.</summary>
-    private sealed record Set(string Template, ReferringTemplate[] Referring, (string Question, string Meant)[] Cases);
+    /// <summary>
+    /// A template asked about, its columns as the app projects them, the templates whose documents refer to it, and its
+    /// questions with the replies meant.
+    /// </summary>
+    private sealed record Set(string Template, PlanColumn[] Columns, ReferringTemplate[] Referring, (string Question, string Meant)[] Cases)
+    {
+        public string Name => Template.Split('\n').Select(l => l.Trim()).First(l => l.StartsWith("# ", StringComparison.Ordinal))[2..];
+    }
+
+    private static PlanColumn Text(string name) => new(name, name, "text");
+
+    private static PlanColumn Choice(string name, params string[] options) => new(name, name, "select", options);
 
     private static readonly Set Businesses = new(
         """
@@ -31,6 +43,7 @@ public sealed class ChatQueryMeasureTests
 
         주소: ___@주소
         """,
+        [Text("상호"), Choice("업소유형", "Restaurant", "Grocery Store", "School", "Bakery"), Text("주소")],
         [
             new("식품 업소 검사", ["업소"],
             [
@@ -83,6 +96,7 @@ public sealed class ChatQueryMeasureTests
 
         @엔진종류: [select options="{string.Join(',', Engines)}"]
         """,
+        [Text("등록번호"), Text("제작사"), Text("모델"), Text("제작연도"), Choice("기체종류", Kinds), Choice("엔진종류", Engines)],
         [
             new("항공 사고", ["항공기"],
             [
@@ -129,6 +143,7 @@ public sealed class ChatQueryMeasureTests
 
         @청구일: [date]
         """,
+        [Text("청구번호"), Choice("부서", "총무", "영업", "개발"), new("청구일", "청구일", "date")],
         [
             new("청구 품목", ["청구서"],
             [
@@ -166,9 +181,16 @@ public sealed class ChatQueryMeasureTests
         var ct = TestContext.Current.CancellationToken;
         await using var local = new LocalModels(generators);
         List<string> lines = [];
+        var today = new DateOnly(2026, 10, 16);
         foreach (var set in new[] { Businesses, Aircraft, Requisitions })
         {
             lines.Add(JsonSerializer.Serialize(new { model, template = set.Template, referring = set.Referring }, Json));
+            // The referring templates as the app hands them to be read by: named and referenced alike, each column by its name.
+            var referring = set.Referring
+                .Select(r => new PlanReferring(r.Name, r.Name, r.Via, [.. r.Columns.Select(c => new PlanColumn(c.Name, c.Name, c.Type, c.Options))]))
+                .ToList();
+            JsonNode Read(string reply, string? question) => Judged(QueryPlans.Read(new QueryPlanRequest(reply, set.Columns, referring, question), today));
+            var meantCount = 0;
             foreach (var (question, meant) in set.Cases)
             {
                 var clock = Stopwatch.StartNew();
@@ -178,8 +200,34 @@ public sealed class ChatQueryMeasureTests
                 clock.Stop();
                 Assert.True(reply.Ok, $"{question}: {reply.Failure}");
                 lines.Add(JsonSerializer.Serialize(new { question, meant, reply = reply.Text, ms = clock.ElapsedMilliseconds }, Json));
+                var read = Read(reply.Text!, question);
+                var right = JsonNode.DeepEquals(read, Read(meant, null));
+                if (right) meantCount++;
+                TestContext.Current.TestOutputHelper?.WriteLine(
+                    $"{model} · {set.Name} · {(right ? "meant" : "not meant")} · {clock.ElapsedMilliseconds} ms · {question} → {read.ToJsonString(Json)}");
             }
+            TestContext.Current.TestOutputHelper?.WriteLine($"{model} · {set.Name} · {meantCount}/{set.Cases.Length} plans as meant");
         }
         await File.WriteAllLinesAsync(output!, lines, ct);
+    }
+
+    /// <summary>
+    /// A plan as the count it makes, so two plans that answer alike compare equal: its conditions in one order, and not
+    /// counted by a field it keeps one value of (that makes one row, the same number). A question not counted is one,
+    /// whatever the reason given.
+    /// </summary>
+    private static JsonNode Judged(JsonObject read)
+    {
+        if (read["unanswerable"] is not null) return new JsonObject { ["unanswerable"] = true };
+        if (read["plan"] is not JsonObject plan) return read;
+        var filters = plan["filters"]!.AsArray().Select(f => f!.AsObject()).ToList();
+        var judged = (JsonObject)plan.DeepClone();
+        judged["groupBy"] = new JsonArray([.. plan["groupBy"]!.AsArray()
+            .Where(g => !filters.Any(f => f["column"]!.GetValue<string>() == g!.GetValue<string>() && f["op"]!.GetValue<string>() == "equal"))
+            .Select(g => g!.DeepClone())]);
+        judged["filters"] = new JsonArray([.. filters
+            .OrderBy(f => $"{f["column"]}{f["op"]}{f["value"]}", StringComparer.Ordinal)
+            .Select(f => f.DeepClone())]);
+        return judged;
     }
 }

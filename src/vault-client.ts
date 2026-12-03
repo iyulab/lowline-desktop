@@ -1,7 +1,10 @@
 // The UI's only way to the vault: commands handled by the shell, which owns every file.
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, VaultSnapshot } from './projection.js'
+import type { AggregateAnswer, CaseHit, ColumnFilter, FieldCurve, IngestResult, ProjectionTable, Suggestion, TemplateField, VaultSnapshot } from './projection.js'
+import type { ReadPlan, ReferringCount } from './chat-query.js'
+import type { Presentation } from './events.js'
+import type { WeeklyCountsReport } from './weekly-counts.js'
 import type { PackFolder } from './sample-packs.js'
 
 export interface VaultInfo {
@@ -225,18 +228,30 @@ export const about = {
   notices: () => invoke<string>('third_party_notices'),
 }
 
+/** A column as a plan is checked against it: what the reply may name it by, its kind, its choices, what it refers to. */
+const planColumn = ({ name, label, type, options, optionLabels, reference }: TemplateField) => ({ name, label, type, options, optionLabels, reference })
+
 export const host = {
   status: () => invoke<HostStatus>('host_status'),
   ingest: (snapshot: VaultSnapshot) => invoke<IngestResult>('host_ingest', { snapshot }),
   /** A template's table: the rows that match every filter, all of them without. */
   projection: (template: string, filters: ColumnFilter[] = []) => invoke<ProjectionTable>('host_projection', { template, filters }),
   curves: () => invoke<FieldCurve[]>('host_curves'),
+  /** The weekly counts, counted in the sidecar, with this device's record of the suggestions it showed. */
+  weeklyCounts: (presentations: readonly Presentation[]) => invoke<WeeklyCountsReport>('host_weekly_counts', { request: { presentations } }),
   /**
    * Counts of a template's documents matching every filter, per value of the `groupBy` fields — or all as one — each
    * with up to `evidence` of its documents.
    */
   aggregate: (template: string, groupBy: string[] = [], filters: ColumnFilter[] = [], evidence?: number, sum?: string) =>
     invoke<AggregateAnswer>('host_aggregate', { request: { template, groupBy, filters, evidence, sum } }),
+  /**
+   * A model's reply to `question`, read as a count to make: checked against the `columns` the asked template is counted
+   * by and the templates whose documents refer to it, on this computer's calendar. A document named in a reference
+   * field stays named as the reply said it (`namedDocuments`).
+   */
+  queryPlan: (reply: string, columns: readonly TemplateField[], referring: readonly ReferringCount[], question: string) =>
+    invoke<ReadPlan>('host_query_plan', { request: { reply, columns: columns.map(planColumn), referring: referring.map((r) => ({ ...r, columns: r.columns.map(planColumn) })), question } }),
   /**
    * `document` is the draft's vault path once it has been saved; a rejection there is not offered again. `typed` is what
    * the person has typed into the field so far: only a value that begins with it is offered.

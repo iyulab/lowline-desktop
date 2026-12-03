@@ -280,6 +280,10 @@ export default {
       await app.cdp.evaluate(`__e2e.all('li').some((li) => li.textContent.trim() === '3행 담당: 경비')`),
       'a value the field does not offer is shown',
     )
+    assert.ok(
+      await app.cdp.evaluate(`__e2e.all('p.message').some((p) => p.textContent.startsWith('담당은(는) 판단 칸입니다'))`),
+      'the preview says the pasted judgments are learned from before anything is written',
+    )
     // Columns that fill no field: the day each record was made, its code, and one left out.
     assert.deepEqual(
       await app.cdp.evaluate(`__e2e.all('td select').map((s) => s.value)`),
@@ -421,14 +425,14 @@ export default {
         '담당 held back with 승인',
         { timeoutMs: 30_000 },
       )
-      assert.match(await saidUnder(app, '승인'), /목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다/)
+      assert.match(await saidUnder(app, '승인'), /^저장된 기록 60건을 다시 맞혀 보니 함께 확정된 값이 \d+번 답해 \d+% 맞았습니다\. 80% 이상이어야 제안합니다\.$/)
       assert.equal(await offeredFor(app, '담당'), null)
       assert.equal(await offeredFor(app, '승인'), null)
       assert.equal(await app.cdp.evaluate(`__e2e.all('.formdown-suggestion').length`), 0, 'nothing to take')
       // The person settles the sure one: the unsure one is still unsure, so both stay empty.
       await app.choose('select[name="담당"]', '장비')
       await app.cdp.waitFor(`!__e2e.all('[data-formdown-note="담당"]').some((el) => el.textContent.includes('함께 정하는 칸'))`, '담당 settled, no longer held')
-      assert.match(await saidUnder(app, '승인'), /목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다/)
+      assert.match(await saidUnder(app, '승인'), /^저장된 기록 60건을 다시 맞혀 보니 함께 확정된 값이 \d+번 답해 \d+% 맞았습니다\. 80% 이상이어야 제안합니다\.$/)
       assert.equal(await app.value('select[name="승인"]'), '', 'nothing filled in')
       assert.equal(await app.cdp.evaluate(`__e2e.all('.formdown-suggestion').length`), 0, 'nothing to take')
       await app.click('dc-button', '저장')

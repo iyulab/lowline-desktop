@@ -88,7 +88,7 @@ public sealed class ReplayTests
                     var kind = shown == settled ? "accept" : "correct";
                     events.Add(new SuggestionEvent($"{i:D8}", document.Identity, field, kind, shown, document.Template, suggestion.Mode));
                 }
-                if (settled is not { Length: > 1 } || suggestion.Value == settled || !Suggestions.Typeable(template.Fields.First(f => f.Name == field)))
+                if (settled is not { Length: > 1 } || suggestion.Value == settled || !template.Fields.First(f => f.Name == field).Typed)
                 {
                     Decided();
                     continue;

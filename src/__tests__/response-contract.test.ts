@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import type { AggregateAnswer, Abstention, CaseHit, FieldCurve, IngestResult, ProjectionTable, Suggestion } from '../projection.js'
 import type { ChatReply, LocalModelProgress, LocalModels, ModelFailure, ModelProbeResult, SourceFileFailure, SourceFileReply } from '../vault-client.js'
+import type { ReadPlan } from '../chat-query.js'
+import type { WeeklyCountsReport } from '../weekly-counts.js'
 import file from './sidecar-responses.json'
 
 type Item<V> = V extends readonly (infer E)[] ? E : V
@@ -109,6 +111,8 @@ const suggestion: Shape<Suggestion> = {
   held: 'optional',
   promise: 'optional',
   prior: 'optional',
+  confirmed: 'optional',
+  replay: { presence: 'optional', inside: { minimum: 'required', target: 'required', chosenOn: 'required', answered: 'required', precision: 'required' } },
 }
 
 const hit: Shape<CaseHit> = { path: 'required', template: 'required', text: 'required', conflicted: 'required', score: 'required' }
@@ -149,6 +153,58 @@ const aggregate: Shape<AggregateAnswer> = {
 }
 
 /** Each answer in the file, and the shape the UI reads it by. */
+const spans = 'required'
+const decided = { presence: 'required', inside: 'any keys' } as const
+const weeklyCounts: Shape<WeeklyCountsReport> = {
+  formRefs: 'required',
+  export: {
+    presence: 'required',
+    inside: {
+      format: 'required',
+      counts: {
+        presence: 'required',
+        inside: {
+          week: 'required',
+          form: 'required',
+          field: 'required',
+          presented: 'required',
+          accepted: 'required',
+          corrected: 'required',
+          rejected: 'required',
+          checked: { presence: 'optional', inside: { entered: 'required', held: 'required' } },
+          bySimilarity: decided,
+          bySource: decided,
+          byTyped: decided,
+        },
+      },
+      forms: { presence: 'required', inside: { form: 'required', confirmed: 'required', outside: 'required', weeks: 'required', perWeek: 'required' } },
+      dwellEdgesSec: spans,
+      presentedSince: 'optional',
+    },
+  },
+}
+
+/** A reply read as a count to make, each way it can come back. */
+type Read<K extends string> = Extract<ReadPlan, Record<K, unknown>>
+type Refused<P extends string> = Extract<ReadPlan, { problem: P }>
+const queryPlan: Shape<Read<'plan'>> = {
+  plan: {
+    presence: 'required',
+    inside: {
+      groupBy: 'required',
+      filters: { presence: 'required', inside: { column: 'required', op: 'required', value: 'required' } },
+      top: 'optional',
+      of: 'optional',
+      sum: 'optional',
+    },
+  },
+}
+const queryUnanswerable: Shape<Read<'unanswerable'>> = { unanswerable: 'required' }
+const queryNoPlan: Shape<Refused<'no-plan'>> = { problem: 'required' }
+const queryUnknownTemplate: Shape<Refused<'unknown-template'>> = { problem: 'required', template: 'required' }
+const queryUnknownField: Shape<Refused<'unknown-field'>> = { problem: 'required', field: 'required' }
+const queryBadFilter: Shape<Refused<'bad-filter'>> = { problem: 'required', field: 'required' }
+
 const answers = {
   ingest,
   projection,
@@ -163,6 +219,13 @@ const answers = {
   sourceFile,
   localModels,
   localPrepare: localProgress,
+  weeklyCounts,
+  queryPlan,
+  queryUnanswerable,
+  queryNoPlan,
+  queryUnknownTemplate,
+  queryUnknownField,
+  queryBadFilter,
 }
 
 /** The words the UI branches on — every one its types allow, as the compiler holds them to. */
@@ -187,6 +250,7 @@ const words = {
   localPhase: { idle: true, getting: true, starting: true, ready: true, failed: true } satisfies Record<LocalModelProgress['phase'], true>,
   localGetting: { model: true, runtime: true } satisfies Record<NonNullable<LocalModelProgress['getting']>, true>,
   sourceFailure: { unsupported: true, unreadable: true, empty: true, 'too-long': true } satisfies Record<SourceFileFailure, true>,
+  queryProblem: { 'no-plan': true, 'unknown-template': true, 'unknown-field': true, 'bad-filter': true } satisfies Record<Read<'problem'>['problem'], true>,
 }
 
 type AnyShape = Record<string, string | { presence: string; inside: AnyShape | 'any keys' }>

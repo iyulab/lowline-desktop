@@ -1,7 +1,7 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
 import type { TemplateProblem } from './documents.js'
 import type { FieldStart } from './sample-packs.js'
-import type { Abstention, FieldCurve, TypedReplay } from './projection.js'
+import type { AbstainReplay, Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
 interface Replayed {
   answerRate: number
@@ -22,6 +22,29 @@ function promiseTail(replay: Replayed): string {
   const latest = replay.lookups > replay.promiseOver ? `최근 ${replay.promiseOver.toLocaleString('ko-KR')}건의 ` : ''
   return ` — 앞으로는 적어도 ${Math.round(replay.promise * 100)}% 맞으리라 봅니다(${latest}제안 ${Math.round(replay.promiseAnswered).toLocaleString('ko-KR')}건으로 셈)`
 }
+
+const percent = (rate: number) => `${Math.round(rate * 100)}%`
+
+/**
+ * What a judgment field's suggestion waits for, in the sidecar's own numbers — a condition it needs, not one that brings
+ * it: a replay at the target overall can still hold a band that falls short.
+ */
+const waitsFor = (r: AbstainReplay) =>
+  `저장된 기록을 순서대로 다시 맞혀 보아 함께 확정된 값이 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+
+/**
+ * Why the values settled alongside are not suggested yet: how far the replay came against what it waits for. The replay
+ * ran over the template's saved records (`chosenOn`), as the learning view calls them — not over the documents that
+ * confirmed this field (`learned`), which can be fewer.
+ */
+const belowTarget = (learned: number, r: AbstainReplay) =>
+  r.chosenOn === null
+    ? `확정한 ${learned}건으로는 아직 저장된 기록을 다시 맞혀 보지 않았습니다. ${waitsFor(r)}`
+    : r.answered === null || r.precision === null
+      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 답한 것이 아직 ${r.minimum}번에 못 미칩니다. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+      : r.precision < r.target
+        ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았습니다. ${percent(r.target)} 이상이어야 제안합니다.`
+        : `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았지만, 그 가운데 일부 구간이 ${percent(r.target)}에 못 미쳐 아직 제안하지 않습니다.`
 
 export const strings = {
   appName: 'Lowline',
@@ -49,7 +72,7 @@ export const strings = {
   aboutOutbound: '이 컴퓨터 밖으로 나가는 것',
   aboutOutboundText: [
     'Lowline은 문서를 이 컴퓨터의 폴더에만 저장합니다. 문서 내용, 칸 값, 파일 이름, 서식 이름, 폴더 경로는 밖으로 보내지 않습니다 — 채팅에서 직접 고른 모델에 보내는 것만 빼고(아래).',
-    '채팅을 쓰면, 채팅에 쓴 글과 지금 서식을 채팅에서 고른 모델로 보냅니다. 이 컴퓨터나 직접 적은 주소의 서버를 고르면 그곳으로만 가고, OpenAI·Anthropic·Google·xAI 같은 회사 서비스를 고르면 그 회사로 갑니다. 문서와 칸 값은 보내지 않습니다. 키는 Windows 자격 증명에 저장되고 그 회사 말고는 보내지 않습니다. 채팅을 쓰지 않으면 아무것도 보내지 않습니다.',
+    '채팅을 쓰면, 채팅에 쓴 글과 지금 서식을 채팅에서 고른 모델로 보냅니다. 빈 서식 파일에서 시작하면 그 파일에서 읽은 글과 파일 이름을, 글에서 기록을 가져오면 붙여 넣은 글을 함께 보냅니다. 기록에 물을 때는 질문과 서식(이어진 서식의 칸 이름과 선택지 포함)만 보내고 문서의 값은 보내지 않습니다 — 세는 일은 이 컴퓨터에서 합니다. 이 컴퓨터나 직접 적은 주소의 서버를 고르면 그곳으로만 가고, OpenAI·Anthropic·Google·xAI 같은 회사 서비스를 고르면 그 회사로 갑니다. 키는 Windows 자격 증명에 저장되고 그 회사 말고는 보내지 않습니다. 채팅을 쓰지 않으면 아무것도 보내지 않습니다.',
     '앱이 오류로 실패하면 고치는 데 필요한 정보만 iyulab에 보냅니다: 실패한 부분과 종류, Lowline 자신의 코드 위치, 앱 판 번호, Windows 판. 이 정보는 Microsoft Azure(한국 중부)에 90일 동안 저장되며, 접속 IP 주소는 저장하지 않습니다. 첫 안정판이 나오기 전까지는 오류 보고를 끌 수 없으며, 안정판부터는 설정에서 끌 수 있습니다.',
     '새 판 확인을 켜 두면 열두 시간에 한 번 GitHub에서 새 판이 있는지 확인하고, 있으면 설치 파일을 뒤에서 받아 둡니다. 설치는 «지금 설치»를 누를 때만 합니다. 위에서 끌 수 있습니다.',
   ],
@@ -188,6 +211,13 @@ export const strings = {
   moveSuggestToFields: '칸으로 옮기기',
   fieldsHelp: '체크한 칸은 판단 칸 — 확정한 문서에서 배워 값을 제안받습니다(원문의 그 칸에 suggest:role=judged로 적힘). 선택지는 쉼표로 나눠 적으면 원문의 그 칸에 그대로 적힙니다 — "값=보이는 이름"으로 적으면 문서에는 값이 저장되고 화면에는 이름이 보여, 이름을 바꿔도 저장된 값과 배운 것이 이어집니다. "이름 바꾸기"는 칸이 보이는 이름(label)만 바꿉니다 — 문서의 값과 배운 것은 칸 이름에 붙어 있어 그대로 이어집니다.',
   fieldsNone: '이 서식에는 칸이 없습니다.',
+  // Beside a field its author turned suggestions off for (`suggest:policy=off`): a field about a person, where suggesting
+  // would carry one person's judgments of people over to the next.
+  fieldGuarded: '사람에 관한 칸이라 제안을 꺼 두었습니다(suggest:policy=off).',
+  fieldGuardedAsk:
+    '이 칸은 서식을 만든 사람이 사람에 관한 칸이라 제안을 꺼 두었습니다. 켜면 그 표시를 지우고, 확정한 문서에서 사람에 대한 판단을 배워 다음 문서에 제안합니다 — 한 사람의 판단이 다른 사람에게 옮겨 갈 수 있습니다.',
+  fieldGuardedTurnOn: '그래도 제안 켜기',
+  fieldGuardedKeep: '꺼 둔 채로',
   // Beside a judgment field no other field can tell apart (`judgedWithoutClues`): what the engine is sure of, and what changes it.
   fieldNoClues: '이 칸을 가를 다른 칸이 없어, 문서를 치기 전에는 제안이 나오지 않습니다 — 단서가 될 칸(고객 · 종류처럼 문서마다 달라지는 값)을 더하면 그 값으로 가릅니다.',
   templateProblemsTitle: '서식 원문의 문제',
@@ -229,16 +259,20 @@ export const strings = {
             : `lowline.suggest의 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
-  judgmentAbstained: (reason: Abstention | null | undefined, learned: number, cases = false) =>
+  // `replay`: what a suggestion waits for, as the sidecar's replay of the settled documents found it — said by its
+  // numbers, never by a count of documents, which depends on what the documents hold.
+  judgmentAbstained: (reason: Abstention | null | undefined, learned: number, cases = false, replay: AbstainReplay | null = null) =>
     reason === 'together'
       ? `함께 정하는 칸이 아직 확실하지 않아 비웠습니다.`
       : reason === 'checked-together'
       ? `이번에는 이 칸을 제안 없이 직접 정해 주세요.`
       : reason === 'no-history' || (!reason && learned === 0)
-      ? `확정한 문서가 아직 없어 제안하지 않습니다. 저장할 때마다 배웁니다.`
+      ? `확정한 문서가 아직 없어 제안하지 않습니다. 저장할 때마다 배웁니다.` + (replay ? ` ${waitsFor(replay)}` : '')
       : (reason === 'undecided'
           ? `지금 입력한 값들로는 함께 확정된 값이 정해지지 않아 비워 둡니다.`
-          : `확정한 ${learned}건으로는 함께 확정된 값이 목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다.`) +
+          : replay
+            ? belowTarget(learned, replay)
+            : `확정한 ${learned}건으로는 함께 확정된 값이 목표만큼 맞는다는 것을 아직 보이지 못해 제안하지 않습니다.`) +
         (cases ? ` 아래 '비슷한 사례'에서 다른 문서가 확정한 값을 볼 수 있습니다.` : ''),
   // The field was drawn to check it (one in twenty): nothing is shown, and what is entered teaches how often it is right.
   judgmentCheck: '확인용 — 이번에는 제안 없이 직접 입력해 주세요. 입력한 값으로 제안이 얼마나 맞는지 잽니다.',
@@ -325,8 +359,10 @@ export const strings = {
   importSummary: (documents: number, skipped: number) =>
     skipped ? `문서 ${documents}건을 만듭니다 · 빈 행 ${skipped}개는 건너뜁니다` : `문서 ${documents}건을 만듭니다`,
   importProblems: (n: number) => `칸에 맞지 않는 값 ${n}개 — 적힌 그대로 가져옵니다`,
-  importProblem: (row: number, field: string, value: string, reason?: 'reference') =>
-    `${row}행 ${field}: ${value}${reason === 'reference' ? ' — 이 이름의 문서가 없거나 둘 이상입니다' : ''}`,
+  importProblem: (row: number, field: string, value: string, reason?: 'reference' | 'date') =>
+    `${row}행 ${field}: ${value}${
+      reason === 'reference' ? ' — 이 이름의 문서가 없거나 둘 이상입니다' : reason === 'date' ? ' — 날짜로 읽을 수 없습니다' : ''
+    }`,
   importConfirm: (n: number) => `${n}건 가져오기`,
   importing: (done: number, total: number) => `가져오는 중 ${done} / ${total}`,
   imported: (n: number) => `${n}건을 가져왔습니다`,
@@ -337,6 +373,7 @@ export const strings = {
   importTextNoModel: '서식 화면의 채팅에서 모델을 정하면, 표가 아닌 글에서도 기록을 읽어 가져올 수 있습니다.',
   importTextLabel: '붙여 넣은 글',
   importTextRead: '모델로 읽기',
+  importTextGoesOutside: (company: string) => `«모델로 읽기»를 누르면 붙여 넣은 글이 ${company}로 갑니다.`,
   importTextReading: (done: number, of: number, found: number) => `모델이 읽는 중… ${done} / ${of} 조각 · 기록 ${found}건`,
   importTextStop: '여기까지만 읽기',
   importTextPartial: (done: number, of: number) => `${of}조각 중 ${done}조각까지 읽은 기록입니다. 나머지는 가져오지 않습니다.`,
@@ -345,6 +382,8 @@ export const strings = {
   importTextNone: '글에서 기록을 찾지 못했습니다.',
   importTextFailed: (why: string) => `모델이 읽지 못했습니다: ${why}`,
   importRecords: '모델이 읽은 기록',
+  importJudgedNote: (fields: string) =>
+    `${fields}은(는) 판단 칸입니다. 붙여 넣은 값은 사람이 정한 값으로 들어가고, Lowline은 이 기록에서 그 칸의 판단을 배웁니다. 배우지 않을 열은 빼고 다시 복사해 붙여 넣으세요.`,
   importProposedBy: (model: string) => `채팅(${model})`,
   importProposedNote: (by: string) =>
     `*는 판단 칸입니다. 그 값은 ${by}의 제안으로 들어가고, 문서마다 사람이 정하기 전에는 배우지 않습니다. 다른 칸의 값은 가져오는 대로 문서의 값이 됩니다.`,
@@ -452,7 +491,7 @@ export const strings = {
   learningTable: '표로 보기',
   countsTitle: '주별 집계 (개수만)',
   countsHelp:
-    '제안이 나아지는지 연구하는 쪽에 직접 건넬 수 있는 집계입니다. 서식과 칸은 번호로만 적고, 문서 내용·값·이름·경로는 담지 않습니다. 보인 제안 수(presented)는 이 기기에서 보인 것만, 결정은 볼트를 함께 쓰는 모든 기기의 것을 셉니다.',
+    '제안이 나아지는지 연구하는 쪽에 직접 건넬 수 있는 집계입니다. 서식과 칸은 번호로만 적고, 문서 내용·값·이름·경로는 담지 않습니다. 보인 제안 수(presented)는 이 기기에서 보인 것만, 이 기기의 기록이 남아 있는 주(presentedSince)부터 셉니다. 결정은 볼트를 함께 쓰는 모든 기기의 것을 셉니다.',
   countsForm: (n: number, name: string, fields: string[]) => `서식 ${n} = ${name} (칸 ${fields.map((f, i) => `${i + 1} = ${f}`).join(', ')}) — 이 대응은 복사되지 않습니다`,
   countsCopy: '집계 복사',
   countsCopied: '복사했습니다',
@@ -484,12 +523,25 @@ export const strings = {
     'reserved-field': '칸 이름으로 template과 lowline은 쓸 수 없습니다. 문서가 이 이름을 스스로 씁니다.',
     'template-not-found': (ref: string) => `이 문서의 서식(${ref})을 볼트에서 찾지 못했습니다.`,
     'already-exists': '같은 이름의 파일이 이미 있습니다.',
+    // A failed shell command, by the kind the shell names (`VAULT_FAILURE_KINDS`) — in the app's words, never the
+    // shell's own sentence, which can hold a path; the error report keeps the kind.
+    shell: {
+      'outside-vault': '볼트 밖의 파일은 다룰 수 없습니다.',
+      'already-exists': '같은 이름의 파일이 이미 있습니다.',
+      'not-found': '파일을 찾지 못했습니다 — 다른 곳에서 옮기거나 지웠을 수 있습니다.',
+      'not-trashed': '휴지통으로 옮기지 못했습니다.',
+      'changed-outside': '다른 곳에서 파일이 바뀌어 덮어쓰지 않았습니다 — 다시 연 뒤 저장해 주세요.',
+      io: '파일을 읽거나 쓰지 못했습니다 — 폴더 권한이나 남은 공간을 확인해 주세요.',
+      'no-vault': '열린 볼트가 없습니다.',
+    },
     unknown: (message: string) => `작업을 끝내지 못했습니다: ${message}`,
   },
   chat: '채팅',
   chatClose: '채팅 닫기',
   chatModelChange: '모델 바꾸기',
   chatFromFile: '빈 서식 파일에서',
+  chatAuthorGoesOutside: (company: string) => `여기 쓴 글, 지금 서식, 고른 빈 서식 파일의 내용은 ${company}로 갑니다.`,
+  chatAskGoesOutside: (company: string) => `질문과 서식의 칸 이름 · 선택지는 ${company}로 갑니다. 문서의 값은 가지 않습니다.`,
   chatFromFileTitle: '빈 서식 파일 고르기',
   chatFromFileKinds: '한글·PDF·Word·Excel 서식',
   chatFromFileAsk: (name: string) => `빈 서식 «${name}»으로 이 서식을 만들어 주세요.`,
@@ -582,6 +634,8 @@ export const strings = {
   modelPreset: '어디에 있는 모델인가요',
   modelPresetLocal: '이 컴퓨터에서(Lowline이 받아 돌림)',
   modelLocalShort: '이 컴퓨터',
+  modelLocalTierBasic: '기본 모델',
+  modelLocalTierBalanced: '균형 모델',
   modelPresetOllama: '내 컴퓨터의 Ollama',
   modelPresetGpustack: 'GPUStack 서버',
   modelPresetCustom: '다른 주소(OpenAI 호환)',
@@ -592,7 +646,7 @@ export const strings = {
   modelKeyKept: '저장된 키를 씁니다',
   modelKeyKeptNote: '키는 Windows 자격 증명에 저장돼 있습니다.',
   modelKeyForget: '키 지우기',
-  modelGoesOutside: (company: string) => `채팅에 보낸 글과 지금 서식은 ${company}로 갑니다.`,
+  modelGoesOutside: (company: string) => `채팅에 쓴 글, 붙여 넣은 글, 고른 빈 서식 파일에서 읽은 글과 지금 서식은 ${company}로 갑니다.`,
   modelStaysAtAddress: '채팅에 보낸 글과 지금 서식은 이 주소의 서버로만 갑니다.',
   modelStaysHere: '채팅에 보낸 글과 지금 서식은 이 컴퓨터 밖으로 나가지 않습니다.',
   modelLocalFetch:
@@ -628,9 +682,12 @@ export const strings = {
 } as const
 
 /**
- * The sample a new vault starts with: an intake form with one judgment field turned on, so saving a
- * few requests shows what suggestions are. It holds no documents — suggestions learn only from what
- * a person confirms. Provisional: which domains the app's samples come from is still open.
+ * The sample a new vault starts with: an intake form with one judgment field turned on, to show what
+ * suggestions are once enough requests are saved. It holds no documents — suggestions learn only from
+ * what a person confirms. Enough is not a few: measured on the sidecar (`SampleFirstSuggestionTests`),
+ * the first suggestion comes after 15 saved requests when 부서 alone decides 담당, and after 40 to 50
+ * when only the request's words do — the field's note says how far the replay has come. Provisional:
+ * which domains the app's samples come from is still open.
  */
 export function sampleTemplate(id: string): string {
   return `---

@@ -29,5 +29,58 @@
         "value": "sales"
       }
     ]
+  },
+  "host_weekly_counts": {
+    "presentations": [
+      {
+        "at": "2026-10-03T00:00:00.000Z",
+        "template": "intake@2",
+        "field": "담당",
+        "source": "key",
+        "typed": 0
+      }
+    ]
+  },
+  "host_query_plan": {
+    "reply": "{\"groupBy\": [\"담당\"]}",
+    "columns": [
+      {
+        "name": "담당",
+        "label": "담당",
+        "type": "select",
+        "options": [
+          "장비",
+          "총무"
+        ],
+        "optionLabels": {
+          "장비": "장비팀"
+        }
+      },
+      {
+        "name": "고객",
+        "label": "고객",
+        "type": "select",
+        "options": [],
+        "reference": "customer"
+      }
+    ],
+    "referring": [
+      {
+        "ref": "inquiry@1",
+        "name": "문의",
+        "via": [
+          "고객"
+        ],
+        "columns": [
+          {
+            "name": "요청",
+            "label": "요청",
+            "type": "text",
+            "options": []
+          }
+        ]
+      }
+    ],
+    "question": "담당별로 몇 건?"
   }
 }

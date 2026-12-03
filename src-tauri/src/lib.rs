@@ -566,6 +566,11 @@ fn io_error(e: std::io::Error) -> CommandError {
     }
 }
 
+/// The most a vault's record of shown suggestions keeps on this device. It is supporting evidence,
+/// not a source: past this size the oldest lines go (the newest half is kept), and the weekly counts
+/// say from which week the record still counts what was shown (`presentedSince`).
+const PRESENTATIONS_MAX_BYTES: u64 = 4 * 1024 * 1024;
+
 /// Appends one suggestion shown to this device's record of them for the open vault.
 #[tauri::command]
 fn record_presentation(
@@ -581,7 +586,8 @@ fn record_presentation(
     }
     let root = with_vault(&state, |v| Ok(v.root().to_path_buf()))?;
     let file = presentations_file(&app, &root).map_err(io_error)?;
-    tauri_kit_fs::append_line(&file, &presentation.to_string()).map_err(io_error)
+    tauri_kit_fs::append_line_within(&file, &presentation.to_string(), PRESENTATIONS_MAX_BYTES)
+        .map_err(io_error)
 }
 
 /// This device's record of the suggestions it has shown for the open vault; empty before the first.
@@ -693,6 +699,29 @@ async fn host_aggregate(
 async fn host_curves(state: State<'_, HostState>) -> Result<serde_json::Value, String> {
     let client = state.client()?;
     host_json(blocking(move || client.get("/curves")).await?)
+}
+
+/// The weekly counts, with this device's record of the suggestions it showed (`request` = `{ presentations }`).
+#[tauri::command]
+async fn host_weekly_counts(
+    request: serde_json::Value,
+    state: State<'_, HostState>,
+) -> Result<serde_json::Value, String> {
+    let client = state.client()?;
+    let body = request.to_string();
+    host_json(blocking(move || client.post_json("/weekly-counts", &body)).await?)
+}
+
+/// A model's reply to a question about a template's documents, read as a count to make (`request` =
+/// `{ reply, columns, referring, question }`).
+#[tauri::command]
+async fn host_query_plan(
+    request: serde_json::Value,
+    state: State<'_, HostState>,
+) -> Result<serde_json::Value, String> {
+    let client = state.client()?;
+    let body = request.to_string();
+    host_json(blocking(move || client.post_json("/query-plan", &body)).await?)
 }
 
 /// Runs a request to the sidecar off the async runtime.
@@ -1223,6 +1252,7 @@ pub fn run() {
             host_ingest,
             host_projection,
             host_curves,
+            host_weekly_counts,
             host_suggest,
             host_search,
             host_similar,
@@ -1240,6 +1270,7 @@ pub fn run() {
             host_source_file,
             host_chat_extract,
             host_chat_query,
+            host_query_plan,
             credentials::model_key_kept,
             credentials::keep_model_key,
             credentials::forget_model_key

@@ -140,6 +140,13 @@ export class App extends Window {
   /** Shows the source of `template`. */
   async templateOf(template) {
     await this.tabOf(template, '서식')
+    // The source is read after the click: until it is, the screen — and the chat beside it, which stays open across
+    // templates — still holds the template before, and a question asked then is asked of that one.
+    await this.cdp.waitFor(
+      `(() => { const t = __e2e.all('ll-templates')[0]; return !!t?.selected && t.selected === t.path && t.selected.replace(/\\\\/g, '/').endsWith(${q(template.path)}) })()`,
+      `${template.name} on screen`,
+      { timeoutMs: 30_000 },
+    )
   }
 
   /** Makes a template from the starter. */

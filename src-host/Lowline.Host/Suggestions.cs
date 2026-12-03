@@ -29,12 +29,26 @@ public sealed record SuggestRequest(
 /// to be checked (<see cref="SuggestionMode.Check"/>) is shown no value: <see cref="Held"/> is the one held back, to record
 /// with what the person enters, and <see cref="Probability"/> the chance it was drawn with. <see cref="Promise"/> is
 /// the precision the layer that gave the value promised when it was shown (for a check, the value held back), to be
-/// recorded with what the person does with it; absent when the engine reported none. <see cref="Prior"/> says where that
-/// promise was measured when it is a prior's — records kept elsewhere, a sample's — not the field's own; absent otherwise.
+/// recorded with what the person does with it; absent when the engine reported none. <see cref="Confirmed"/>, with no value
+/// for want of history or of a shown precision, is how many of the template's documents confirmed the field — the count
+/// the reason was given from, for the UI to say as it is. <see cref="Replay"/>, with no value for want of history or of a
+/// shown precision, is what a suggestion waits for and how far the replay of the documents settled so far came.
+/// <see cref="Prior"/> says where that promise was measured when it is a prior's — records kept elsewhere, a sample's — not
+/// the field's own; absent otherwise.
 /// </summary>
 public sealed record Suggestion(
     string? Value, string Mode, string? Source, string? Reason = null, double? Probability = null, string? Held = null,
-    double? Promise = null, string? Prior = null);
+    double? Promise = null, string? Prior = null, int? Confirmed = null, AbstainReplay? Replay = null);
+
+/// <summary>
+/// What a judgment field's values settled alongside wait for before they are suggested: the documents settled so far,
+/// replayed in order, must answer at least <see cref="Minimum"/> times and be right <see cref="Target"/> of them. When the
+/// thresholds were last chosen (on <see cref="ChosenOn"/> documents), the most precise threshold that answered that often
+/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often.
+/// A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
+/// from these numbers rather than a count of documents: how many it takes depends on what the documents hold.
+/// </summary>
+public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -156,9 +170,6 @@ public sealed class Suggestions : IDisposable
 
     /// <summary>The document a draft is asked about: it has no saved version to leave out of the evidence.</summary>
     private const string Unsaved = "\u0000unsaved";
-
-    /// <summary>The field types whose value a person types out, rather than picks, checks or enters as a number or date.</summary>
-    private static readonly HashSet<string> TypedTypes = new(StringComparer.Ordinal) { "text", "textarea", "email", "tel", "url", "search" };
 
     private static readonly HashSet<string> DateTypes = new(StringComparer.Ordinal) { "date", "time", "datetime-local", "month", "week" };
 
@@ -505,10 +516,6 @@ public sealed class Suggestions : IDisposable
         _ => ("text", null),
     };
 
-    /// <summary>Whether a person types a field's value out — one value, of a typed kind, with no choices to pick from.</summary>
-    public static bool Typeable(TemplateField field) =>
-        !field.Multiple && field.Options is not [_, ..] && TypedTypes.Contains(field.Type);
-
     /// <summary>
     /// How many leading characters of a field's values name their class, as its template says; null when it says none,
     /// or for a field that takes several values.
@@ -774,10 +781,14 @@ public sealed class Suggestions : IDisposable
     /// </summary>
     private Suggestion Abstain(string template, string field)
     {
-        var reason = Confirmed(template, field) == 0 ? Abstention.NoHistory
-            : Report(template, field)?.Key is null ? Abstention.BelowTarget
+        var confirmed = Confirmed(template, field);
+        var report = Report(template, field);
+        var reason = confirmed == 0 ? Abstention.NoHistory
+            : report?.Key is null ? Abstention.BelowTarget
             : Abstention.Undecided;
-        return new Suggestion(null, SuggestionMode.Abstain, null, reason);
+        var replay = reason == Abstention.Undecided ? null
+            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision);
+        return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed, Replay: replay);
     }
 
     /// <summary>

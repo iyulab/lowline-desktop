@@ -57,6 +57,9 @@ app.MapPost("/projection", async (ProjectionQuery query, VaultProjection vault, 
     await vault.TableAsync(query.Template, query.Filters ?? [], ct) is { } table ? Results.Ok(table) : Results.NotFound());
 
 app.MapGet("/curves", (VaultProjection vault, CancellationToken ct) => vault.CurvesAsync(ct));
+// The weekly counts, in this computer's time, with this device's record of the suggestions it showed.
+app.MapPost("/weekly-counts", (WeeklyCountsQuery query, VaultProjection vault, CancellationToken ct) =>
+    vault.WeeklyCountsAsync(query.Presentations ?? [], TimeZoneInfo.Local, ct));
 
 // Counts of a template's documents, per value of some fields, each with the documents it is made of.
 app.MapPost("/aggregate", async (AggregateQuery query, VaultProjection vault, CancellationToken ct) =>
@@ -95,6 +98,10 @@ app.MapPost("/files/markdown", (SourceFileRequest request) => SourceFiles.Read(r
 // What to count for a question about a template's documents — never the counts, which /aggregate makes.
 app.MapPost("/chat/query", (ChatQueryRequest request, LocalModels local, CancellationToken ct) =>
     ChatQuery.ReplyAsync(request, local, ChatAuthoring.Deadline, ct));
+
+// A model's reply to such a question, read as a count to make and checked against the template — on this computer's
+// calendar, as the model is told the day it is.
+app.MapPost("/query-plan", (QueryPlanRequest request) => QueryPlans.Read(request, DateOnly.FromDateTime(DateTime.Now)));
 
 // The records the model reads out of text pasted to bring them in, as values of the template's fields.
 app.MapPost("/chat/extract", (ChatExtractRequest request, LocalModels local, CancellationToken ct) =>
