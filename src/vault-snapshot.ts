@@ -78,18 +78,24 @@ export async function openVault(path: string): Promise<VaultInfo> {
   return vault.open(path)
 }
 
-/** Opens the vault the app was last using, if no vault is open yet: it, and where the app was in it. */
-export async function resumeVault(): Promise<{ vault: VaultInfo; session: unknown } | null> {
+/**
+ * Opens the vault the app was last using, if no vault is open yet: it, and where the app was in it — or, when it cannot
+ * be opened (moved, a share out of reach), its name and why; null when there was none to open.
+ */
+export async function resumeVault(): Promise<
+  { kind: 'opened'; vault: VaultInfo; session: unknown } | { kind: 'unreachable'; name: string; error: unknown } | null
+> {
   clear()
   const resumed = await vault.resume()
   if (!resumed) return null
+  if (resumed.kind === 'unreachable') return { kind: 'unreachable', name: resumed.name, error: resumed.error }
   let session: unknown
   try {
     session = JSON.parse(resumed.session)
   } catch {
     session = undefined
   }
-  return { vault: resumed.vault, session }
+  return { kind: 'opened', vault: resumed.vault, session }
 }
 
 export interface ReadVault {

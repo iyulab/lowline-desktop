@@ -101,6 +101,8 @@ export const strings = {
   openVaultTitle: '볼트로 쓸 폴더 선택',
   tagline: '서식을 노트처럼 쓰는 로컬 에디터',
   noVault: '볼트는 서식과 문서를 담는 폴더입니다. 모든 것이 그 폴더의 파일로 남습니다.',
+  lastVaultUnreachable: (name: string, why: string) =>
+    `마지막에 쓰던 볼트 「${name}」을(를) 열 수 없습니다. ${why} 폴더를 옮겼다면 «기존 폴더 열기»로 다시 고르세요.`,
   newVault: '새 볼트 만들기',
   newVaultTitle: '새 볼트로 쓸 빈 폴더 선택',
   newVaultNotEmpty: '빈 폴더를 고르세요. 이미 파일이 있는 폴더는 "기존 폴더 열기"로 엽니다.',

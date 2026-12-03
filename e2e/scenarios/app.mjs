@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { parseFormdown } from '@formdown/core'
 import { SETTINGS, command, q, updates } from '../app.mjs'
@@ -307,6 +307,22 @@ export default {
     await app.cdp.waitFor(`__e2e.one('button.item[aria-current="page"]')?.textContent.trim().endsWith(${JSON.stringify(INTAKE.name)})`, 'the template it was showing', { timeoutMs: 30_000 })
     assert.deepEqual(await app.where(), { place: INTAKE.name, tab: '문서' })
     await app.noAlert()
+  },
+
+  async 'says on the first screen which last vault could not be opened, and opens nothing in its place'(app, vault) {
+    await new Promise((resolve) => setTimeout(resolve, 500)) // where it is has been written down
+    // The vault it was using moved away while it was closed.
+    const gone = join(tmpdir(), `lowline-moved-vault-${Date.now()}`)
+    await writeFile(join(dirname(SETTINGS), 'session.json'), JSON.stringify({ vault: gone }))
+    await app.restart()
+    const said = await app.cdp.waitFor(`__e2e.one('p.last-vault')?.textContent`, 'the last vault said unreachable', { timeoutMs: 30_000 })
+    assert.ok(said.includes(basename(gone)), said)
+    assert.ok(said.includes('기존 폴더 열기'), said)
+    assert.equal(await app.cdp.evaluate(`document.querySelector('ll-app').vaultInfo ?? null`), null)
+    await app.noAlert()
+    // Opening a vault takes the line away.
+    await app.openVault(vault)
+    await app.cdp.waitFor(`!__e2e.one('p.last-vault')`, 'the line gone once a vault is open')
   },
 
   async 'keeps a narrow window usable: the sidebar is a drawer that gives way to a pick and to its backdrop'(app, vault) {

@@ -67,10 +67,15 @@ const wrote = (path: string | null) => {
   for (const listener of onWritten) listener(path)
 }
 
+/** What opening the last vault on launch came to, as the shell answers. */
+export type ShellResume =
+  | { kind: 'opened'; vault: VaultInfo; session: string }
+  | { kind: 'unreachable'; path: string; name: string; error: VaultFailure }
+
 export const vault = {
   open: (path: string) => invoke<VaultInfo>('open_vault', { path }),
-  /** The vault the app was last using, opened while no vault is open; null when there is none to open. */
-  resume: () => invoke<{ vault: VaultInfo; session: string } | null>('resume_vault'),
+  /** The vault the app was last using, opened while no vault is open — or which one could not be; null when there is none. */
+  resume: () => invoke<ShellResume | null>('resume_vault'),
   /** Where the app is now — its vault and place — for the next launch. */
   writeSession: (session: string) => invoke<void>('write_session', { session }),
   listTemplates: () => invoke<VaultEntry[]>('list_templates'),

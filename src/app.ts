@@ -127,6 +127,8 @@ export class LlApp extends LitElement {
   @state() private error = ''
   /** What the app just did that left the place it showed (a template deleted); gone once elsewhere. */
   @state() private notice = ''
+  /** The vault last used, when it could not be opened on launch: said on the first screen until a vault is open. */
+  @state() private lastVaultUnreachable?: { name: string; why: string }
   /** This device's settings, once read. */
   @state() private settings?: Settings
   /** Where updating stands; a newer release is installed only when the person says so. */
@@ -331,12 +333,16 @@ export class LlApp extends LitElement {
   }
 
   /**
-   * Opens the vault the app was last using, at the place it showed — unless a vault is open by then, or
-   * that one can no longer be opened (then the first screen, as for a first launch).
+   * Opens the vault the app was last using, at the place it showed — unless a vault is open by then. One
+   * that can no longer be opened leaves the first screen, saying which and why.
    */
   private async resume() {
     const resumed = await resumeVault().catch(() => null)
     if (!resumed || this.vaultInfo) return
+    if (resumed.kind === 'unreachable') {
+      this.lastVaultUnreachable = { name: resumed.name, why: describeError(resumed.error) }
+      return
+    }
     const session = resumed.session as { place?: unknown; tab?: unknown } | undefined
     const place = typeof session?.place === 'string' ? placeOf(session.place) : undefined
     const tab = session?.tab
@@ -355,6 +361,7 @@ export class LlApp extends LitElement {
   willUpdate(changed: Map<string, unknown>) {
     // Another vault: its own templates, starting from the first.
     if (changed.has('vaultInfo')) {
+      if (this.vaultInfo) this.lastVaultUnreachable = undefined
       this.place = undefined
       this.templates = []
       this.hasOrphans = false
@@ -646,6 +653,9 @@ export class LlApp extends LitElement {
                 <ll-mark variant="wordmark" size="96" intro></ll-mark>
                 <p class="tagline">${strings.tagline}</p>
                 <p>${strings.noVault}</p>
+                ${this.lastVaultUnreachable
+                  ? html`<p class="last-vault" role="status">${strings.lastVaultUnreachable(this.lastVaultUnreachable.name, this.lastVaultUnreachable.why)}</p>`
+                  : nothing}
                 <div class="choices">
                   <dc-button @click=${this.newVault}>${strings.newVault}</dc-button>
                   <dc-button variant="secondary" @click=${this.openVault}>${strings.openFolder}</dc-button>

@@ -61,7 +61,7 @@ fn with_vault<T>(
     Ok(f(vault)?)
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct VaultInfo {
     root: String,
@@ -117,31 +117,59 @@ fn write_settings(settings: String, app: AppHandle) -> CommandResult<()> {
     tauri_kit_fs::write_atomic(&file, settings.as_bytes()).map_err(io_error)
 }
 
-#[derive(Serialize)]
-struct Resumed {
-    vault: VaultInfo,
-    /// The session as the UI wrote it.
-    session: String,
+/// What opening the last vault on launch came to.
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum Resume {
+    /// It is open: the session as the UI wrote it, to go back to where it was.
+    Opened { vault: VaultInfo, session: String },
+    /// It could not be opened (moved, a share out of reach): which one, and why — said on the first
+    /// screen rather than passed over in silence.
+    Unreachable {
+        path: String,
+        name: String,
+        error: CommandError,
+    },
 }
 
-/// Opens the vault the app was last using, while no vault is open: nothing when there is no session,
-/// its vault cannot be opened (moved, a share out of reach), or a vault was opened first.
+/// Opens the vault the app was last using, while no vault is open: nothing when there is no session
+/// or a vault was opened first; when it cannot be opened, which one and why.
 #[tauri::command]
-fn resume_vault(app: AppHandle, state: State<AppState>) -> CommandResult<Option<Resumed>> {
+fn resume_vault(app: AppHandle, state: State<AppState>) -> CommandResult<Option<Resume>> {
     let Ok(session) = std::fs::read_to_string(session_file(&app).map_err(io_error)?) else {
         return Ok(None);
     };
-    let path = serde_json::from_str::<serde_json::Value>(&session)
-        .ok()
-        .and_then(|v| v.get("vault")?.as_str().map(str::to_owned));
-    let Some(path) = path else { return Ok(None) };
     let _opening = state.opening.lock().expect("opening state poisoned");
     if state.vault.lock().expect("vault state poisoned").is_some() {
         return Ok(None);
     }
-    Ok(open_into(&path, &app, &state)
-        .ok()
-        .map(|vault| Resumed { vault, session }))
+    Ok(resume_from(&session, |path| open_into(path, &app, &state)))
+}
+
+/// The last vault the session names, opened with `open`: nothing when the session names none.
+fn resume_from(
+    session: &str,
+    open: impl FnOnce(&str) -> CommandResult<VaultInfo>,
+) -> Option<Resume> {
+    let path = serde_json::from_str::<serde_json::Value>(session)
+        .ok()?
+        .get("vault")?
+        .as_str()?
+        .to_owned();
+    Some(match open(&path) {
+        Ok(vault) => Resume::Opened {
+            vault,
+            session: session.to_owned(),
+        },
+        Err(error) => Resume::Unreachable {
+            name: PathBuf::from(&path)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| path.clone()),
+            path,
+            error,
+        },
+    })
 }
 
 fn open_into(path: &str, app: &AppHandle, state: &State<AppState>) -> CommandResult<VaultInfo> {
@@ -1255,6 +1283,53 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn opened(path: &str) -> CommandResult<VaultInfo> {
+        Ok(VaultInfo {
+            root: path.into(),
+            name: "v".into(),
+            templates_dir: TEMPLATES_DIR,
+            documents_dir: DOCUMENTS_DIR,
+        })
+    }
+
+    #[test]
+    fn resumes_nothing_without_a_vault_in_the_session() {
+        let never = |_: &str| -> CommandResult<VaultInfo> { panic!("nothing to open") };
+        assert!(resume_from("not json", never).is_none());
+        assert!(resume_from(r#"{"place":"x"}"#, never).is_none());
+    }
+
+    #[test]
+    fn resumes_the_last_vault_with_the_session_as_written() {
+        let session = r#"{"vault":"/home/a/팀 볼트","place":"t"}"#;
+        match resume_from(session, opened) {
+            Some(Resume::Opened { vault, session: s }) => {
+                assert_eq!(vault.root, "/home/a/팀 볼트");
+                assert_eq!(s, session);
+            }
+            _ => panic!("expected the vault opened"),
+        }
+    }
+
+    #[test]
+    fn says_which_last_vault_could_not_be_opened_and_why() {
+        let gone = |_: &str| -> CommandResult<VaultInfo> {
+            Err(CommandError {
+                kind: "not-found",
+                message: "no such folder".into(),
+            })
+        };
+        let path = std::path::Path::new("share").join("팀 볼트");
+        let session = serde_json::json!({ "vault": path.to_string_lossy() }).to_string();
+        match resume_from(&session, gone) {
+            Some(Resume::Unreachable { name, error, .. }) => {
+                assert_eq!(name, "팀 볼트");
+                assert_eq!(error.kind, "not-found");
+            }
+            _ => panic!("expected the vault said unreachable"),
+        }
+    }
 
     #[test]
     fn hands_the_sidecar_a_model_endpoint_by_the_names_it_reads() {
