@@ -5,16 +5,18 @@ import {
   bundledPacks,
   mainTemplate,
   packFromFolder,
-  packTemplates,
   planPackImport,
+  planRest,
+  readPack,
   writePack,
   type PackPlan,
   type PackTemplate,
+  type PackUnreadable,
   type PackWriteResult,
   type SamplePack,
+  type VaultHolds,
 } from './sample-packs.js'
 import { strings } from './strings.js'
-import { templateInfo } from './documents.js'
 import { templateId } from './template-revision.js'
 import { failureKind, vault, type VaultInfo } from './vault-client.js'
 import { readVaultAgain, type ReadVault } from './vault-snapshot.js'
@@ -22,11 +24,31 @@ import { readVaultAgain, type ReadVault } from './vault-snapshot.js'
 /** Records of a list listed by name before the rest are counted. */
 const RECORDS_SHOWN = 3
 
+/** `plan`: what the writing was started with — writing the rest is planned from it, so what was left out stays out. */
 type Step =
   | { kind: 'choose' }
   | { kind: 'taken'; names: string[] }
-  | { kind: 'writing'; written: number; total: number }
-  | { kind: 'ended'; result: Exclude<PackWriteResult, { kind: 'done' }>; total: number }
+  | { kind: 'writing'; written: number; total: number; plan: PackPlan }
+  | { kind: 'ended'; result: Exclude<PackWriteResult, { kind: 'done' }>; total: number; plan: PackPlan }
+
+/** A pack as the gallery lists it: its templates read, or why it cannot be brought in (`unread`: files of a folder not read). */
+interface PackEntry {
+  pack: SamplePack
+  templates: PackTemplate[]
+  unread?: number
+  unreadable?: PackUnreadable
+}
+
+function entryOf(pack: SamplePack, unread?: number): PackEntry {
+  const read = readPack(pack)
+  return read.templates ? { pack, templates: read.templates, unread } : { pack, templates: [], unread, unreadable: read.unreadable }
+}
+
+/** Why a pack cannot be brought in, as the person reads it: the file to fix, and what is wrong with it. */
+function describeUnreadable({ file, error }: PackUnreadable): string {
+  if (file === 'pack.json') return strings.packJsonUnreadable(describeError(error))
+  return file ? strings.packTemplateUnreadable(file, describeError(error)) : describeError(error)
+}
 
 /**
  * Sample packs the app carries, to bring into the vault as plain files: a pack's templates, and the records of the
@@ -290,9 +312,9 @@ export class LlPacks extends LitElement {
 
   @property({ attribute: false }) vaultInfo?: VaultInfo
 
-  /** The app's packs, then those opened from folders (`unread`: files of the folder not read). */
-  @state() private packs: { pack: SamplePack; templates: PackTemplate[]; unread?: number }[] = bundledPacks().map((pack) => ({ pack, templates: packTemplates(pack) }))
-  @state() private selected = this.packs[0]?.pack.id ?? ''
+  /** The app's packs, then those opened from folders. One that does not read is listed with why, the others still chosen. */
+  @state() private packs: PackEntry[] = bundledPacks().map((pack) => entryOf(pack))
+  @state() private selected = (this.packs.find((p) => !p.unreadable) ?? this.packs[0])?.pack.id ?? ''
   /** A folder that held no pack, or whose pack could not be read — shown in place of a pack. */
   @state() private folderNote?: { name: string; failed?: string }
   /** The vault as read when the gallery opened, or why it could not be read. */
@@ -318,17 +340,19 @@ export class LlPacks extends LitElement {
     return this.packs.find((p) => p.pack.id === this.selected) ?? this.packs[0]
   }
 
-  private plan(skip = false): PackPlan | undefined {
+  /** What the vault, as last read, holds that the pack's files could meet. */
+  private vaultHolds(): VaultHolds | undefined {
     const holds = this.holds
     if (!holds || 'failed' in holds) return undefined
-    return planPackImport(
-      this.current.pack,
-      {
-        templates: holds.templateItems.map((t) => ({ id: templateId(t.ref), name: holds.names.get(t.ref) ?? t.name })),
-        documentIds: new Set(holds.documents.map((d) => d.id)),
-      },
-      skip,
-    )
+    return {
+      templates: holds.templateItems.map((t) => ({ id: templateId(t.ref), name: holds.names.get(t.ref) ?? t.name })),
+      documentIds: new Set(holds.documents.map((d) => d.id)),
+    }
+  }
+
+  private plan(skip = false): PackPlan | undefined {
+    const holds = this.vaultHolds()
+    return holds && planPackImport(this.current.pack, holds, skip)
   }
 
   render() {
@@ -350,11 +374,11 @@ export class LlPacks extends LitElement {
   private renderPacks(groups: string[]) {
     return html`
       ${groups.map(
-        (g) => html`<div class="group">${g}</div>
+        (g) => html`${g ? html`<div class="group">${g}</div>` : nothing}
           ${this.packs
             .filter((p) => p.pack.group === g)
             .map(
-              ({ pack, templates }) => html`<button
+              ({ pack, templates, unreadable }) => html`<button
                 class="pack"
                 type="button"
                 data-pack=${pack.id}
@@ -362,13 +386,15 @@ export class LlPacks extends LitElement {
                 @click=${() => this.choose(pack.id)}
               >
                 <span class="t">${pack.title}</span>
-                <span class="d">${pack.blurb}</span>
+                ${unreadable
+                  ? html`<span class="d failed">${describeUnreadable(unreadable)}</span>`
+                  : html`<span class="d">${pack.blurb}</span>
                 <span class="m">
                   <span>${strings.packTemplates(templates.length)}</span>
                   ${pack.records.length ? html`<span>${strings.packRecords(pack.records.length)}</span>` : nothing}
                   ${templates.some((t) => t.judged.some((j) => j.start.kind === 'prior')) ? html`<span class="tag">${strings.packHasPrior}</span>` : nothing}
                   ${templates.some((t) => t.judged.some((j) => j.start.kind === 'off')) ? html`<span class="tag">${strings.packHasOff}</span>` : nothing}
-                </span>
+                </span>`}
               </button>`,
             )}`,
       )}`
@@ -385,35 +411,19 @@ export class LlPacks extends LitElement {
       return
     }
     if (!folder) return
-    let pack: SamplePack
-    try {
-      pack = { ...packFromFolder(folder), group: strings.packsElsewhere }
-    } catch (e) {
-      // Only pack.json is parsed here: the rest is read as text.
-      this.folderNote = { name: folder.name, failed: strings.packJsonUnreadable(describeError(e)) }
-      return
-    }
-    if (!pack.templates.length) {
+    const pack: SamplePack = { ...packFromFolder(folder), group: strings.packsElsewhere }
+    if (!pack.unreadable && !pack.templates.length) {
       this.folderNote = { name: folder.name }
       return
     }
-    try {
-      const entry = { pack, templates: packTemplates(pack), unread: folder.unread }
-      this.packs = [...this.packs.filter((p) => p.pack.id !== pack.id), entry]
-      this.folderNote = undefined
-      this.selected = pack.id
-    } catch (e) {
-      // Name the template that does not read, so the person knows which file to fix.
-      const bad = pack.templates.find((t) => {
-        try {
-          templateInfo(t.source)
-          return false
-        } catch {
-          return true
-        }
-      })
-      this.folderNote = { name: folder.name, failed: bad ? strings.packTemplateUnreadable(bad.name, describeError(e)) : describeError(e) }
+    const entry = entryOf(pack, folder.unread)
+    if (entry.unreadable) {
+      this.folderNote = { name: folder.name, failed: describeUnreadable(entry.unreadable) }
+      return
     }
+    this.packs = [...this.packs.filter((p) => p.pack.id !== pack.id), entry]
+    this.folderNote = undefined
+    this.selected = pack.id
   }
 
   private readonly onListKey = (e: KeyboardEvent) => {
@@ -449,7 +459,14 @@ export class LlPacks extends LitElement {
 
   private renderDetail() {
     if (this.folderNote) return this.renderFolderNote(this.folderNote)
-    const { pack, templates, unread } = this.current
+    const { pack, templates, unread, unreadable } = this.current
+    if (unreadable)
+      return html`<section class="detail" aria-labelledby="pack-title">
+        <header>
+          <h2 id="pack-title">${pack.title}</h2>
+          <p class="lead failed" role="alert">${describeUnreadable(unreadable)}</p>
+        </header>
+      </section>`
     const holds = this.holds
     if (!holds) return html`<section class="detail" aria-busy="true"><p class="lead" role="status">${strings.packsReading}</p><div class="loading" aria-hidden="true">${['45%', '80%', '100%', '100%', '70%'].map((w) => html`<div class="sk" style="width:${w}"></div>`)}</div></section>`
     if ('failed' in holds)
@@ -538,11 +555,11 @@ export class LlPacks extends LitElement {
     if (!info) return
     const total = plan.templates.length + plan.records.length
     this.stopAsked = false
-    this.step = { kind: 'writing', written: 0, total }
+    this.step = { kind: 'writing', written: 0, total, plan }
     const result = await writePack(
       plan,
       { templatesDir: info.templatesDir, documentsDir: info.documentsDir, create: vault.create },
-      (written) => (this.step = { kind: 'writing', written, total }),
+      (written) => (this.step = { kind: 'writing', written, total, plan }),
       () => this.stopAsked,
     )
     if (result.kind === 'done') {
@@ -554,7 +571,7 @@ export class LlPacks extends LitElement {
       this.dispatchEvent(new CustomEvent('pack-imported', { detail, bubbles: true, composed: true }))
       return
     }
-    this.step = { kind: 'ended', result, total }
+    this.step = { kind: 'ended', result, total, plan }
   }
 
   private renderDialog() {
@@ -581,8 +598,10 @@ export class LlPacks extends LitElement {
           }}>${strings.packBringIn}</dc-button>
         </div>
       </div></dc-dialog>`
+    // While files are written the only way out is «멈추기»: Escape or a click beside it would hide the writing, not stop it.
+    // TODO(upstream: desktop-compact `dc-dialog` `closedby` — on main, unreleased after 0.16.0; the app takes it with that release)
     if (step.kind === 'writing')
-      return html`<dc-dialog aria-label=${strings.packWritingTitle(this.current.pack.title)} .open=${true}><div class="dialog">
+      return html`<dc-dialog aria-label=${strings.packWritingTitle(this.current.pack.title)} closedby="none" .open=${true}><div class="dialog">
         <h2>${strings.packWritingTitle(this.current.pack.title)}</h2>
         <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax=${step.total} aria-valuenow=${step.written}><i style="width:${(step.written / Math.max(1, step.total)) * 100}%"></i></div>
         <p class="count" role="status">${strings.packWritingCount(step.written, step.total)}</p>
@@ -597,16 +616,16 @@ export class LlPacks extends LitElement {
       <p>${strings.packEndedBody(result.written, result.left)}</p>
       <div class="end">
         <dc-button variant="secondary" @click=${close}>${strings.packKeepWritten}</dc-button>
-        <dc-button id="write-rest" variant="primary" @click=${() => void this.writeRest()}>${strings.packWriteRest}</dc-button>
+        <dc-button id="write-rest" variant="primary" @click=${() => void this.writeRest(step.plan)}>${strings.packWriteRest}</dc-button>
       </div>
     </div></dc-dialog>`
   }
 
-  /** Writes what is still missing: the vault read again, so what came in is not written twice. */
-  private async writeRest() {
+  /** Writes what is still missing under the choice first made: the vault read again, so what came in is not written twice. */
+  private async writeRest(first: PackPlan) {
     await this.readHolds()
-    const plan = this.plan()
-    if (plan) await this.write(plan)
+    const holds = this.vaultHolds()
+    if (holds) await this.write(planRest(this.current.pack, holds, first))
   }
 }
 

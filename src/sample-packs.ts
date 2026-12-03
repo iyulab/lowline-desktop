@@ -21,6 +21,8 @@ export interface SamplePack {
   order?: number
   templates: PackFile[]
   records: PackFile[]
+  /** Why it cannot be brought in, when its `pack.json` does not read: the pack is listed with the reason, nothing of it read. */
+  unreadable?: PackUnreadable
 }
 
 /** How a judgment field of a pack's template starts suggesting. */
@@ -58,10 +60,30 @@ export function bundledPacks(): SamplePack[] {
   return [...byPack].map(([id, files]) => packFromFiles(id, files)).sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title, 'ko'))
 }
 
-/** A pack from its files, by their paths inside the pack folder. */
+/** Why a pack cannot be brought in: the file of it that does not read (`pack.json`, or a template by its name), and the error. */
+export interface PackUnreadable {
+  file?: string
+  error: unknown
+}
+
+/**
+ * A pack from its files, by their paths inside the pack folder. A `pack.json` that does not read as an object leaves the
+ * pack titled by its id and `unreadable` — one broken pack does not take the others with it.
+ */
 export function packFromFiles(id: string, files: readonly { path: string; source: string }[]): SamplePack {
   const meta = files.find((f) => f.path === 'pack.json')
-  const said = meta ? (JSON.parse(meta.source) as Partial<SamplePack>) : {}
+  let said: Partial<SamplePack> = {}
+  let unreadable: PackUnreadable | undefined
+  if (meta) {
+    try {
+      const parsed: unknown = JSON.parse(meta.source)
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+      said = parsed as Partial<SamplePack>
+    } catch (error) {
+      unreadable = { file: 'pack.json', error }
+    }
+  }
+  if (unreadable) return { id, title: id, group: '', blurb: '', templates: [], records: [], unreadable }
   const named = (dir: string, suffix: string) =>
     files
       .filter((f) => f.path.startsWith(`${dir}/`) && f.path.endsWith(suffix))
@@ -165,6 +187,28 @@ export function packTemplates(pack: SamplePack): PackTemplate[] {
   })
 }
 
+/**
+ * The pack's templates as `packTemplates` reads them, or why the pack cannot be brought in — its `pack.json`, or the first
+ * template that does not read, named so the person knows which file to fix.
+ */
+export function readPack(pack: SamplePack): { templates: PackTemplate[]; unreadable?: undefined } | { templates?: undefined; unreadable: PackUnreadable } {
+  if (pack.unreadable) return { unreadable: pack.unreadable }
+  try {
+    return { templates: packTemplates(pack) }
+  } catch (error) {
+    const bad = pack.templates.find((t) => {
+      try {
+        templateInfo(t.source)
+        parseFormdown(t.source)
+        return false
+      } catch {
+        return true
+      }
+    })
+    return { unreadable: { file: bad?.name, error } }
+  }
+}
+
 /** What the vault holds that a pack's files could meet. */
 export interface VaultHolds {
   templates: readonly { id: string; name: string }[]
@@ -177,6 +221,8 @@ export interface PackPlan {
   records: PackFile[]
   /** Already in the vault — a template by its id, a record by its document id — and not written again. */
   present: { templates: number; records: number }
+  /** The choice it was made under: templates whose name is taken are left out. Writing the rest is planned under it again. */
+  skip: boolean
 }
 
 /**
@@ -211,7 +257,15 @@ export function planPackImport(pack: SamplePack, holds: VaultHolds, skip = false
     if (id && holds.documentIds.has(id)) presentRecords++
     else records.push(file)
   }
-  return { templates, records, present: { templates: presentTemplates, records: presentRecords } }
+  return { templates, records, present: { templates: presentTemplates, records: presentRecords }, skip }
+}
+
+/**
+ * What is left to write after a stop or a failure: the pack planned again against the vault as it now is, under the
+ * choice `plan` was made with — a template left out stays out instead of coming in numbered.
+ */
+export function planRest(pack: SamplePack, holds: VaultHolds, plan: PackPlan): PackPlan {
+  return planPackImport(pack, holds, plan.skip)
 }
 
 /** Where a pack's files go, and how they are written — `create`, never replacing a file, numbering a name taken. */

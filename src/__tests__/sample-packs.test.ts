@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strings } from '../strings.js'
 import { documentFrontMatter, referenceProblems, templateProblems } from '../documents.js'
 import { templateSnapshot } from '../projection.js'
-import { bundledPacks, mainTemplate, packFromFiles, packFromFolder, packTemplates, planPackImport, writePack, type PackWriter } from '../sample-packs.js'
+import { bundledPacks, mainTemplate, packFromFiles, packFromFolder, packTemplates, planPackImport, planRest, readPack, writePack, type PackWriter } from '../sample-packs.js'
 
 const packs = bundledPacks()
 const byId = (id: string) => packs.find((p) => p.id === id)!
@@ -127,6 +127,18 @@ describe('bringing a sample pack in', () => {
     expect(result).toMatchObject({ kind: 'failed', written: 5, left: 11, error: { kind: 'io' } })
   })
 
+  it('writes the rest under the choice it was started with, so a template left out is not written numbered after a stop', () => {
+    const holds = { templates: [{ id: 'mine', name: '부서 코드' }], documentIds: new Set<string>() }
+    const plan = planPackImport(pack, holds, true)
+    expect(plan.skip).toBe(true)
+    // Stopped after its templates: they are in the vault now, read again before the rest is planned.
+    const written = { ...holds, templates: [...holds.templates, ...plan.templates.map((t) => ({ id: t.id, name: t.file.name.replace(/\.fd\.md$/, '') }))] }
+    const rest = planRest(pack, written, plan)
+    expect(rest.templates).toEqual([])
+    expect(rest.records).toEqual([])
+    expect(planPackImport(pack, written).templates.map((t) => [t.file.name, t.taken])).toEqual([['부서 코드.fd.md', true]])
+  })
+
   it('stops before the next file once asked to', async () => {
     let n = 0
     const result = await writePack(planPackImport(pack, empty), writer(), () => {}, () => ++n > 3)
@@ -194,6 +206,23 @@ describe('a pack opened from a folder', () => {
     const plan = planPackImport(read(), { templates: [], documentIds: new Set([id!]) })
     expect(plan.records).toEqual([])
     expect(plan.present.records).toBe(1)
+  })
+
+  it('is a pack that says why it cannot be read when its pack.json does not read, instead of throwing', () => {
+    for (const source of ['{ "title": ', 'null', '3']) {
+      const pack = packFromFiles('broken', [{ path: 'pack.json', source }, { path: `templates/${template.name}`, source: template.source }])
+      expect(pack.title).toBe('broken')
+      expect(pack.unreadable?.file).toBe('pack.json')
+      expect(readPack(pack)).toEqual({ unreadable: pack.unreadable })
+    }
+  })
+
+  it('names the template that does not read, and reads a sound pack to its templates', () => {
+    const broken = packFromFiles('bad-template', [{ path: 'templates/깨진.fd.md', source: '---\nid: [\n---\n' }])
+    const read = readPack(broken)
+    expect(read.templates).toBeUndefined()
+    expect(read.unreadable?.file).toBe('깨진.fd.md')
+    expect(readPack(work).templates?.map((t) => t.name)).toEqual(packTemplates(work).map((t) => t.name))
   })
 
   it('is a pack with no templates when the folder holds none', () => {
