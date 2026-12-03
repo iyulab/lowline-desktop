@@ -127,6 +127,8 @@ export class LlApp extends LitElement {
   @state() private error = ''
   /** What the app just did that left the place it showed (a template deleted); gone once elsewhere. */
   @state() private notice = ''
+  /** A folder picked for a new vault that holds files already: a vault is made inside it, or it is opened as it is. */
+  @state() private notEmptyFolder?: string
   /** The vault last used, when it could not be opened on launch: said on the first screen until a vault is open. */
   @state() private lastVaultUnreachable?: { name: string; why: string }
   /** This device's settings, once read. */
@@ -469,8 +471,27 @@ export class LlApp extends LitElement {
     try {
       const path = await vault.pickFolder(strings.openVaultTitle)
       if (path === null) return
+      await this.openFolderAsVault(path)
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  private async openFolderAsVault(path: string) {
+    try {
       this.vaultInfo = await openVault(path)
+      this.notEmptyFolder = undefined
       this.error = ''
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  /** A new vault in a new folder inside the one picked, which holds files already: nothing is written beside them. */
+  private async makeVaultInside(parent: string) {
+    try {
+      const path = await invoke<string>('make_vault_folder', { parent, name: strings.newVaultFolderName })
+      await this.makeVault(path)
     } catch (e) {
       this.error = describeError(e)
     }
@@ -495,9 +516,11 @@ export class LlApp extends LitElement {
   async makeVault(path: string) {
     try {
       if (!(await invoke<boolean>('folder_is_empty', { path }))) {
-        this.error = strings.newVaultNotEmpty
+        this.error = ''
+        this.notEmptyFolder = path
         return
       }
+      this.notEmptyFolder = undefined
       const info = await openVault(path)
       const sample = await createSampleTemplate(info.templatesDir)
       this.vaultInfo = info
@@ -552,6 +575,17 @@ export class LlApp extends LitElement {
     if (place?.kind === 'orphans') return strings.orphanDocuments
     if (place?.kind === 'template') return this.templates.find((t) => t.ref === place.ref)?.name ?? place.ref
     return ''
+  }
+
+  /** A folder picked for a new vault holds files: the ways on from there — a new folder inside it, or it as it is. */
+  private renderNotEmpty(path: string) {
+    const name = path.split(/[\\/]/).filter(Boolean).pop() ?? path
+    return html`<div class="notice-bar not-empty" role="status">
+      <span>${strings.newVaultNotEmpty(name)}</span>
+      <dc-button size="sm" id="vault-inside" @click=${() => void this.makeVaultInside(path)}>${strings.newVaultInside}</dc-button>
+      <dc-button size="sm" variant="secondary" id="vault-as-is" @click=${() => void this.openFolderAsVault(path)}>${strings.newVaultAsIs}</dc-button>
+      <dc-button size="sm" variant="secondary" @click=${() => (this.notEmptyFolder = undefined)}>${strings.cancel}</dc-button>
+    </div>`
   }
 
   private renderPlace(info: VaultInfo) {
@@ -647,6 +681,7 @@ export class LlApp extends LitElement {
             : nothing}
           ${this.renderUpdate()}
           ${this.error ? html`<p class="error" role="alert">${this.error}</p>` : ''}
+          ${this.notEmptyFolder ? this.renderNotEmpty(this.notEmptyFolder) : nothing}
           ${this.notice ? html`<p class="notice" role="status">${this.notice}</p>` : ''}
           ${!info
             ? html`<div class="welcome">
@@ -658,7 +693,7 @@ export class LlApp extends LitElement {
                   : nothing}
                 <div class="choices">
                   <dc-button @click=${this.newVault}>${strings.newVault}</dc-button>
-                  <dc-button variant="secondary" @click=${this.openVault}>${strings.openFolder}</dc-button>
+                  <dc-button variant="secondary" @click=${this.openVault}>${strings.openVault}</dc-button>
                 </div>
               </div>`
             : this.renderPlace(info)}

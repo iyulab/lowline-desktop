@@ -42,13 +42,22 @@ export default {
     try {
       // The first screen says what a vault is, and offers the two ways in.
       await app.cdp.evaluate(`(document.querySelector('ll-app').vaultInfo = undefined, true)`)
-      await app.cdp.waitFor(`!!__e2e.one('dc-button', '새 볼트 만들기') && !!__e2e.one('dc-button', '기존 폴더 열기')`, 'the two ways in')
+      await app.cdp.waitFor(`!!__e2e.one('.welcome dc-button', '새 볼트 만들기') && !!__e2e.one('.welcome dc-button', '볼트 열기')`, 'the two ways in')
       assert.ok(await app.cdp.evaluate(`__e2e.all('.welcome p').some((p) => p.textContent.includes('서식과 문서를 담는 폴더'))`))
 
-      // A folder that holds anything is not made a vault: nothing is written beside someone's files.
+      // A folder that holds anything is not made a vault: nothing is written beside someone's files. The way on is a
+      // new folder inside it.
       await make(taken)
-      await app.cdp.waitFor(`__e2e.all('[role=alert]').some((el) => el.textContent.includes('빈 폴더를 고르세요'))`, 'the folder refused')
+      await app.cdp.waitFor(`__e2e.all('.not-empty').some((el) => el.textContent.includes('이미 파일이 있습니다'))`, 'the folder refused')
       assert.deepEqual(await readdir(taken), ['note.md'])
+      await app.cdp.evaluate(`__e2e.one('#vault-inside').click()`)
+      await app.cdp.waitFor(`document.querySelector('ll-app').vaultInfo?.name === 'Lowline 볼트'`, 'the vault made inside it', { timeoutMs: 30_000 })
+      assert.deepEqual((await readdir(taken)).sort(), ['Lowline 볼트', 'note.md'])
+      assert.deepEqual(await readdir(join(taken, 'Lowline 볼트', '서식')), ['문의 접수.fd.md'])
+
+      // What a system leaves in a folder it shows is nobody's work: the folder still counts as empty.
+      await writeFile(join(empty, 'desktop.ini'), '')
+      await writeFile(join(empty, '.DS_Store'), '')
 
       await make(empty)
       await app.cdp.waitFor(`!!__e2e.one('dc-button', '새 문서')`, "the sample's documents")
@@ -317,7 +326,7 @@ export default {
     await app.restart()
     const said = await app.cdp.waitFor(`__e2e.one('p.last-vault')?.textContent`, 'the last vault said unreachable', { timeoutMs: 30_000 })
     assert.ok(said.includes(basename(gone)), said)
-    assert.ok(said.includes('기존 폴더 열기'), said)
+    assert.ok(said.includes('볼트 열기'), said)
     assert.equal(await app.cdp.evaluate(`document.querySelector('ll-app').vaultInfo ?? null`), null)
     await app.noAlert()
     // Opening a vault takes the line away.

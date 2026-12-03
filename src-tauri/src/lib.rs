@@ -196,14 +196,60 @@ fn open_into(path: &str, app: &AppHandle, state: &State<AppState>) -> CommandRes
     Ok(info)
 }
 
-/// Whether a folder holds nothing: a new vault is made only in an empty one, so nobody's files end up
-/// beside the sample the app puts there.
+/// Files a system leaves in a folder it shows — Finder's and Explorer's view settings, thumbnails, the
+/// resource forks macOS writes on other disks. Nobody's work: a folder holding only these is empty.
+fn is_system_file(name: &str) -> bool {
+    [".DS_Store", "desktop.ini", "Thumbs.db", ".localized"]
+        .iter()
+        .any(|f| f.eq_ignore_ascii_case(name))
+        || name.starts_with("._")
+}
+
+/// Whether a folder holds nothing but what a system leaves there: a new vault is made only in an empty
+/// one, so nobody's files end up beside the sample the app puts there.
 #[tauri::command]
 fn folder_is_empty(path: String) -> CommandResult<bool> {
-    Ok(std::fs::read_dir(&path)
-        .map_err(VaultError::from)?
-        .next()
-        .is_none())
+    for entry in std::fs::read_dir(&path).map_err(VaultError::from)? {
+        let entry = entry.map_err(VaultError::from)?;
+        let is_file = entry.file_type().map_err(VaultError::from)?.is_file();
+        if !(is_file && is_system_file(&entry.file_name().to_string_lossy())) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Makes a new folder `name` inside `parent` for a vault — `name (1)`, `name (2)` … when the name is
+/// taken, never one that is there — and gives its path. `name` is one folder's name, not a path.
+#[tauri::command]
+fn make_vault_folder(parent: String, name: String) -> CommandResult<String> {
+    let plain = std::path::Path::new(&name);
+    if name.is_empty()
+        || plain.components().count() != 1
+        || !matches!(
+            plain.components().next(),
+            Some(std::path::Component::Normal(_))
+        )
+    {
+        return Err(CommandError {
+            kind: "io",
+            message: format!("not a folder name: {name}"),
+        });
+    }
+    let parent = PathBuf::from(parent);
+    for n in 0u32.. {
+        let folder = if n == 0 {
+            parent.join(&name)
+        } else {
+            parent.join(format!("{name} ({n})"))
+        };
+        match std::fs::create_dir(&folder) {
+            Ok(()) => return Ok(folder.display().to_string()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(io_error(e)),
+        }
+    }
+    unreachable!("a name is free before the numbers run out")
 }
 
 /// Where the app keeps files of its own in a vault that are not the user's: probe files of the
@@ -1231,6 +1277,7 @@ pub fn run() {
             update::update_status,
             update::install_update,
             folder_is_empty,
+            make_vault_folder,
             list_templates,
             list_documents,
             read_file,
@@ -1291,6 +1338,33 @@ mod tests {
             templates_dir: TEMPLATES_DIR,
             documents_dir: DOCUMENTS_DIR,
         })
+    }
+
+    #[test]
+    fn counts_a_folder_holding_only_what_a_system_leaves_as_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().display().to_string();
+        assert!(folder_is_empty(path.clone()).unwrap());
+        for junk in [".DS_Store", "desktop.ini", "Thumbs.db", "._note.md"] {
+            std::fs::write(dir.path().join(junk), "").unwrap();
+        }
+        assert!(folder_is_empty(path.clone()).unwrap());
+        std::fs::write(dir.path().join("note.md"), "mine").unwrap();
+        assert!(!folder_is_empty(path.clone()).unwrap());
+        let only_a_folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(only_a_folder.path().join("사진")).unwrap();
+        assert!(!folder_is_empty(only_a_folder.path().display().to_string()).unwrap());
+    }
+
+    #[test]
+    fn makes_a_vault_folder_inside_another_numbering_a_name_taken() {
+        let dir = tempfile::tempdir().unwrap();
+        let parent = dir.path().display().to_string();
+        let first = make_vault_folder(parent.clone(), "Lowline 볼트".into()).unwrap();
+        assert_eq!(PathBuf::from(&first), dir.path().join("Lowline 볼트"));
+        let second = make_vault_folder(parent.clone(), "Lowline 볼트".into()).unwrap();
+        assert_eq!(PathBuf::from(&second), dir.path().join("Lowline 볼트 (1)"));
+        assert!(make_vault_folder(parent, "../밖".into()).is_err());
     }
 
     #[test]
