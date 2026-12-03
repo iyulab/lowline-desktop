@@ -20,6 +20,10 @@ import {
   referenceProblems,
   sharedId,
   strayFields,
+  revisionChanges,
+  revisionToSave,
+  nextVersion,
+  withVersion,
   templateBody,
   templateInfo,
   templateProblems,
@@ -396,6 +400,64 @@ describe('templateProblems — computed values', () => {
       { kind: 'invalid-compute', field: '합계' },
     ])
     for (const problem of templateProblems(source)) expect(strings.templateProblem(problem)).toContain('계산')
+  })
+})
+
+describe('revisionChanges', () => {
+  const before = '---\nid: intake\nversion: 3\n---\n# 접수\n\n@요청: [text]\n\n@배정: [select options="장비,인사,기타"]\n\n@긴급: [radio options="예,아니오"]\n\n@담당: [text]\n'
+  const doc = (values: Record<string, unknown>, template = 'intake@2') => ({ template, values })
+  const documents = [
+    doc({ 요청: '노트북', 배정: '기타', 긴급: '예', 담당: '김' }),
+    doc({ 요청: '휴가', 배정: '인사', 긴급: '아니오', 담당: '' }),
+    doc({ 요청: '프린터', 배정: '기타' }, 'intake@3'),
+    doc({ 배정: '기타', 담당: '박' }, 'order@1'), // another template's
+  ]
+
+  it("names each change the documents written so far would read differently: a field gone, its type, an option they hold gone", () => {
+    const after = '---\nid: intake\nversion: 3\n---\n# 접수\n\n@요청: [text]\n\n@배정: [select options="장비,인사"]\n\n@긴급: [select options="예,아니오"]\n\n@기한: [date]\n'
+    expect(revisionChanges(before, after, documents)).toEqual([
+      { kind: 'removed', field: '담당', documents: 1 },
+      { kind: 'type', field: '긴급', from: 'radio', to: 'select', documents: 2 },
+      { kind: 'option-removed', field: '배정', option: '기타', documents: 2 },
+    ])
+  })
+
+  it('has none for what reads every document the same: a label, a new field or option, a field or option no document holds', () => {
+    const after = '---\nid: intake\nversion: 3\n---\n# 접수 양식\n\n@요청(요청 내용): [text]\n\n@배정: [select options="장비,인사,기타,총무"]\n\n@긴급: [radio options="예,아니오"]\n\n@담당: [text]\n\n@비고: [text]\n'
+    expect(revisionChanges(before, after, documents)).toEqual([])
+    const noDocuments = before.replace('@담당: [text]\n', '')
+    expect(revisionChanges(before, noDocuments, [doc({ 요청: '휴가', 담당: '' })])).toEqual([])
+    expect(revisionChanges(before, '# 앞부분 없음\n', documents)).toEqual([])
+  })
+})
+
+describe('revisionToSave', () => {
+  const loaded = '---\nid: visit\nversion: 3\n---\n@장소: [text]\n\n@메모: [text]\n'
+  const edited = loaded.replace('\n\n@메모: [text]', '')
+  const documents = [{ template: 'visit@3', values: { 장소: '본사', 메모: '주차' } }]
+
+  it('is the next revision for an edit the documents would read differently, and none when the person keeps this one', () => {
+    expect(revisionToSave(loaded, edited, documents, false)).toBe('4')
+    expect(revisionToSave(loaded, edited, documents, true)).toBeUndefined()
+    expect(revisionToSave(loaded, loaded + '\n@비고: [text]\n', documents, false)).toBeUndefined()
+  })
+
+  it('is counted up once: a source already naming another revision — by hand, or by a save that did not land — is saved as it names', () => {
+    expect(revisionToSave(loaded, withVersion(edited, '4'), documents, false)).toBeUndefined()
+    expect(revisionToSave(loaded, withVersion(edited, '7'), documents, false)).toBeUndefined()
+  })
+})
+
+describe('nextVersion · withVersion', () => {
+  it('counts a whole-number revision up, and has none to offer for any other', () => {
+    expect([nextVersion('3'), nextVersion('9'), nextVersion('2024a'), nextVersion('1.2')]).toEqual(['4', '10', undefined, undefined])
+  })
+
+  it('writes the revision into the front matter, keeping the rest', () => {
+    const source = '---\nid: intake\nversion: 3\n---\n# 접수\n\n@요청: [text]\n'
+    const next = withVersion(source, '4')
+    expect(templateInfo(next).ref).toBe('intake@4')
+    expect(templateBody(next)).toBe(templateBody(source))
   })
 })
 

@@ -377,6 +377,96 @@ export function strayFields(
 }
 
 /**
+ * What saving `after` over `before` changes in how the documents written so far read — each change that at least one of
+ * the template's documents (of any revision) holds a value in: a field gone (its value stays in the file, but out of the
+ * table and suggestions), a field's type, an option a document holds gone. A label, a new field or option, or a field
+ * or option no document holds reads every document the same and is none. Either source unreadable: none.
+ */
+export type RevisionChange =
+  | { kind: 'removed'; field: string; documents: number }
+  | { kind: 'type'; field: string; from: string; to: string; documents: number }
+  | { kind: 'option-removed'; field: string; option: string; documents: number }
+
+export function revisionChanges(
+  before: string,
+  after: string,
+  documents: readonly { template: string; values: Record<string, unknown> }[],
+): RevisionChange[] {
+  let id: string
+  let was: ReturnType<typeof parseFormdown>['forms']
+  let now: ReturnType<typeof parseFormdown>['forms']
+  try {
+    id = templateInfo(before).id
+    templateInfo(after)
+    was = parseFormdown(before).forms
+    now = parseFormdown(after).forms
+  } catch {
+    return []
+  }
+  // A document of any revision is the template's (template-revision.ts).
+  const own = documents.filter((d) => templateId(d.template) === id)
+  const holding = (field: string, value?: string) =>
+    own.filter((d) => {
+      const held = d.values[field]
+      if (!holdsValue(held)) return false
+      return value === undefined || held === value || (Array.isArray(held) && held.includes(value))
+    }).length
+  const changes: RevisionChange[] = []
+  for (const field of was) {
+    const next = now.find((f) => f.name === field.name)
+    if (!next) {
+      const n = holding(field.name)
+      if (n) changes.push({ kind: 'removed', field: field.name, documents: n })
+    } else if (next.type !== field.type) {
+      const n = holding(field.name)
+      if (n) changes.push({ kind: 'type', field: field.name, from: field.type, to: next.type, documents: n })
+    } else {
+      const kept = new Set((next.options ?? []).map((o) => o.value))
+      for (const option of field.options ?? []) {
+        if (kept.has(option.value)) continue
+        const n = holding(field.name, option.value)
+        if (n) changes.push({ kind: 'option-removed', field: field.name, option: option.value, documents: n })
+      }
+    }
+  }
+  const order = { removed: 0, type: 1, 'option-removed': 2 }
+  return changes.sort((a, b) => order[a.kind] - order[b.kind])
+}
+
+/**
+ * The revision to save `source` as, over `loaded` as it was read: the next one when the edits change how the documents
+ * written so far read (`revisionChanges`) — unless the person keeps this one, or the source already names another
+ * revision (counted up by hand, or by a save that did not land): that one stands, never counted up twice. Undefined:
+ * save the source as it is.
+ */
+export function revisionToSave(
+  loaded: string,
+  source: string,
+  documents: readonly { template: string; values: Record<string, unknown> }[],
+  keep: boolean,
+): string | undefined {
+  if (keep) return undefined
+  let version: string
+  try {
+    version = templateInfo(loaded).version
+    if (templateInfo(source).version !== version) return undefined
+  } catch {
+    return undefined
+  }
+  return revisionChanges(loaded, source, documents).length > 0 ? nextVersion(version) : undefined
+}
+
+/** The revision after `version` when it is a whole number; none to offer for any other (`2024a`, `1.2`). */
+export function nextVersion(version: string): string | undefined {
+  return /^\d+$/.test(version.trim()) ? String(Number(version) + 1) : undefined
+}
+
+/** The template with `version` written as its revision, a whole number as a number. */
+export function withVersion(templateSource: string, version: string): string {
+  return updateFrontMatter(templateSource, { version: /^\d+$/.test(version) ? Number(version) : version })
+}
+
+/**
  * Other template files with this template's id: a template's revisions are one template, so two files with
  * one id make the vault read one of them as the template (the later revision) and the other as nothing.
  */

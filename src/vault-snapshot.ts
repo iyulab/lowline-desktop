@@ -168,7 +168,8 @@ async function readNow(): Promise<ReadVault> {
   documentEntries.forEach((entry, i) => {
     const read = documentValues[i]
     if (!read) return
-    const document = { ...read, template: revisedRef(read.template, current) }
+    const template = revisedRef(read.template, current)
+    const document = { ...read, template, ...(template !== read.template ? { writtenWith: read.template } : {}) }
     documents.push(conflicted.has(entry.path) ? { ...document, conflicted: true } : document)
   })
   const events = eventValues.flatMap((parsed) => parsed ?? []).map((e) => (e.template ? { ...e, template: revisedRef(e.template, current) } : e))
@@ -197,7 +198,9 @@ export async function syncVault(change?: VaultChanged) {
   await sidecarReady()
   const read = await readVault()
   performance.mark('vault:ingest')
-  const ingest = await host.ingest({ templates: read.templates, documents: read.documents, events: read.events })
+  // The revision a document's file names is the UI's to say; the sidecar reads every document as its template's now.
+  const documents = read.documents.map(({ writtenWith: _, ...document }) => document)
+  const ingest = await host.ingest({ templates: read.templates, documents, events: read.events })
   performance.measure('vault:ingest', 'vault:ingest')
   return { ...read, ingest }
 }

@@ -142,6 +142,49 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '이전 방식')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'saves an edit the documents written so far would read differently as the next revision, unless the person keeps this one'(app, vault) {
+    const VISIT = { name: '방문 기록', ref: 'visit@1', path: '서식/방문 기록.fd.md' }
+    const path = join(vault, VISIT.path)
+    const document = join(vault, '문서', '방문-1.md')
+    const source = '---\nid: visit\nversion: 1\n---\n# 방문 기록\n\n@장소: [text]\n\n@메모: [text]\n'
+    await writeFile(path, source)
+    await writeFile(document, '---\ntemplate: visit@1\n장소: 본사\n메모: 주차 어려움\n---\n')
+    try {
+      await app.sidebar(VISIT.name, { timeoutMs: 30_000 })
+      await app.templateOf(VISIT)
+      await app.cdp.waitFor(`__e2e.one('textarea')?.value.includes('id: visit')`, 'the template source')
+      await app.click('dc-button', '판 1')
+      await app.cdp.waitFor(`!!__e2e.one('.revision-about')?.textContent.includes('1판입니다')`, 'what a revision is')
+      await app.click('dc-button', '판 1')
+
+      // Taking out a field a document holds a value in: the save asks which revision, the next one picked.
+      await app.fill('textarea', source.replace('\n@메모: [text]\n', ''))
+      await app.cdp.waitFor(`!!__e2e.one('.revision-choice')?.textContent.includes('칸 «메모» 뺌(문서 1건에 값')`, 'the change the document would read differently')
+      assert.equal(await app.cdp.evaluate(`__e2e.one('.revision-choice input')?.checked`), true, 'the next revision picked')
+      await app.click('dc-button', '저장')
+      // Said with the document written with the revision before: still the template's, to move on opening.
+      await app.status('2판으로 저장했습니다. 앞 판으로 쓴 문서 1건은 그대로 이 서식의 문서입니다 — 열면 본문을 2판으로 옮길 수 있습니다.')
+      assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
+      assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'nothing left to ask')
+      await app.cdp.waitFor(`!!__e2e.one('dc-button.revision', '판 2')`, 'the revision beside the title')
+
+      // A new field reads every document the same: saved as it is, nothing asked.
+      const saved = await readFile(path, 'utf8')
+      await app.fill('textarea', `${saved}\n@비고: [text]\n`)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      assert.equal(await app.cdp.evaluate(`!!__e2e.one('.revision-choice')`), false, 'a new field asks nothing')
+      await app.click('dc-button', '저장')
+      await app.status('저장했습니다')
+      assert.equal(readFrontMatter(await readFile(path, 'utf8'))?.frontMatter.data.version, 2)
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      await rm(path, { force: true })
+      await rm(document, { force: true })
+      await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '방문 기록')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
+    }
+  },
+
   async 'turns suggestions on for a field about a person only once told what it undoes'(app, vault) {
     const GUARDED = { name: '면담 기록', ref: 'interview@1', path: '서식/면담 기록.fd.md' }
     const path = join(vault, GUARDED.path)

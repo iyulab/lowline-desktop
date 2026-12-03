@@ -116,6 +116,27 @@ export const strings = {
   sampleTemplateName: '문의 접수',
   save: '저장',
   saved: '저장했습니다',
+  // A template's revision (`version`): its documents name the revision they were written with, and stay its documents.
+  revisionChip: (version: string) => `판 ${version}`,
+  revisionAbout: (version: string, earlier: number) =>
+    `이 서식은 ${version}판입니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건도 이 서식의 문서입니다 —` : ''} 값과 배운 것은 판과 상관없이 이어집니다. 판을 올리면 앞으로 쓰는 문서가 새 판으로 적히고, 앞 판 문서는 열 때 본문을 지금 판으로 옮길 수 있습니다.`,
+  revisionBump: (next: string) => `다음 판(${next}판)으로 올려 저장`,
+  revisionNotNumber: (version: string) => `판 «${version}»은 숫자가 아니라 다음 판을 셀 수 없습니다 — 원문 앞부분의 version을 직접 고치세요.`,
+  revisionChoice: '어느 판으로 저장',
+  revisionTouches: (documents: number, changes: string[]) => `바꾼 것이 이미 쓴 문서 ${documents}건에 닿습니다 — ${changes.join(' · ')}.`,
+  revisionChange: (c: { kind: 'removed'; field: string; documents: number } | { kind: 'type'; field: string; from: string; to: string; documents: number } | { kind: 'option-removed'; field: string; option: string; documents: number }) =>
+    c.kind === 'removed'
+      ? `칸 «${c.field}» 뺌(문서 ${c.documents}건에 값, 파일에는 남음)`
+      : c.kind === 'type'
+        ? `칸 «${c.field}» 타입 ${c.from} → ${c.to}(문서 ${c.documents}건)`
+        : `칸 «${c.field}»의 선택지 «${c.option}» 뺌(문서 ${c.documents}건이 씀)`,
+  revisionNext: (next: string) => `새 판(${next}판)으로 저장 — 권함`,
+  revisionNextHelp: (version: string, next: string) =>
+    `앞으로 쓰는 문서는 ${next}판으로 적힙니다. 지금까지의 문서는 ${version}판으로 쓰였다고 열 때 알리고, 본문을 ${next}판으로 옮길 수 있게 합니다. 값과 배운 것은 그대로 이어집니다.`,
+  revisionSame: (version: string) => `${version}판 그대로 저장`,
+  revisionSameHelp: '이미 쓴 문서도 이 모양으로 읽습니다. 뺀 칸의 값은 파일에 남지만 표와 제안에서 빠지고, 서식 문제에 «서식에 없는 칸의 값»으로 보입니다.',
+  savedAsRevision: (next: string, earlier: number) =>
+    `${next}판으로 저장했습니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건은 그대로 이 서식의 문서입니다 — 열면 본문을 ${next}판으로 옮길 수 있습니다.` : ''}`,
   reloadedOutside: '밖에서 바뀌어 다시 읽었습니다',
   changedOutsideDirty: '이 파일이 밖에서 바뀌었습니다. 저장하면 그 변경을 덮어쓰고, 다시 읽으면 내 편집을 버립니다.',
   readOutside: '밖의 내용으로 다시 읽기',
