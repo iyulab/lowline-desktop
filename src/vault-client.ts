@@ -246,8 +246,10 @@ export const host = {
   /** A template's table: the rows that match every filter, all of them without. */
   projection: (template: string, filters: ColumnFilter[] = []) => invoke<ProjectionTable>('host_projection', { template, filters }),
   curves: () => invoke<FieldCurve[]>('host_curves'),
-  /** The weekly counts, counted in the sidecar, with this device's record of the suggestions it showed. */
-  /** The weekly counts — of `events` alone when given, else of every device's in the vault. */
+  /**
+   * The weekly counts, counted in the sidecar, with this device's record of the suggestions it showed — of `events`
+   * alone when given, else of every device's in the vault.
+   */
   weeklyCounts: (presentations: readonly Presentation[], events?: readonly SuggestionEvent[]) =>
     invoke<WeeklyCountsReport>('host_weekly_counts', { request: { presentations, ...(events ? { events } : {}) } }),
   /**
