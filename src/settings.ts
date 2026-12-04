@@ -15,11 +15,13 @@ export interface Settings {
   checkForUpdates: boolean
   /** Whether the person has been told, once, what leaves this computer. */
   outboundToldOnce: boolean
+  /** The day the person said yes to sending the weekly counts (`YYYY-MM-DD`); null: they are not sent. */
+  sendCountsFrom: string | null
   /** The model the chat uses, once the person has set one up. */
   model: ModelSettings | null
 }
 
-export const DEFAULT_SETTINGS: Settings = { checkForUpdates: true, outboundToldOnce: false, model: null }
+export const DEFAULT_SETTINGS: Settings = { checkForUpdates: true, outboundToldOnce: false, sendCountsFrom: null, model: null }
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null)
 
@@ -39,7 +41,12 @@ export function settingsFrom(written: string | null): Settings {
     const parsed = JSON.parse(written) as Record<string, unknown>
     const flag = (key: 'checkForUpdates' | 'outboundToldOnce') =>
       typeof parsed[key] === 'boolean' ? (parsed[key] as boolean) : DEFAULT_SETTINGS[key]
-    return { checkForUpdates: flag('checkForUpdates'), outboundToldOnce: flag('outboundToldOnce'), model: modelFrom(parsed.model) }
+    return {
+      checkForUpdates: flag('checkForUpdates'),
+      outboundToldOnce: flag('outboundToldOnce'),
+      sendCountsFrom: typeof parsed.sendCountsFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.sendCountsFrom) ? parsed.sendCountsFrom : null,
+      model: modelFrom(parsed.model),
+    }
   } catch {
     return { ...DEFAULT_SETTINGS }
   }

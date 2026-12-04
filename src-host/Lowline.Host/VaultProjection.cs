@@ -555,12 +555,10 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
         }
     }
 
-    /// <summary>
-    /// The correction curve of every judgment field — empty until a suggestion for it is decided — with how its
-    /// saved documents did on replay once its threshold has been chosen, and why not until then.
-    /// </summary>
+    /// <summary>The weekly counts of the latest snapshot — of <paramref name="events"/> in place of its own when given.</summary>
     public async Task<WeeklyCountsReport> WeeklyCountsAsync(
-        IReadOnlyList<Presentation> presentations, TimeZoneInfo zone, CancellationToken cancellationToken)
+        IReadOnlyList<Presentation> presentations, TimeZoneInfo zone, CancellationToken cancellationToken,
+        IReadOnlyList<SuggestionEvent>? events = null)
     {
         await _gate.WaitAsync(cancellationToken);
         VaultSnapshot snapshot;
@@ -572,9 +570,13 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
         {
             _gate.Release();
         }
-        return WeeklyCounts.Compute(snapshot, presentations, zone);
+        return WeeklyCounts.Compute(events is null ? snapshot : snapshot with { Events = events }, presentations, zone);
     }
 
+    /// <summary>
+    /// The correction curve of every judgment field — empty until a suggestion for it is decided — with how its
+    /// saved documents did on replay once its threshold has been chosen, and why not until then.
+    /// </summary>
     public async Task<IReadOnlyList<FieldCurve>> CurvesAsync(CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);

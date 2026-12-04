@@ -14,7 +14,12 @@ describe('settings', () => {
   })
 
   it('look for updates unless told not to, tell once what leaves the computer, and have no model until one is set up', () => {
-    expect(DEFAULT_SETTINGS).toEqual({ checkForUpdates: true, outboundToldOnce: false, model: null })
+    expect(DEFAULT_SETTINGS).toEqual({ checkForUpdates: true, outboundToldOnce: false, sendCountsFrom: null, model: null })
+  })
+
+  it('send counts only from the day a person said yes: anything else written there is no', () => {
+    expect(settingsFrom('{"sendCountsFrom":"2026-12-04"}').sendCountsFrom).toBe('2026-12-04')
+    for (const written of ['true', '"yes"', '""', '1', 'null']) expect(settingsFrom(`{"sendCountsFrom":${written}}`).sendCountsFrom).toBeNull()
   })
 
   it('keep the model set up, its address only when one was given', () => {
@@ -46,7 +51,7 @@ describe('settings', () => {
   it('keeps a setting this release does not know when it writes, for the release that wrote it', () => {
     const newer = JSON.stringify({ checkForUpdates: true, outboundToldOnce: true, model: null, theme: 'dark' })
     const written = JSON.parse(settingsText({ ...DEFAULT_SETTINGS, checkForUpdates: false }, newer))
-    expect(written).toEqual({ checkForUpdates: false, outboundToldOnce: false, model: null, theme: 'dark' })
+    expect(written).toEqual({ checkForUpdates: false, outboundToldOnce: false, sendCountsFrom: null, model: null, theme: 'dark' })
     // Nothing to keep from a missing or unreadable file.
     expect(JSON.parse(settingsText(DEFAULT_SETTINGS, null))).toEqual(DEFAULT_SETTINGS)
     expect(JSON.parse(settingsText(DEFAULT_SETTINGS, '{not json'))).toEqual(DEFAULT_SETTINGS)

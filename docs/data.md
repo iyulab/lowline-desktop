@@ -10,7 +10,7 @@ In the app's local data, one file each per vault:
 - The strength each judgment field's replay chose for the values saved together, so the next launch starts from them instead of replaying its history again. They are chosen again from the vault if the file is gone, after an update of what measures them, or when a field's choices change.
 - A record of the suggestions this device showed for the vault: when, for which template and field, and from where — never the value. Nothing learns from it; it is counted, so decisions can be read against what was shown, including suggestions whose document was never saved.
 
-In the app's settings: this install's id, where the app was when last used (see [Working in the app](working.md)), whether to check for updates, whether the first launch's line about what leaves this computer was answered, and the model the chat uses — its kind, its address and the model chosen.
+In the app's settings: this install's id, where the app was when last used (see [Working in the app](working.md)), whether to check for updates, whether the first launch's line about what leaves this computer was answered, the day sending the counts of suggestions was turned on (if it is), and the model the chat uses — its kind, its address and the model chosen.
 
 A model's key is kept in the operating system's credential store (Windows Credential Manager), never in the settings, the vault or the window: the app's window only learns whether one is kept.
 
@@ -24,12 +24,20 @@ The model's own error text is not shown or kept: a failure is told by its kind (
 
 ## Error reports
 
-The first launch says in one line what leaves this computer — error reports and update checks — with the whole of it under 정보 (About).
+The first launch says in one line what leaves this computer — error reports, update checks, and that counts of suggestions are sent only when turned on — with the whole of it under 정보 (About).
 
 
 When something fails, an error report is written to the `reports` folder in the app's log folder (one file per launch): the layer, the kind of failure (a class name or an app-owned code), the status a failed request to the sidecar was answered with, the frames of the app's own code, the version and the operating system — never a message, a path, a file name, a template or a value.
 
 A release build sends the reports written since its last send on the next launch, over the operating system's TLS and certificate store. A launch deletes the files of earlier launches whose reports were all sent, and, while the folder holds more than 1 MiB, the oldest of the rest — never the file a running launch is still writing. Before sending, each report is checked again against what the app declares a report may carry; one that holds anything else is not sent. A build made without somewhere to send them — every development build — sends nothing.
+
+## Counts of suggestions
+
+Off unless the person turns it on under 정보 (About). While it is on, each finished week is sent once, the next time a vault is opened: for each judgment field, how many suggestions this device showed, how many were accepted, corrected and rejected, and the same by where the suggestion came from, how similar its record was and how many characters were typed — numbers, with forms and fields as numbers of their own. Only weeks that began after it was turned on are sent, and a week not sent for eight weeks is let go.
+
+Nothing in it names the person, the installation or the vault, and no value, name or path is in it. In a vault shared with others, only what was decided on this device is counted. A count above 1,000 is sent as 1,000.
+
+What is sent is written first, line for line, to the `counts` folder in the app's log folder, and goes to the same place as the error reports. The app declares in advance every event and field that may be sent, and each line is checked against that again before it goes. Turned off, nothing more is sent. In the app's local data, one file per vault keeps the last week written. A build made without somewhere to send them — every development build — sends nothing.
 
 ## Updates
 
