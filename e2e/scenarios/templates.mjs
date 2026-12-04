@@ -149,6 +149,7 @@ export default {
     const source = '---\nid: visit\nversion: 1\n---\n# 방문 기록\n\n@장소: [text]\n\n@메모: [text]\n'
     await writeFile(path, source)
     await writeFile(document, '---\ntemplate: visit@1\n장소: 본사\n메모: 주차 어려움\n---\n')
+    let added
     try {
       await app.sidebar(VISIT.name, { timeoutMs: 30_000 })
       await app.templateOf(VISIT)
@@ -189,10 +190,31 @@ export default {
       await app.cdp.waitFor(`!!__e2e.one('dc-checkbox.earlier', '앞 판만 (1)')`, 'the list narrowed to the revision before')
       await app.cdp.waitFor(`!!__e2e.one('button.document', '방문-1')`, 'the document written with it')
       await app.noAlert()
+
+      // What is typed beside the other choice is the field's value: in the file, and on screen when read back.
+      const before = await documentsIn(vault)
+      await app.newDocument(VISIT)
+      await app.fill('input[name="장소"]', '별관')
+      await app.fill('.formdown-other-input', '민원')
+      await app.click('dc-button', '저장')
+      await app.status('저장했습니다')
+      const [written] = (await documentsIn(vault)).filter((name) => !before.includes(name))
+      assert.ok(written, 'one document written')
+      added = join(vault, '문서', written)
+      const { 장소, 구분 } = await fileValues(added)
+      assert.deepEqual({ 장소, 구분 }, { 장소: '별관', 구분: '민원' })
+      await app.cdp.send('Page.reload')
+      await app.ready()
+      await app.openVault(vault)
+      await app.openDocument(VISIT, written.replace(/\.md$/, ''))
+      await app.cdp.waitFor(`__e2e.one('.formdown-other-input')?.value === '민원'`, 'the typed value read back')
+      assert.equal(await app.checked('input[data-formdown-other-radio]'), true, 'the other choice chosen')
+      await app.noAlert()
     } finally {
       await app.learning()
       await rm(path, { force: true })
       await rm(document, { force: true })
+      if (added) await rm(added, { force: true })
       await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '방문 기록')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
     }
   },
