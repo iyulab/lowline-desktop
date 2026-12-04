@@ -3,5 +3,58 @@
     "host": {
       "status": { "kind": "count", "max": 599 }
     }
+  },
+  "events": {
+    "suggestions.week": {
+      "fields": {
+        "weeks_ago": { "kind": "count", "max": 8 },
+        "form": { "kind": "count", "max": 1000 },
+        "field": { "kind": "count", "max": 1000 },
+        "presented": { "kind": "count", "max": 1000 },
+        "accepted": { "kind": "count", "max": 1000 },
+        "corrected": { "kind": "count", "max": 1000 },
+        "rejected": { "kind": "count", "max": 1000 }
+      }
+    },
+    "suggestions.checked": {
+      "fields": {
+        "weeks_ago": { "kind": "count", "max": 8 },
+        "form": { "kind": "count", "max": 1000 },
+        "field": { "kind": "count", "max": 1000 },
+        "entered": { "kind": "count", "max": 1000 },
+        "held": { "kind": "count", "max": 1000 }
+      }
+    },
+    "suggestions.by_source": {
+      "fields": {
+        "weeks_ago": { "kind": "count", "max": 8 },
+        "form": { "kind": "count", "max": 1000 },
+        "field": { "kind": "count", "max": 1000 },
+        "source": { "kind": "choice", "values": ["key", "memory", "proposed", "coarse"] },
+        "decided": { "kind": "count", "max": 1000 },
+        "accepted": { "kind": "count", "max": 1000 }
+      }
+    },
+    "suggestions.by_similarity": {
+      "fields": {
+        "weeks_ago": { "kind": "count", "max": 8 },
+        "form": { "kind": "count", "max": 1000 },
+        "field": { "kind": "count", "max": 1000 },
+        "tenths": { "kind": "count", "max": 10 },
+        "decided": { "kind": "count", "max": 1000 },
+        "accepted": { "kind": "count", "max": 1000 }
+      }
+    },
+    "suggestions.by_typed": {
+      "fields": {
+        "weeks_ago": { "kind": "count", "max": 8 },
+        "form": { "kind": "count", "max": 1000 },
+        "field": { "kind": "count", "max": 1000 },
+        "typed": { "kind": "count", "max": 3 },
+        "presented": { "kind": "count", "max": 1000 },
+        "decided": { "kind": "count", "max": 1000 },
+        "accepted": { "kind": "count", "max": 1000 }
+      }
+    }
   }
 }

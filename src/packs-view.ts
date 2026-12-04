@@ -599,7 +599,6 @@ export class LlPacks extends LitElement {
         </div>
       </div></dc-dialog>`
     // While files are written the only way out is «멈추기»: Escape or a click beside it would hide the writing, not stop it.
-    // TODO(upstream: desktop-compact `dc-dialog` `closedby` — on main, unreleased after 0.16.0; the app takes it with that release)
     if (step.kind === 'writing')
       return html`<dc-dialog aria-label=${strings.packWritingTitle(this.current.pack.title)} closedby="none" .open=${true}><div class="dialog">
         <h2>${strings.packWritingTitle(this.current.pack.title)}</h2>

@@ -59,7 +59,7 @@ app.MapPost("/projection", async (ProjectionQuery query, VaultProjection vault, 
 app.MapGet("/curves", (VaultProjection vault, CancellationToken ct) => vault.CurvesAsync(ct));
 // The weekly counts, in this computer's time, with this device's record of the suggestions it showed.
 app.MapPost("/weekly-counts", (WeeklyCountsQuery query, VaultProjection vault, CancellationToken ct) =>
-    vault.WeeklyCountsAsync(query.Presentations ?? [], TimeZoneInfo.Local, ct));
+    vault.WeeklyCountsAsync(query.Presentations ?? [], TimeZoneInfo.Local, ct, query.Events));
 
 // Counts of a template's documents, per value of some fields, each with the documents it is made of.
 app.MapPost("/aggregate", async (AggregateQuery query, VaultProjection vault, CancellationToken ct) =>

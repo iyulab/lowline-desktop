@@ -16,6 +16,7 @@ import { strings } from './strings.js'
 import { NEW_TEMPLATE, documentsOf, placeId, placeOf, placeStands, sidebarEntries, templatesAfterRead, type Place, type TemplateItem } from './template-scope.js'
 import { onNavigationRefused, onWritten, openLink, vault, type VaultInfo } from './vault-client.js'
 import { openVault, readVault, resumeVault, onVaultChanged } from './vault-snapshot.js'
+import { sendDueCounts } from './usage-counts.js'
 import { confirmDiscard, hasUnsaved, setDiscardQuestion } from './unsaved.js'
 import { RELEASES_PAGE, toTell, update, type UpdateView } from './updates.js'
 import { DEFAULT_SETTINGS, settings as deviceSettings, type ModelSettings, type Settings } from './settings.js'
@@ -366,6 +367,10 @@ export class LlApp extends LitElement {
       const session = { vault: this.vaultInfo.root, place: placeId(this.place), tab: this.tab }
       void vault.writeSession(JSON.stringify(session)).catch(() => {})
     }
+    // The weekly counts, where the person said yes: once as a vault opens, or as they say it.
+    const [info, from] = [this.vaultInfo, this.settings?.sendCountsFrom]
+    if (info && from && (changed.has('vaultInfo') || (changed.has('settings') && (changed.get('settings') as Settings | undefined)?.sendCountsFrom !== from)))
+      void sendDueCounts(from, () => this.vaultInfo === info && this.settings?.sendCountsFrom === from).catch(() => {})
   }
 
   willUpdate(changed: Map<string, unknown>) {

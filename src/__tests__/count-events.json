@@ -1,0 +1,114 @@
+[
+  {
+    "name": "suggestions.week",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "presented": 9,
+      "accepted": 5,
+      "corrected": 1,
+      "rejected": 1
+    }
+  },
+  {
+    "name": "suggestions.checked",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "entered": 2,
+      "held": 1
+    }
+  },
+  {
+    "name": "suggestions.by_source",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "source": "key",
+      "decided": 4,
+      "accepted": 3
+    }
+  },
+  {
+    "name": "suggestions.by_source",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "source": "memory",
+      "decided": 1,
+      "accepted": 1
+    }
+  },
+  {
+    "name": "suggestions.by_source",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "source": "proposed",
+      "decided": 1,
+      "accepted": 1
+    }
+  },
+  {
+    "name": "suggestions.by_source",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "source": "coarse",
+      "decided": 1,
+      "accepted": 0
+    }
+  },
+  {
+    "name": "suggestions.by_similarity",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "tenths": 6,
+      "decided": 2,
+      "accepted": 1
+    }
+  },
+  {
+    "name": "suggestions.by_similarity",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "tenths": 10,
+      "decided": 1,
+      "accepted": 1
+    }
+  },
+  {
+    "name": "suggestions.by_typed",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "typed": 0,
+      "presented": 6,
+      "decided": 5,
+      "accepted": 4
+    }
+  },
+  {
+    "name": "suggestions.by_typed",
+    "fields": {
+      "weeks_ago": 1,
+      "form": 1,
+      "field": 2,
+      "typed": 3,
+      "presented": 3,
+      "decided": 2,
+      "accepted": 1
+    }
+  }
+]

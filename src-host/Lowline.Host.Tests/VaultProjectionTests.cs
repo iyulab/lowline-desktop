@@ -352,6 +352,29 @@ public sealed class VaultProjectionTests
     }
 
     [Fact]
+    public async Task A_checkbox_group_written_as_something_else_is_a_field_not_read_and_its_document_stays_in_the_table()
+    {
+        var reports = Templates.Of("report@1", [new TemplateField("제목", "text"), new TemplateField("환경", "checkbox", Multiple: true)]);
+        static DocumentSnapshot Report(string path, string json) =>
+            new(path, "report@1", JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!);
+
+        await using var vault = new VaultProjection();
+        var result = await vault.IngestAsync(new VaultSnapshot([reports],
+        [
+            Report("문서/1.md", """{"제목": "하나", "환경": ["맥"]}"""),
+            Report("문서/2.md", """{"제목": "둘", "환경": "맥"}"""),
+            Report("문서/3.md", """{"제목": "셋", "환경": [["맥"]]}"""),
+        ]), Ct);
+
+        Assert.Empty(result.Skipped);
+        Assert.Equal([("문서/2.md", "환경"), ("문서/3.md", "환경")],
+            result.SkippedFields.Select(s => (s.Path, s.Field)).OrderBy(p => p.Path, StringComparer.Ordinal));
+        var table = await vault.TableAsync("report@1", Ct);
+        Assert.Equal(["문서/1.md", "문서/2.md", "문서/3.md"], table!.Rows.Select(r => r.Path));
+        Assert.Null(table.Rows[1].Values["환경"]);
+    }
+
+    [Fact]
     public async Task A_cache_that_held_dates_as_text_shows_them_as_dates_once_the_field_is_a_date()
     {
         // A cache filled before date fields were dates holds them as text: the same template, its field now a

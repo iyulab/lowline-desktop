@@ -1,3 +1,4 @@
+mod counts;
 mod credentials;
 mod host;
 mod navigation;
@@ -641,6 +642,74 @@ fn read_presentations(app: tauri::AppHandle, state: State<AppState>) -> CommandR
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
         other => other.map_err(io_error),
     }
+}
+
+/// This device's own event file in the vault, alone; empty before its first event.
+#[tauri::command]
+fn read_own_events(app: tauri::AppHandle, state: State<AppState>) -> CommandResult<String> {
+    let device = device_id(&app).map_err(io_error)?;
+    with_vault(&state, |v| {
+        match v.read(&format!("{EVENTS_DIR}/{device}.jsonl")) {
+            Err(vault::VaultError::NotFound(_)) => Ok(String::new()),
+            other => other,
+        }
+    })
+}
+
+/// Where this device keeps the last week whose counts were written to be sent, one file per vault —
+/// beside the suggestions it has shown, outside the vault.
+fn counts_sent_file(app: &tauri::AppHandle, state: &State<AppState>) -> CommandResult<PathBuf> {
+    let root = with_vault(state, |v| Ok(v.root().to_path_buf()))?;
+    let dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|e| io_error(std::io::Error::other(e)))?;
+    Ok(dir
+        .join("counts")
+        .join(format!("{}.week", tauri_kit_state::folder_key(&root))))
+}
+
+/// The last week whose counts were written to be sent for the open vault, by its Monday.
+#[tauri::command]
+fn counts_sent_through(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> CommandResult<Option<String>> {
+    counts::sent_through(&counts_sent_file(&app, &state)?).map_err(io_error)
+}
+
+/// Writes counts to be sent for the open vault, through the week of `through`.
+#[tauri::command]
+fn record_counts(
+    events: Vec<counts::CountEvent>,
+    through: String,
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> CommandResult<()> {
+    let marker = counts_sent_file(&app, &state)?;
+    counts::record(&counts_stream(&app)?, &marker, &events, &through).map_err(io_error)
+}
+
+/// The counts written to be sent, for anyone to read — beside the error reports.
+fn counts_stream(app: &tauri::AppHandle) -> CommandResult<PathBuf> {
+    let dir = app
+        .path()
+        .app_log_dir()
+        .map_err(|e| io_error(std::io::Error::other(e)))?;
+    Ok(dir.join("counts"))
+}
+
+/// Sends the counts not sent yet. The page asks for it only while the person's yes stands; what fails
+/// stays for the next time. A build made without somewhere to send them sends nothing.
+#[tauri::command]
+async fn send_counts(app: tauri::AppHandle) -> CommandResult<()> {
+    let stream = counts_stream(&app)?;
+    if let Some(sink) = report::sink_of_build() {
+        std::thread::spawn(move || {
+            let _ = sink.send_pending_events(&report::Sink::agent(), report::registry(), &stream);
+        });
+    }
+    Ok(())
 }
 
 /// This install's id, made on first use and kept outside any vault.
@@ -1334,6 +1403,10 @@ pub fn run() {
             list_events,
             record_presentation,
             read_presentations,
+            read_own_events,
+            counts_sent_through,
+            record_counts,
+            send_counts,
             third_party_notices,
             host_model_probe,
             host_local_models,

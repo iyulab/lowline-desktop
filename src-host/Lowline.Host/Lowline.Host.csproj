@@ -22,10 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Formbase.Core" Version="0.38.0" />
-    <PackageReference Include="Formbase.Sqlite" Version="0.38.0" />
-    <PackageReference Include="Formbase.DependencyInjection" Version="0.38.0" />
-    <PackageReference Include="Formbase.Formdown" Version="0.38.0" />
+    <PackageReference Include="Formbase.Core" Version="0.39.0" />
+    <PackageReference Include="Formbase.Sqlite" Version="0.39.0" />
+    <PackageReference Include="Formbase.DependencyInjection" Version="0.39.0" />
+    <PackageReference Include="Formbase.Formdown" Version="0.39.0" />
     <PackageReference Include="Lowline" Version="0.13.0-local.3" />
     <PackageReference Include="IronProw.Core" Version="0.24.0" />
     <PackageReference Include="IronProw.IronHive" Version="0.24.0" />
@@ -33,7 +33,7 @@
     <PackageReference Include="LMSupply.Generator" Version="0.144.0" />
     <PackageReference Include="FluxIndex.SDK" Version="0.109.0" />
     <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.109.0" />
-    <PackageReference Include="TauriKit.Sidecar.Loopback.AspNetCore" Version="0.35.3" />
+    <PackageReference Include="TauriKit.Sidecar.Loopback.AspNetCore" Version="0.36.0" />
     <PackageReference Include="DesktopHost.Files" Version="0.8.0" />
     <PackageReference Include="Undoc" Version="0.30.0" />
     <PackageReference Include="Unhwp" Version="0.24.2" />

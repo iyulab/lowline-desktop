@@ -11,8 +11,11 @@ namespace Lowline.Host;
 /// </summary>
 public sealed record Presentation(string At, string Template, string Field, string? Source = null, double? Typed = null);
 
-/// <summary>What the weekly counts are asked with: this device's record of the suggestions it showed.</summary>
-public sealed record WeeklyCountsQuery(IReadOnlyList<Presentation>? Presentations = null);
+/// <summary>
+/// What the weekly counts are asked with: this device's record of the suggestions it showed and, to count what was decided
+/// on this device alone, its own <paramref name="Events"/> — without them, every device's in the vault are counted.
+/// </summary>
+public sealed record WeeklyCountsQuery(IReadOnlyList<Presentation>? Presentations = null, IReadOnlyList<SuggestionEvent>? Events = null);
 
 /// <summary>
 /// The weekly counts (<see cref="Export"/>, the format a person hands over) and which template each form number is
