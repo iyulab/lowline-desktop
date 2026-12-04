@@ -99,12 +99,12 @@ internal sealed class ProjectionCache : IAsyncDisposable
         // Every template is declared before any is projected: a field that refers to another template's documents is a
         // column read from that template's table, which must be declared to be found. A checkbox group is a section of its
         // template, declared before it: its rows are cut from the template's documents, one per checked option.
-        var sectionsOf = new Dictionary<string, IReadOnlyList<FormTypeRef>>(StringComparer.Ordinal);
+        var sectionsOf = new Dictionary<string, IReadOnlyList<RelationHint>>(StringComparer.Ordinal);
         foreach (var template in vault.Templates)
         {
             var declared = template.Declaration();
             foreach (var section in declared.Sections) await _hints.DeclareAsync(section, cancellationToken);
-            sectionsOf[template.Ref] = [.. declared.Sections.Select(s => s.Type)];
+            sectionsOf[template.Ref] = [.. (declared.Hints.Relations ?? []).Where(r => r.SectionField is not null)];
             await _hints.DeclareAsync(declared.Hints with
             {
                 Fields =
@@ -157,13 +157,19 @@ internal sealed class ProjectionCache : IAsyncDisposable
             // Stale on either axis: the raw stream moved past the table, or the fields were redeclared. A section reads the
             // template's documents, so it is brought up after them.
             var projected = false;
-            foreach (var table in sectionsOf[template.Ref].Prepend(type))
+            foreach (var (table, section) in sectionsOf[template.Ref].Select(s => (s.Target, s.SectionField)).Prepend((type, null)))
             {
                 var status = await _engine.GetProjectionStatusAsync(table, cancellationToken);
                 if (status.State != ProjectionState.Projected && (await _engine.ProjectAsync(table, cancellationToken)).Projected)
                     projected = true;
                 foreach (var skip in await _engine.GetProjectionSkipsAsync(table, cancellationToken))
-                    skipped.Add(new SkippedDocument(template.Ref, await PathOfAsync(skip.DocumentId, present, cancellationToken), SkipKind.Unmapped, skip.Reason));
+                {
+                    var path = await PathOfAsync(skip.DocumentId, present, cancellationToken);
+                    // Left out of a section, a document still has its row in the template's table: what it lacks there is
+                    // the checkbox group the section is cut from.
+                    if (section is null) skipped.Add(new SkippedDocument(template.Ref, path, SkipKind.Unmapped, skip.Reason));
+                    else skippedFields.Add(new SkippedField(template.Ref, path, section, skip.Reason));
+                }
                 foreach (var skip in await _engine.GetProjectionFieldSkipsAsync(table, cancellationToken))
                     skippedFields.Add(new SkippedField(template.Ref, await PathOfAsync(skip.DocumentId, present, cancellationToken), skip.Field, skip.Reason));
             }

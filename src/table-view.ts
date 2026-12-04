@@ -317,14 +317,9 @@ export class LlTable extends LitElement {
   }
 
   /**
-   * The fields of this template's rows left empty because their value could not be read as the field's
-   * type — each names its document, which opens to fix it.
-   */
-  /**
    * This template's documents its table leaves out — each names its document, which opens to fix it. A document of a
-   * template the vault does not have is no table's: it is among the documents of no template. Which field kept it out, and
-   * why, is the projection's English sentence only (the button's title). TODO(upstream: Formbase — a projection skip's kind and
-   * field, to say it in Korean)
+   * template the vault does not have is no table's: it is among the documents of no template. A field whose value could
+   * not be read does not leave its document out: it is among the fields left empty, by its name.
    */
   private renderSkipped() {
     const documents = (this.ingest?.skipped ?? []).filter((s) => s.template === this.selected)
@@ -343,6 +338,10 @@ export class LlTable extends LitElement {
     </details>`
   }
 
+  /**
+   * The fields of this template's rows left empty because their value could not be read as the field's
+   * type — each names its document, which opens to fix it.
+   */
   private renderSkippedFields() {
     const fields = (this.ingest?.skippedFields ?? []).filter((s) => s.template === this.selected)
     if (!fields.length) return nothing
