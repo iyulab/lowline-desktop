@@ -475,8 +475,14 @@ export default {
       await app.cdp.waitFor(`__e2e.one('select[name="거래처"]')?.value === ${q(id)}`, 'the client there chosen', { timeoutMs: 15_000 })
       assert.equal((await readdir(join(vault, '문서'))).length, second.size, 'no second client made')
       await app.noAlert()
+      // Choosing it is an edit of the order, not saved: leaving asks first.
+      await app.learning()
+      await app.answerUnsaved('편집 버리기')
     } finally {
       await app.learning()
+      // Edits are left unsaved only when the scenario stopped short.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      if (await app.cdp.evaluate(`__e2e.all('dc-confirm-dialog').some((d) => d.open)`)) await app.answerUnsaved('편집 버리기')
       await Promise.all(files.map(([f]) => rm(f, { force: true })))
     }
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '주문')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
