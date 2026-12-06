@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DocumentSnapshot, TemplateSnapshot } from '../projection.js'
-import { emptyReferenceNotes, namedEvidence, referenceChoices, referringDocuments, referringTable, withReferenceNames } from '../references.js'
+import { documentNames, emptyReferenceNotes, namedEvidence, referenceTargetsOf, referenceChoices, referringDocuments, referringTable, withReferenceNames } from '../references.js'
 
 const field = (name: string, reference?: string) => ({ name, label: name, type: 'select', multiple: false, options: [], ...(reference ? { reference } : {}) })
 const customer: TemplateSnapshot = { ref: 'customer@2', fields: [field('등급')], suggest: [], schema: {} }
@@ -19,8 +19,8 @@ describe('emptyReferenceNotes', () => {
     const none = [doc('문서/문의 1.md', 'q-1', 'inquiry@1')]
     const choices = referenceChoices(inquiry, [customer, inquiry], none, names, {}, 'q-1')
     expect(emptyReferenceNotes(inquiry, [customer, inquiry], names, choices)).toEqual({
-      고객: { note: '고를 「고객」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.' },
-      상위: { note: '고를 「inquiry」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.' },
+      고객: { note: '고를 「고객」 문서가 아직 없습니다 — 아래에서 이름을 적어 바로 만드세요.' },
+      상위: { note: '고를 「inquiry」 문서가 아직 없습니다 — 아래에서 이름을 적어 바로 만드세요.' },
     })
     expect(emptyReferenceNotes(inquiry, [customer, inquiry], names, referenceChoices(inquiry, [customer, inquiry], documents, names, {}))).toEqual({})
   })
@@ -28,6 +28,22 @@ describe('emptyReferenceNotes', () => {
   it('says nothing of a field pointing at a template the vault does not have — that is the template problem', () => {
     const lost: TemplateSnapshot = { ...inquiry, fields: [field('거래처', 'nowhere')] }
     expect(emptyReferenceNotes(lost, [lost], names, referenceChoices(lost, [lost], [], names, {}))).toEqual({})
+  })
+})
+
+describe('referenceTargetsOf', () => {
+  it('gives each reference field a template the vault has, in the form order, by the name it lists that template by', () => {
+    const lost: TemplateSnapshot = { ...inquiry, fields: [...inquiry.fields, field('거래처', 'nowhere')] }
+    expect(referenceTargetsOf(lost, [customer, lost], names)).toEqual([
+      { field: '고객', label: '고객', target: 'customer', name: '고객' },
+      { field: '상위', label: '상위', target: 'inquiry', name: 'inquiry' },
+    ])
+    expect(referenceTargetsOf(customer, [customer], names)).toEqual([])
+  })
+
+  it('finds a document made from a field again by the name typed, as a new file names it after its day', () => {
+    const made = [...documents, doc('문서/2026-12-06-가나 상사.md', 'c-3', 'customer@2')]
+    expect(documentNames(made).idOf('customer', '가나 상사')).toBe('c-3')
   })
 })
 

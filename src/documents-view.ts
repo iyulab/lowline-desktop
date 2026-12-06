@@ -22,6 +22,7 @@ import {
   updateDocument,
   withTemplateBody,
   holdsValue,
+  namedValues,
   type FieldValues,
 } from './documents.js'
 import { documentId, newDocumentId, sharedIds } from './identity.js'
@@ -29,7 +30,7 @@ import { currentRefs, revisedRef, templateId, templateVersion } from './template
 import { describeError } from './errors.js'
 import { JudgmentController } from './judgment-controller.js'
 import { cellText, referenceTargets, type CaseHit, type DocumentSnapshot, type Suggestion, type TemplateSnapshot } from './projection.js'
-import { namedEvidence, emptyReferenceNotes, referenceChoices, referringDocuments, referringTable } from './references.js'
+import { documentNames, namedEvidence, emptyReferenceNotes, referenceChoices, referenceTargetsOf, referringDocuments, referringTable, type ReferenceTarget } from './references.js'
 import { strings } from './strings.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { failureKind, host, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
@@ -43,6 +44,7 @@ import { confirmDiscard, markUnsaved } from './unsaved.js'
 import { deleteFile, keepConflictCopy } from './file-lifecycle.js'
 import './import-view.js'
 import './rename-control.js'
+import './new-reference-control.js'
 import './delete-control.js'
 import './keep-copy-control.js'
 
@@ -181,6 +183,13 @@ export class LlDocuments extends LitElement {
       box-sizing: border-box;
     }
     /* When the column is narrow the status goes to a line of its own; a heading or a button never breaks. */
+    .new-references {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--dc-space-1);
+      margin-block: var(--dc-space-2);
+    }
     .bar {
       display: flex;
       flex-wrap: wrap;
@@ -275,6 +284,10 @@ export class LlDocuments extends LitElement {
   @state() private templateNames = new Map<string, string>()
   /** Each template id's reference now: a document of an earlier revision is read as its template now. */
   private currentRefs = new Map<string, string>()
+  /** Each template's file, by its reference. */
+  private templatePaths = new Map<string, string>()
+  /** How many documents were made from a reference field, by field: each closes that field's control. */
+  @state() private madeFor: Record<string, number> = {}
   /** The open document's template reference as its file names it, when that is an earlier revision. */
   @state() private writtenWith?: string
   /** Counts accepted suggestions, so the form is handed its values again. */
@@ -373,6 +386,7 @@ export class LlDocuments extends LitElement {
       this.documents = newestFirst(documentsOf(read.documentEntries, templateOf, this.scope?.ref ?? null, new Set(read.names.keys())))
       this.templateNames = read.names
       this.currentRefs = currentRefs(read.templates)
+      this.templatePaths = new Map(read.templateItems.map((t) => [t.ref, t.path]))
       this.sharedIds = sharedIds(read.documents)
       this.vaultTemplates = read.templates
       this.vaultDocuments = read.documents
@@ -465,6 +479,54 @@ export class LlDocuments extends LitElement {
     this.dirty = true
     this.message = ''
     if (open) void this.focusForm(field)
+  }
+
+  /**
+   * Chooses for reference field `ref.field` a document of `ref.target` named `name`: one that has that name already, or
+   * a new one made now with the name in the field that names it. The new document is saved at once — it is a document of
+   * its own; the one open is changed, not saved.
+   */
+  private async makeReference(ref: ReferenceTarget, name: string) {
+    this.error = ''
+    this.message = ''
+    try {
+      let id = documentNames(this.vaultDocuments).idOf(ref.target, name)
+      if (id) this.message = strings.referenceFound(ref.name, name)
+      else {
+        const templateRef = this.currentRefs.get(ref.target)
+        const path = templateRef && this.templatePaths.get(templateRef)
+        if (!path) throw new Error(strings.referenceNone(ref.name))
+        const templateSource = await vault.read(path)
+        id = newDocumentId()
+        await this.createDocument(newDocument(templateSource, namedValues(templateSource, name), id), name)
+        await this.refresh()
+        this.message = strings.referenceMade(ref.name, name)
+      }
+      this.madeFor = { ...this.madeFor, [ref.field]: (this.madeFor[ref.field] ?? 0) + 1 }
+      this.setValues({ ...this.values, [ref.field]: id })
+      this.initialValues = this.values
+      this.applied++
+      this.dirty = true
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  /** A way to make a new document for each reference field of the draft's template. */
+  private renderNewReferences(draft: Draft) {
+    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
+    const targets = referenceTargetsOf(template, this.vaultTemplates, this.templateNames)
+    if (targets.length === 0) return nothing
+    return html`<div class="new-references">
+      ${targets.map(
+        (ref) => html`<ll-new-reference
+          .label=${ref.label}
+          .template=${ref.name}
+          .made=${this.madeFor[ref.field] ?? 0}
+          @ll-new-reference=${(e: CustomEvent<{ name: string }>) => void this.makeReference(ref, e.detail.name)}
+        ></ll-new-reference>`,
+      )}
+    </div>`
   }
 
   /** The form's values, and the order its fields were filled in. */
@@ -1161,6 +1223,7 @@ export class LlDocuments extends LitElement {
                 @formdown-suggestion-decline=${(e: CustomEvent<{ field: string }>) => this.judgment.reject(e.detail.field)}
               ></formdown-ui>`,
               )}
+              ${this.renderNewReferences(draft)}
               ${draft.kind === 'existing' ? this.renderReferring(draft.id) : nothing}
               ${draft.kind === 'existing' && this.scope ? keyed(opened, this.renderSimilar(draft.path)) : nothing}
             `

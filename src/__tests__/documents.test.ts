@@ -7,6 +7,7 @@ import {
   fileName,
   fileNameFor,
   documentTitle,
+  namedValues,
   documentFrontMatter,
   settleProposed,
   fieldValues,
@@ -211,6 +212,18 @@ describe('documentTitle', () => {
     expect(documentTitle(template, { severity: 'high', expected: 'Saves', title: 'Freeze' })).toBe('Freeze')
     expect(documentTitle(template, { severity: 'high', expected: 'Saves' })).toBe('Saves')
     expect(documentTitle(template, { severity: 'high' })).toBeUndefined()
+  })
+})
+
+describe('namedValues', () => {
+  it('puts the name in the field the document is named by, so its title reads it back', () => {
+    const values = namedValues(template, '가나상사')
+    expect(documentTitle(template, values)).toBe('가나상사')
+    expect(Object.keys(values)).toHaveLength(1)
+  })
+
+  it('puts it nowhere in a template of choices alone', () => {
+    expect(namedValues('---\ntemplate: t@1\n---\n@grade: [select options="a,b"]\n', 'x')).toEqual({})
   })
 })
 

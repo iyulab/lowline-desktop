@@ -128,6 +128,31 @@ export function emptyReferenceNotes(
   return notes
 }
 
+/** A reference field of a template, with the template its documents are of — where a new one to name is made. */
+export interface ReferenceTarget {
+  field: string
+  /** The field's label in the form. */
+  label: string
+  /** The referred template's id. */
+  target: string
+  /** The referred template's name, as the vault lists it. */
+  name: string
+}
+
+/** The reference fields of `template` whose referred template the vault has, in the form's order. */
+export function referenceTargetsOf(
+  template: TemplateSnapshot | undefined,
+  templates: readonly TemplateSnapshot[],
+  names: ReadonlyMap<string, string>,
+): ReferenceTarget[] {
+  return (template?.fields ?? []).flatMap((field) => {
+    const target = field.reference
+    const referred = target ? templates.find((t) => templateId(t.ref) === target) : undefined
+    if (!target || !referred) return []
+    return [{ field: field.name, label: field.label, target, name: names.get(referred.ref) ?? target }]
+  })
+}
+
 /**
  * The table as people read it: each reference field's value — a document's id — as that document's name,
  * or as missing when the vault does not have it. What the table filters and sorts by stays the id.

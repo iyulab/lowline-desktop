@@ -199,6 +199,16 @@ export function documentTitle(source: string, values: FieldValues): string | und
 }
 
 /**
+ * The values of a new document of `source` named `name`: the name in the field that names a document (`documentTitle`
+ * reads it back) — the first field, in template order, that holds text. None when the template has no such field; its
+ * file name alone names it then.
+ */
+export function namedValues(source: string, name: string): FieldValues {
+  const field = parseFormdown(source).forms.find((f) => !['select', 'radio', 'checkbox'].includes(f.type))
+  return field ? { [field.name]: name } : {}
+}
+
+/**
  * A file name for a new document: the date, then the first field value that reads as a
  * title. Characters that are not allowed in file names are replaced.
  */

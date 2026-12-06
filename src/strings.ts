@@ -382,7 +382,13 @@ export const strings = {
   referringAdd: (template: string) => `새 ${template}`,
   // A reference field's value naming a document the vault does not have: kept, shown by the start of its id.
   missingReference: (template: string, id: string) => `없는 ${template} (${id.slice(0, 8)})`,
-  referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.`,
+  referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 아래에서 이름을 적어 바로 만드세요.`,
+  // A reference field's way to a document it cannot choose yet: a new one of that template, made and chosen at once.
+  newReference: (field: string, template: string) => `${field}: 새 「${template}」…`,
+  newReferenceName: (template: string) => `새 「${template}」 문서의 이름`,
+  newReferenceConfirm: '만들고 고르기',
+  referenceMade: (template: string, name: string) => `「${template}」 문서 「${name}」을 만들어 골랐습니다. 이 문서를 저장하면 적힙니다.`,
+  referenceFound: (template: string, name: string) => `「${template}」에 「${name}」이 이미 있어 그 문서를 골랐습니다.`,
   tableSkipped: (n: number) => `표에 넣지 못한 문서 ${n}건`,
   tableSkippedDocument: (document: string) => `${document} — 칸에 표가 담을 수 없는 값이 있습니다. 열어서 고치세요`,
   tableFilterFrom: (label: string) => `${label} 부터`,

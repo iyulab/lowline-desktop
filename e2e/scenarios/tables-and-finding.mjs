@@ -421,6 +421,67 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '문의')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'makes a new document for a reference field from the field, and chooses it'(app, vault) {
+    const CLIENT = { name: '거래처', ref: 'client@1', path: '서식/거래처.fd.md' }
+    const ORDER = { name: '주문', ref: 'order@1', path: '서식/주문.fd.md' }
+    const clientBody = '# 거래처\n\n상호: ___@상호\n'
+    const orderBody = '# 주문\n\n@거래처 -> client: [select]\n\n품목: ___@품목\n'
+    const files = [
+      [CLIENT.path, `---\nid: client\nversion: 1\n---\n${clientBody}`],
+      [ORDER.path, `---\nid: order\nversion: 1\n---\n${orderBody}`],
+    ].map(([path, text]) => [join(vault, path), text])
+    for (const [file, text] of files) await writeFile(file, text)
+    const nameInput = 'input[aria-label="새 「거래처」 문서의 이름"]'
+    try {
+      await app.tabOf(ORDER, '문서', { timeoutMs: 30_000 })
+      await app.click('dc-button', '새 문서')
+      // No client yet: the field says so, and the way to make one is by it.
+      await app.cdp.waitFor(
+        `__e2e.all('*').some((el) => el.textContent?.trim() === '고를 「거래처」 문서가 아직 없습니다 — 아래에서 이름을 적어 바로 만드세요.')`,
+        'the field saying there is no client yet',
+        { timeoutMs: 15_000 },
+      )
+      const before = new Set(await readdir(join(vault, '문서')))
+      await app.click('dc-button', '거래처: 새 「거래처」…')
+      await app.fill(nameInput, '푸른상사')
+      await app.click('dc-button', '만들고 고르기')
+      await app.cdp.waitFor(
+        `[...(__e2e.one('select[name="거래처"]')?.options ?? [])].some((o) => o.selected && o.textContent.trim().endsWith('푸른상사'))`,
+        'the new client chosen in the field',
+        { timeoutMs: 15_000 },
+      )
+      const made = (await readdir(join(vault, '문서'))).filter((f) => !before.has(f))
+      assert.equal(made.length, 1, `one client made: ${made}`)
+      files.push([join(vault, '문서', made[0])])
+      const client = await fileValues(join(vault, '문서', made[0]))
+      assert.equal(client.상호, '푸른상사', 'the name is in the field that names it')
+
+      // The order is changed, not saved: saving it names the client by id.
+      await app.fill('[data-field-name="품목"]', '복사 용지')
+      await app.click('dc-button', '저장')
+      await app.status('저장했습니다')
+      const saved = (await readdir(join(vault, '문서'))).find((f) => !before.has(f) && !made.includes(f))
+      assert.ok(saved, 'the order saved')
+      files.push([join(vault, '문서', saved)])
+      const id = await app.cdp.evaluate(`__e2e.one('select[name="거래처"]').value`)
+      assert.equal((await fileValues(join(vault, '문서', saved))).거래처, id, 'the order keeps the client by id')
+
+      // A name a client has already is that client: nothing new is made.
+      await app.click('dc-button', '새 문서')
+      const second = new Set(await readdir(join(vault, '문서')))
+      await app.click('dc-button', '거래처: 새 「거래처」…')
+      await app.fill(nameInput, '푸른상사')
+      await app.click('dc-button', '만들고 고르기')
+      await app.cdp.waitFor(`__e2e.one('select[name="거래처"]')?.value === ${q(id)}`, 'the client there chosen', { timeoutMs: 15_000 })
+      assert.equal((await readdir(join(vault, '문서'))).length, second.size, 'no second client made')
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      await Promise.all(files.map(([f]) => rm(f, { force: true })))
+    }
+    await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '주문')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
+  },
+
   async 'narrows a field referring to many documents by typing part of a name, keeping the id'(app, vault) {
     const SHOP = { name: '업소', ref: 'shop@1', path: '서식/업소.fd.md' }
     const VISIT = { name: '점검', ref: 'visit@1', path: '서식/점검.fd.md' }
