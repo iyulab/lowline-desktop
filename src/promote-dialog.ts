@@ -5,7 +5,7 @@ import { createNamedFile, createReferenceTemplate } from './document-files.js'
 import { namedValues, newDocument } from './documents.js'
 import { describeError } from './errors.js'
 import { newDocumentId } from './identity.js'
-import { baseId, entriesOf, entryDocuments, mergeEntries, splitEntry, templateIdFor, type Entry, type RepeatedField } from './promotion.js'
+import { entriesOf, entryDocuments, isIdFor, mergeEntries, splitEntry, templateIdFor, type Entry, type RepeatedField } from './promotion.js'
 import { knownDocuments } from './references.js'
 import { strings } from './strings.js'
 import { templateId } from './template-revision.js'
@@ -168,16 +168,21 @@ export class LlPromote extends LitElement {
   private async takeUp() {
     const { field, name } = this
     if (!field) return
-    const id = baseId(this.shownName)
+    const called = this.shownName
     let found: { id: string; source: string } | undefined
     let entries = entriesOf(field.values)
     try {
       const read = await readVault()
-      const item = read.templateItems.find((t) => templateId(t.ref) === id)
-      const there = item ? entriesOf(field.values, id, knownDocuments(read.documents)) : []
-      if (item && there.some((e) => e.made)) {
+      const known = knownDocuments(read.documents)
+      // The name may have been taken when the run began: its template is then a numbered one.
+      for (const item of read.templateItems) {
+        const id = templateId(item.ref)
+        if (!isIdFor(id, called)) continue
+        const there = entriesOf(field.values, id, known)
+        if (!there.some((e) => e.made)) continue
         found = { id, source: await vault.read(item.path) }
         entries = there
+        break
       }
     } catch {
       // The run starts anew; a vault that cannot be read says so when it is written.

@@ -492,9 +492,9 @@ export default {
     const VISIT = { name: '상담', ref: 'consult@1', path: '서식/상담.fd.md' }
     const body = '# 상담\n\n@고객: [text]\n\n@내용: [text]\n'
     const template = `---\nid: consult\nversion: 1\n---\n${body}`
-    // Twenty-one values; the first three are in three documents each, the second another spelling of the first.
+    // Twenty-one values, the second another spelling of the first. The first is in the most documents, so it names the two.
     const customers = ['가나상사', '㈜가나상사', '다라물산', ...Array.from({ length: 18 }, (_, i) => `손님 ${i + 1}`)]
-    const written = customers.flatMap((c, i) => Array(i < 3 ? 3 : 1).fill(c))
+    const written = customers.flatMap((c, i) => Array([4, 3, 3][i] ?? 1).fill(c))
     const documents = written.map((c, i) => [
       join(vault, '문서', `상담-${i}.md`),
       `---\ntemplate: consult@1\n고객: ${c}\nlowline:\n  id: consult-${i}\n---\n${body}`,

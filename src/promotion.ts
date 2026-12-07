@@ -25,8 +25,8 @@ export interface RepeatedField {
 const REPEATED_VALUES = 3
 const REPEATED_DOCUMENTS = 3
 /**
- * …and the field names things rather than sorting them when it holds this many different ones: below it, over 17 sets of
- * records, the fields that repeat are nearly all choices — a result, a risk grade.
+ * …and the field names things rather than sorting them when it holds this many different ones: with fewer, a field that
+ * repeats is nearly always a choice — a result, a risk grade.
  */
 const DIFFERENT_VALUES = 20
 
@@ -120,6 +120,12 @@ export function templateIdFor(name: string, taken: ReadonlySet<string>): string 
   let n = 2
   while (taken.has(`${id}-${n}`)) n++
   return `${id}-${n}`
+}
+
+/** Whether `id` is one `templateIdFor` gives a template named `name`, numbered or not. */
+export function isIdFor(id: string, name: string): boolean {
+  const base = baseId(name)
+  return id === base || (id.startsWith(`${base}-`) && /^\d+$/.test(id.slice(base.length + 1)))
 }
 
 /** `name` as a template id a field can refer to: letters, digits and `-` `_`, not starting with a digit. */

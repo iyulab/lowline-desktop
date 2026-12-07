@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { documentFrontMatter, namedValues, newDocument } from '../documents.js'
-import { asReference, baseId, entriesOf, mergeEntries, promotedTemplate, repeatedFields, splitEntry, templateIdFor } from '../promotion.js'
+import { asReference, baseId, entriesOf, isIdFor, mergeEntries, promotedTemplate, repeatedFields, splitEntry, templateIdFor } from '../promotion.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot } from '../projection.js'
 import { knownDocuments } from '../references.js'
 
@@ -72,6 +72,7 @@ describe('the id of a template a person names', () => {
       expect(templateSnapshot(asReference(visit, '고객', id)!).fields[0].reference).toBe(id)
     }
     expect(templateIdFor('고객', new Set(['고객', '고객-2']))).toBe('고객-3')
+    expect(['고객', '고객-3', '고객-본점', '고객사'].filter((id) => isIdFor(id, '고객'))).toEqual(['고객', '고객-3'])
   })
 })
 
