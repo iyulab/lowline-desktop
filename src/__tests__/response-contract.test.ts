@@ -112,7 +112,7 @@ const suggestion: Shape<Suggestion> = {
   promise: 'optional',
   prior: 'optional',
   confirmed: 'optional',
-  replay: { presence: 'optional', inside: { minimum: 'required', target: 'required', chosenOn: 'required', answered: 'required', precision: 'required' } },
+  replay: { presence: 'optional', inside: { minimum: 'required', target: 'required', chosenOn: 'required', answered: 'required', precision: 'required', reached: 'required' } },
 }
 
 const hit: Shape<CaseHit> = { path: 'required', template: 'required', text: 'required', conflicted: 'required', score: 'required' }

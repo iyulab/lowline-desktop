@@ -240,7 +240,9 @@ public sealed class ResponseContractTests
                 await Post("/suggest", new { template = "chapters@1", field = "코드", values = new Dictionary<string, object> { ["장비"] = "펌프" } }),
                 await Post("/suggest", new { template = "kinds@1", field = "분류", values = new Dictionary<string, object> { ["내용"] = "모니터 화면 깜빡임 또" } }),
                 // Answered from the template's prior, saying where its promise was measured.
-                await Post("/suggest", new { template = "sampled@1", field = "담당", values = observed })),
+                await Post("/suggest", new { template = "sampled@1", field = "담당", values = observed }),
+                // Few documents and a prior that is not used: how many answers the replay came to.
+                await Post("/suggest", new { template = "refused@1", field = "담당", values = observed })),
             ["search"] = await Post("/search", new CaseQuery("모니터", Max: 1)),
             ["similar"] = await Post("/similar", new SimilarQuery("문서/3.md", Max: 1)),
             // 담당 counted per 부서 value among the fifteen intake documents, each count with its first two documents — and

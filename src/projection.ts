@@ -537,7 +537,8 @@ export interface Suggestion {
  * What a judgment field's values settled alongside wait for: the documents settled so far, replayed in order, must answer
  * at least `minimum` times and be right `target` of them. When the thresholds were last chosen (on `chosenOn` documents),
  * the most precise threshold that answered that often answered `answered` times, `precision` of them right — both null
- * when none answered that often. A precision at the target with no suggestion: a band of those answers fell short. How
+ * when none answered that often, and `reached` then says how many answers the documents came to, as the minimum counts
+ * them (null when none was found, or when that was not counted yet). A precision at the target with no suggestion: a band of those answers fell short. How
  * many documents it takes depends on what they hold, so it is said by these numbers, not by a count of documents.
  */
 export interface AbstainReplay {
@@ -546,4 +547,5 @@ export interface AbstainReplay {
   chosenOn: number | null
   answered: number | null
   precision: number | null
+  reached: number | null
 }

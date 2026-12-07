@@ -41,7 +41,7 @@ const belowTarget = (learned: number, r: AbstainReplay) =>
   r.chosenOn === null
     ? `확정한 ${learned}건으로는 아직 저장된 기록을 다시 맞혀 보지 않았습니다. ${waitsFor(r)}`
     : r.answered === null || r.precision === null
-      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 답한 것이 아직 ${r.minimum}번에 못 미칩니다. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.reached === null ? `답한 것이 아직 ${r.minimum}번에 못 미칩니다` : `아직 ${r.reached}번 답한 셈입니다`}. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
       : r.precision < r.target
         ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았습니다. ${percent(r.target)} 이상이어야 제안합니다.`
         : `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았지만, 그 가운데 일부 구간이 ${percent(r.target)}에 못 미쳐 아직 제안하지 않습니다.`

@@ -44,11 +44,13 @@ public sealed record Suggestion(
 /// What a judgment field's values settled alongside wait for before they are suggested: the documents settled so far,
 /// replayed in order, must answer at least <see cref="Minimum"/> times and be right <see cref="Target"/> of them. When the
 /// thresholds were last chosen (on <see cref="ChosenOn"/> documents), the most precise threshold that answered that often
-/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often.
-/// A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
+/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often —
+/// <see cref="Reached"/> then says how many answers the records came to, as the minimum counts them, and is absent when no
+/// answer was found or the thresholds were chosen before that was counted. A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
 /// from these numbers rather than a count of documents: how many it takes depends on what the documents hold.
 /// </summary>
-public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null);
+public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null,
+    int? Reached = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -789,7 +791,9 @@ public sealed class Suggestions : IDisposable
             : report?.Key is null ? Abstention.BelowTarget
             : Abstention.Undecided;
         var replay = reason == Abstention.Undecided ? null
-            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision);
+            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision,
+                // Rounded down: a count on the way to the minimum never reads as having reached it.
+                report is { Closest: null, EffectiveAnswered: >= 1 } below ? (int)below.EffectiveAnswered : null);
         return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed, Replay: replay);
     }
 

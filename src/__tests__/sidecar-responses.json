@@ -545,7 +545,8 @@
         "target": 0,
         "chosenOn": 0,
         "answered": 0,
-        "precision": 0
+        "precision": 0,
+        "reached": null
       }
     },
     {
@@ -607,6 +608,25 @@
       "prior": "견본 기록 30건",
       "confirmed": null,
       "replay": null
+    },
+    {
+      "value": null,
+      "mode": "abstain",
+      "source": null,
+      "reason": "below-target",
+      "probability": null,
+      "held": null,
+      "promise": null,
+      "prior": null,
+      "confirmed": 0,
+      "replay": {
+        "minimum": 0,
+        "target": 0,
+        "chosenOn": 0,
+        "answered": null,
+        "precision": null,
+        "reached": 0
+      }
     }
   ],
   "search": [

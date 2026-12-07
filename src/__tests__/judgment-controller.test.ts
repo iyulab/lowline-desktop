@@ -148,9 +148,9 @@ describe('a field with no suggestion', () => {
   it('says how far the replay came against what a suggestion waits for, in the sidecar\'s numbers', async () => {
     const { controller, ask } = setUp()
     const waits = { minimum: 10, target: 0.8 }
-    type Came = Pick<AbstainReplay, 'chosenOn' | 'answered' | 'precision'>
+    type Came = Pick<AbstainReplay, 'chosenOn' | 'answered' | 'precision'> & Partial<Pick<AbstainReplay, 'reached'>>
     const note = async (replay: Came | null, reason: 'below-target' | 'no-history' = 'below-target', confirmed = 15) => {
-      answers.set('kind', [{ value: null, mode: 'abstain', source: null, reason, confirmed, replay: replay && { ...waits, ...replay } }])
+      answers.set('kind', [{ value: null, mode: 'abstain', source: null, reason, confirmed, replay: replay && { ...waits, reached: null, ...replay } }])
       await ask()
       return controller.fieldStates().kind?.note
     }
@@ -158,6 +158,7 @@ describe('a field with no suggestion', () => {
     // At the target overall, yet a band of the answers fell short.
     expect(await note({ chosenOn: 20, answered: 15, precision: 0.87 })).toContain('15번 답해 87% 맞았지만, 그 가운데 일부 구간이 80%에 못 미쳐')
     expect(await note({ chosenOn: 6, answered: null, precision: null })).toContain('답한 것이 아직 10번에 못 미칩니다. 적어도 10번 답하고 그중 80% 이상 맞아야 제안합니다.')
+    expect(await note({ chosenOn: 9, answered: null, precision: null, reached: 6 })).toContain('저장된 기록 9건을 다시 맞혀 보니 함께 확정된 값이 아직 6번 답한 셈입니다. 적어도 10번 답하고 그중 80% 이상 맞아야 제안합니다.')
     expect(await note({ chosenOn: null, answered: null, precision: null }, 'below-target', 3)).toContain('확정한 3건으로는 아직 저장된 기록을 다시 맞혀 보지 않았습니다.')
     expect(await note({ chosenOn: null, answered: null, precision: null }, 'no-history', 0)).toContain('저장할 때마다 배웁니다. 저장된 기록을 순서대로 다시 맞혀 보아 함께 확정된 값이 적어도 10번 답하고 그중 80% 이상 맞아야 제안합니다.')
     // The replay ran over the saved records, which can be more than the documents that confirmed this field: another
