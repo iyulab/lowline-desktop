@@ -27,9 +27,9 @@
     <PackageReference Include="Formbase.DependencyInjection" Version="0.39.0" />
     <PackageReference Include="Formbase.Formdown" Version="0.39.0" />
     <PackageReference Include="Lowline" Version="0.12.2" />
-    <PackageReference Include="IronProw.Core" Version="0.24.0" />
-    <PackageReference Include="IronProw.IronHive" Version="0.24.0" />
-    <PackageReference Include="IronProw.LMSupply" Version="0.24.0" />
+    <PackageReference Include="IronProw.Core" Version="0.25.0" />
+    <PackageReference Include="IronProw.IronHive" Version="0.25.0" />
+    <PackageReference Include="IronProw.LMSupply" Version="0.25.0" />
     <PackageReference Include="LMSupply.Generator" Version="0.144.0" />
     <PackageReference Include="FluxIndex.SDK" Version="0.110.0" />
     <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.110.0" />
