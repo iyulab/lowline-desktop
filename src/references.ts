@@ -3,6 +3,7 @@
 // shows it by that document's file name. The file keeps the id alone, so renaming the document changes
 // nothing in the files that name it.
 
+import { parseFormdown } from '@formdown/core'
 import { fileName, fileNameTitle, type FieldValues } from './documents.js'
 import { PATH_COLUMN, cellText, type DocumentSnapshot, type ProjectionTable, type TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
@@ -23,12 +24,14 @@ const NAMED_DAY = /^\d{4}-\d{2}-\d{2}-(?=.)/
 /**
  * The names of `documents`, each among its own template's — as a reference field offers them. A name is a document's
  * file name; the title the app named a new document by names it too (`가나상사` for `2026-10-16-가나상사`, `A/S 센터` for
- * `2026-10-16-A S 센터`), when no document has that file name and only one was named by it.
+ * `2026-10-16-A S 센터`), when no document has that file name and only one was named by it. So does a text it is known
+ * as (`knownDocuments`), when neither does.
  */
 export function documentNames(documents: readonly DocumentSnapshot[]): DocumentNames {
   const names = new Map<string, string>()
   const ids = new Map<string, string>()
   const undated = new Map<string, string>()
+  const known = knownDocuments(documents)
   // Two documents of one template with one name: neither is the one a name says.
   const add = (map: Map<string, string>, key: string, id: string) => map.set(key, map.has(key) ? '' : id)
   for (const d of documents) {
@@ -41,10 +44,67 @@ export function documentNames(documents: readonly DocumentSnapshot[]): DocumentN
   return {
     idOf: (target, name) => {
       const key = `${target}\n${name}`
-      return (ids.has(key) ? ids.get(key) : undated.get(`${target}\n${fileNameTitle(name)}`)) || undefined
+      if (ids.has(key)) return ids.get(key) || undefined
+      const titled = `${target}\n${fileNameTitle(name)}`
+      if (ids.has(titled)) return ids.get(titled) || undefined
+      return undated.has(titled) ? undated.get(titled) || undefined : known.idOf(target, name)
     },
     nameOf: (target, id) => names.get(`${target}\n${id}`),
   }
+}
+
+/** The documents other documents name by a text written before the field held ids, among a template's own. */
+export interface KnownDocuments {
+  /** The id a reference field's value stands for: the one document known as that text, unless the value is an id. */
+  idOf(target: string, value: string): string | undefined
+}
+
+/**
+ * Reads what each of `documents` is known as (`lowline.known-as`). A text two documents of one template are known as
+ * says neither; a copy that still has its original's id is the same document twice.
+ */
+export function knownDocuments(documents: readonly DocumentSnapshot[]): KnownDocuments {
+  const ids = new Set<string>()
+  const known = new Map<string, string>()
+  for (const d of documents) {
+    const target = templateId(d.template)
+    ids.add(`${target}\n${d.id}`)
+    for (const text of d.knownAs ?? []) {
+      const key = `${target}\n${text}`
+      const other = known.get(key)
+      known.set(key, other === undefined || other === d.id ? d.id : '')
+    }
+  }
+  return {
+    idOf: (target, value) => (ids.has(`${target}\n${value}`) ? undefined : known.get(`${target}\n${value.trim()}`) || undefined),
+  }
+}
+
+/**
+ * `values` with each reference field of `template` that holds a text a document is known as holding that document's id
+ * instead — the same object when there is none. Reading only: the file keeps its text until a person saves it.
+ */
+export function withKnownReferences<T extends Record<string, unknown>>(values: T, template: TemplateSnapshot | undefined, known: KnownDocuments): T {
+  let read = values
+  for (const field of template?.fields ?? []) {
+    if (!field.reference) continue
+    const value = values[field.name]
+    if (typeof value !== 'string' && typeof value !== 'number') continue
+    const id = known.idOf(field.reference, String(value))
+    if (id !== undefined) read = { ...read, [field.name]: id }
+  }
+  return read
+}
+
+/**
+ * `template` as `content` draws it: a field the template has made a reference since the document was written is drawn as
+ * the document has it — a text box, say — and takes no document's id.
+ */
+export function asDrawn(template: TemplateSnapshot | undefined, content: string): TemplateSnapshot | undefined {
+  if (!template?.fields.some((f) => f.reference)) return template
+  const drawn = new Set(parseFormdown(content).forms.filter((f) => f.relation?.type === 'fk').map((f) => f.name))
+  if (template.fields.every((f) => !f.reference || drawn.has(f.name))) return template
+  return { ...template, fields: template.fields.map(({ reference, ...f }) => (reference && drawn.has(f.name) ? { ...f, reference } : f)) }
 }
 
 /**
@@ -126,6 +186,31 @@ export function emptyReferenceNotes(
     notes[field.name] = { note: strings.referenceNone(names.get(targetTemplate.ref) ?? target) }
   }
   return notes
+}
+
+/** A reference field of a template, with the template its documents are of — where a new one to name is made. */
+export interface ReferenceTarget {
+  field: string
+  /** The field's label in the form. */
+  label: string
+  /** The referred template's id. */
+  target: string
+  /** The referred template's name, as the vault lists it. */
+  name: string
+}
+
+/** The reference fields of `template` whose referred template the vault has, in the form's order. */
+export function referenceTargetsOf(
+  template: TemplateSnapshot | undefined,
+  templates: readonly TemplateSnapshot[],
+  names: ReadonlyMap<string, string>,
+): ReferenceTarget[] {
+  return (template?.fields ?? []).flatMap((field) => {
+    const target = field.reference
+    const referred = target ? templates.find((t) => templateId(t.ref) === target) : undefined
+    if (!target || !referred) return []
+    return [{ field: field.name, label: field.label, target, name: names.get(referred.ref) ?? target }]
+  })
 }
 
 /**

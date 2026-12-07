@@ -7,10 +7,12 @@ import {
   fileName,
   fileNameFor,
   documentTitle,
+  namedValues,
   documentFrontMatter,
   settleProposed,
   fieldValues,
   newDocument,
+  separateDocument,
   setDocumentId,
   optionsText,
   setOptions,
@@ -211,6 +213,18 @@ describe('documentTitle', () => {
     expect(documentTitle(template, { severity: 'high', expected: 'Saves', title: 'Freeze' })).toBe('Freeze')
     expect(documentTitle(template, { severity: 'high', expected: 'Saves' })).toBe('Saves')
     expect(documentTitle(template, { severity: 'high' })).toBeUndefined()
+  })
+})
+
+describe('namedValues', () => {
+  it('puts the name in the field the document is named by, so its title reads it back', () => {
+    const values = namedValues(template, '가나상사')
+    expect(documentTitle(template, values)).toBe('가나상사')
+    expect(Object.keys(values)).toHaveLength(1)
+  })
+
+  it('puts it nowhere in a template of choices alone', () => {
+    expect(namedValues('---\ntemplate: t@1\n---\n@grade: [select options="a,b"]\n', 'x')).toEqual({})
   })
 })
 
@@ -624,5 +638,23 @@ ${prior}
 
   it('carries no prior when the template has no lowline.prior', () => {
     expect(templateSnapshot(template('    {}').replace('  prior:\n    {}\n', '')).prior).toBeUndefined()
+  })
+})
+
+describe('what a document is known as', () => {
+  const source = (written: string) => `---\ntemplate: customer@1\nlowline:\n  id: c-1\n  known-as: ${written}\n---\n@이름: [text]`
+
+  it('reads one text or a list of them, each once', () => {
+    expect(documentFrontMatter(source('[가나상사, " ㈜가나상사 ", 가나상사, 1004]')).knownAs).toEqual(['가나상사', '㈜가나상사', '1004'])
+    expect(documentFrontMatter(source('가나상사')).knownAs).toEqual(['가나상사'])
+    for (const nothing of ['', '[]', '{ a: 1 }', 'true']) expect(documentFrontMatter(source(nothing)).knownAs).toBeUndefined()
+  })
+
+  it('stays through a save, and with the original when a copy becomes a document of its own', () => {
+    const saved = updateDocument(source('[가나상사]'), { 이름: '가나상사' })
+    expect(documentFrontMatter(saved).knownAs).toEqual(['가나상사'])
+    const separate = documentFrontMatter(separateDocument(saved, 'c-2'))
+    expect(separate).toMatchObject({ id: 'c-2', values: { 이름: '가나상사' } })
+    expect(separate.knownAs).toBeUndefined()
   })
 })

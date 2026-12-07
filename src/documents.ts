@@ -152,12 +152,19 @@ export function holdsValue(value: unknown): boolean {
 /**
  * A new document filled in from `templateSource`, named by `id`. `proposed` marks values a person has not decided —
  * judgment field → who wrote it — under `lowline.proposed`, so they are suggested in the field and not learned from
- * until a person settles them; a field it names that holds no value is not marked.
+ * until a person settles them; a field it names that holds no value is not marked. `knownAs` is what documents written
+ * before it call it (`lowline.known-as`).
  */
-export function newDocument(templateSource: string, values: FieldValues, id: string, proposed: Record<string, string> = {}): string {
+export function newDocument(
+  templateSource: string,
+  values: FieldValues,
+  id: string,
+  proposed: Record<string, string> = {},
+  knownAs: readonly string[] = [],
+): string {
   const { ref } = templateInfo(templateSource)
   const marked = Object.fromEntries(Object.entries(proposed).filter(([field]) => holdsValue(values[field])))
-  const lowline = Object.keys(marked).length > 0 ? { id, proposed: marked } : { id }
+  const lowline = { id, ...(knownAs.length > 0 ? { [KNOWN_AS]: knownAs } : {}), ...(Object.keys(marked).length > 0 ? { proposed: marked } : {}) }
   return updateFrontMatter(templateBody(templateSource), { template: ref, lowline, ...valueChanges(values) })
 }
 
@@ -194,6 +201,26 @@ export function setDocumentId(documentSource: string, id: string): string {
   return updateFrontMatter(documentSource, { lowline: { ...rest, id } })
 }
 
+/**
+ * A copy of a document made a document of its own, with the id `id`. The texts other documents wrote for the one it was
+ * copied from (`lowline.known-as`) stay with that one: on both, they would say neither.
+ */
+export function separateDocument(documentSource: string, id: string): string {
+  const lowline = readFrontMatter(documentSource)?.frontMatter.data.lowline
+  const own = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
+  const { [KNOWN_AS]: _, ...rest } = own
+  return updateFrontMatter(documentSource, { lowline: { ...rest, id } })
+}
+
+/** Adds `texts` to what other documents call this one (`lowline.known-as`); the rest of the file stays as it is. */
+export function addKnownAs(documentSource: string, texts: readonly string[]): string {
+  const lowline = readFrontMatter(documentSource)?.frontMatter.data.lowline
+  const rest = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
+  const known = knownAsOf(rest[KNOWN_AS])
+  const all = knownAsOf([...known, ...texts])
+  return all.length === known.length ? documentSource : updateFrontMatter(documentSource, { lowline: { ...rest, [KNOWN_AS]: all } })
+}
+
 /** Records new field values in an existing document; the body stays as it is. */
 export function updateDocument(documentSource: string, values: FieldValues): string {
   return updateFrontMatter(documentSource, valueChanges(values))
@@ -203,23 +230,37 @@ export function updateDocument(documentSource: string, values: FieldValues): str
  * A document's template reference, id and values, read from its front matter alone — and `proposed`, the judgment fields
  * whose value another program wrote as a suggestion rather than a person's decision (`lowline.proposed`: field → who
  * wrote it, shown to the person; empty when not said). A value under it is not learned from until a person settles it.
+ * `knownAs` is what other documents wrote for this one before they named it by its id (`lowline.known-as`).
  */
 export function documentFrontMatter(documentSource: string): {
   template?: string
   id?: string
   values: Record<string, unknown>
   proposed?: Record<string, string>
+  knownAs?: string[]
 } {
   const { template, lowline, ...values } = readFrontMatter(documentSource)?.frontMatter.data ?? {}
   const own = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
   const id = own.id
   const proposed = proposedOf(own.proposed)
+  const knownAs = knownAsOf(own[KNOWN_AS])
   return {
     ...(typeof template === 'string' ? { template } : {}),
     ...(typeof id === 'string' && id ? { id } : {}),
     values,
     ...(proposed ? { proposed } : {}),
+    ...(knownAs.length > 0 ? { knownAs } : {}),
   }
+}
+
+const KNOWN_AS = 'known-as'
+
+/** `lowline.known-as` as texts: one text or a list of them, a number read as it is written; anything else says nothing. */
+function knownAsOf(written: unknown): string[] {
+  const texts = (Array.isArray(written) ? written : [written])
+    .filter((t) => typeof t === 'string' || typeof t === 'number')
+    .map((t) => String(t).trim())
+  return [...new Set(texts.filter((t) => t !== ''))]
 }
 
 /**
@@ -256,6 +297,16 @@ export function documentTitle(source: string, values: FieldValues): string | und
     if (typeof value === 'string' && value.trim()) return value
   }
   return undefined
+}
+
+/**
+ * The values of a new document of `source` named `name`: the name in the field that names a document (`documentTitle`
+ * reads it back) — the first field, in template order, that holds text. None when the template has no such field; its
+ * file name alone names it then.
+ */
+export function namedValues(source: string, name: string): FieldValues {
+  const field = parseFormdown(source).forms.find((f) => !['select', 'radio', 'checkbox'].includes(f.type))
+  return field ? { [field.name]: name } : {}
 }
 
 /**

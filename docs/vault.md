@@ -81,7 +81,7 @@ lowline:
 
 What is recorded about a document — its suggestion events, the rejections that hold in it, what suggestions learn from it — is keyed by that id, so it stays with the document when its file is renamed or moved. A document without one — written before documents had ids, or by another tool — is known by its path, the key its earlier events were recorded under. Saving or renaming it gives it that path as its id, so it stays with the document when the file is later moved; the app does not add ids to files nobody asked it to save.
 
-- A new document is named by its day and its first value. A new document or template never replaces a file: when its name is taken it gets a number, `2026-10-03-문의 (1).md`, `새 서식 (1).fd.md` — before the template ending, so it is still a template.
+- A new document is named by its day and its first value. One made to be named by others — from a reference field, or from a field's values — is named by that name alone. A new document or template never replaces a file: when its name is taken it gets a number, `2026-10-03-문의 (1).md`, `새 서식 (1).fd.md` — before the template ending, so it is still a template.
 - Renaming a document renames its file within its folder — never over another file — and a document known by its path is given that path as its id first. A template is renamed the same way on its page; documents name their template by its id, so they stay with it.
 - Deleting a document or a template moves its file to the system's trash, after asking. Where a location has no trash, the file stays until the person chooses to delete it for good. A deleted template's documents are kept, and listed apart as documents whose template the vault does not have.
 - Documents and templates are listed by their file names. A template's documents are listed the last name first — a new document's name starts with its day, so the latest are on top — and a sync conflict copy follows its original.
@@ -111,6 +111,24 @@ lowline:
 ---
 ```
 
+A field that was text before it named documents leaves its earlier documents holding text — `고객: 가나상사`. The document that text stands for can say so, under `lowline.known-as` in its own front matter, with every way it was written:
+
+```yaml
+---
+template: customer@1
+lowline:
+  id: c2a7e3f0-41d2-4b8e-9f3a-6d0e1b5c7a92
+  known-as: [가나상사, ㈜가나상사]
+이름: 가나상사
+---
+```
+
+A reference field holding one of those texts is read as naming that document everywhere the vault is read — the table and its filters, questions, suggestions, the documents listed under it — and the files holding the text are not changed. A value that is a document's id is that document, whatever others are known as; a text two documents of the template are known as names neither. A document written while the field was text opens with the text as written; **Move to the version now** writes the id in its place, and so does saving a document that already draws the field as a choice. What the app writes for a reference field is always an id. A copy that becomes a document of its own leaves these texts to its original.
+
+The app makes such a field and its documents from the template page. Under a one-line text field whose values come back — at least 20 different ones, three of them in three documents each — a line says so and opens the list of its values. A person puts different spellings of one thing together, leaves out what is not one of them, and names the template to make; the app then writes that template, a document for each value with its texts under `known-as`, and last the field itself, `@고객 -> 고객: [select]`, in the template's next version. Stopped or failed before that, the field is still text, the documents made stay, and opening the list again under the same name goes on from them. Making the field text again leaves the documents made; a document saved in between keeps the id. The line is not shown for a judgment field, a field worked out from others, one that a condition compares with a value, or one that shares its line with other text.
+
+When documents that fields already name are called by the values — at least five different values, in a fifth of the documents that fill the field in, each the name of a document of one such template or a text it is known as — the line offers to link the field to that template instead. The list then shows which values have a document; a person can put another spelling with one, and a value with none gets a new document. Linking adds each text to `known-as` in the document it calls, when it is not there yet, and changes the field last. The documents holding the texts are not changed.
+
 A value naming a document the vault does not have is kept as it is, and shown as missing with the start of its id. A document that others name — a customer named by inquiries, a requisition named by its items — lists them under it as a table for each template that can name it, the latest first: each by its name, then that template's fields but the one naming it. A row opens its document in its own template's place, and **New** beside the table starts one there naming this document — the rows of a paper form's table, each a document of its own. The templates fields refer to lead the sidebar, in a group of their own; nothing else marks them.
 
 ## Tables, finding and importing
@@ -121,6 +139,6 @@ A date field holds a date as written (`2026-01-15`, or `2026-01-15T09:30` with a
 
 A template's list of documents finds them by their names or by the words of their values — a value's line that matched is shown beside it. An open document shows, when asked, the documents of its template most like it, leaving out those whose values are still in doubt. The words are looked up in an index of the documents' values (FluxIndex, character pairs for Korean, no model). These similar documents are for a person to look at, each with the value it confirmed in the template's judgment fields; they never fill in a field and are never suggested from.
 
-Existing records come in by pasting rows copied from a spreadsheet — the first row names the columns — so suggestions have confirmed values to learn from on the first day. A column for a field that refers to another template's documents names them by name — the document's file name, or the name after the day the app put before it — and each row comes in holding the id of the document it names; a name no document of that template has, or two have, comes in as written and is listed before anything is written.
+Existing records come in by pasting rows copied from a spreadsheet — the first row names the columns — so suggestions have confirmed values to learn from on the first day. A column for a field that refers to another template's documents names them by name — the document's file name, the name after the day the app put before it, or else a text it is known as — and each row comes in holding the id of the document it names; a name no document of that template has, or two have, comes in as written and is listed before anything is written.
 
 With a model set up for the chat, records also come in from text that is not a table — mail, notes, a document's pages, up to 4,000 characters at a time: the model reads them into the template's fields a few records at a time, nothing guessed, a choice only when the text says which. How far it has got is shown, and reading can be stopped, keeping what was read; on a computer's processor alone it takes about half a minute for every few records. The records it read are shown, field by field, before anything is written, and come in as rows pasted from a spreadsheet do. A value the model gave a judgment field comes in as its suggestion (`lowline.proposed`, written by "채팅(<model>)"): it is offered in the field and not learned from until a person decides it. Values in the other fields are the document's own once brought in.

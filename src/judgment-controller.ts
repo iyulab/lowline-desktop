@@ -23,6 +23,8 @@ export interface JudgmentSource {
   draft(): { templateRef?: string; id?: string } | undefined
   /** The form's current values, as it last reported them. */
   values(): FieldValues
+  /** `values` as the vault's documents are read: a reference field's text as the id of the document known as it. */
+  asRead(values: FieldValues): FieldValues
   /** What a suggestion rests on, in words. */
   sourceOf(suggestion: Suggestion): string
   /** Whether the documents a judgment field could be compared with are at hand (an existing document in a template's list). */
@@ -345,7 +347,7 @@ export class JudgmentController implements ReactiveController {
     const template = this.template
     if (!template) return
     const run = ++this.suggestRun
-    const values = { ...this.source.values() }
+    const values = { ...this.source.asRead(this.source.values()) }
     const next = new Map<string, Suggestion>()
     const abstained = new Map<string, Abstained | 'unavailable'>()
     const typedWhenAsked = new Map<string, number>()

@@ -15,6 +15,7 @@ import {
   hasFields,
   newDocument,
   reviseDocument,
+  separateDocument,
   setDocumentId,
   settleProposed,
   templateBody,
@@ -22,6 +23,7 @@ import {
   updateDocument,
   withTemplateBody,
   holdsValue,
+  namedValues,
   type FieldValues,
 } from './documents.js'
 import { documentId, newDocumentId, sharedIds } from './identity.js'
@@ -29,13 +31,13 @@ import { currentRefs, revisedRef, templateId, templateVersion } from './template
 import { describeError } from './errors.js'
 import { JudgmentController } from './judgment-controller.js'
 import { cellText, referenceTargets, type CaseHit, type DocumentSnapshot, type Suggestion, type TemplateSnapshot } from './projection.js'
-import { namedEvidence, emptyReferenceNotes, referenceChoices, referringDocuments, referringTable } from './references.js'
+import { asDrawn, documentNames, knownDocuments, namedEvidence, emptyReferenceNotes, referenceChoices, referenceTargetsOf, referringDocuments, referringTable, withKnownReferences, type KnownDocuments, type ReferenceTarget } from './references.js'
 import { strings } from './strings.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { failureKind, host, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
 import { readVault, syncVault, onVaultChanged } from './vault-snapshot.js'
 import { documentsOf, newestFirst, type TemplateItem } from './template-scope.js'
-import { createDocumentFile } from './document-files.js'
+import { createDocumentFile, createNamedFile } from './document-files.js'
 import type { ModelSettings } from './settings.js'
 import { conflictLabels, conflictNoticeFor, conflictOf, isCopy, noteFor } from './conflicts.js'
 import { found, matchingLine, shownName, type Found } from './cases.js'
@@ -43,6 +45,7 @@ import { confirmDiscard, markUnsaved } from './unsaved.js'
 import { deleteFile, keepConflictCopy } from './file-lifecycle.js'
 import './import-view.js'
 import './rename-control.js'
+import './new-reference-control.js'
 import './delete-control.js'
 import './keep-copy-control.js'
 
@@ -69,6 +72,11 @@ type Draft =
        */
       filled?: string
     }
+
+/** What the form draws for a draft: a new document's template body, or the document as its file has it. */
+function contentOf(draft: Draft): string {
+  return draft.kind === 'new' ? templateBody(draft.templateSource) : (draft.filled ?? draft.source)
+}
 
 /**
  * A template's documents: fill in the template to create one, or open one and change its values.
@@ -181,6 +189,13 @@ export class LlDocuments extends LitElement {
       box-sizing: border-box;
     }
     /* When the column is narrow the status goes to a line of its own; a heading or a button never breaks. */
+    .new-references {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--dc-space-1);
+      margin-block: var(--dc-space-2);
+    }
     .bar {
       display: flex;
       flex-wrap: wrap;
@@ -246,6 +261,8 @@ export class LlDocuments extends LitElement {
   /** The vault's templates and documents as last read: what reference fields offer (`references.ts`). */
   private vaultTemplates: TemplateSnapshot[] = []
   private vaultDocuments: DocumentSnapshot[] = []
+  /** The documents known as a text others wrote for them, as the vault was last read. */
+  private known: KnownDocuments = knownDocuments([])
   private handedOver = -1
   /** The documents most like the open one, once asked for by opening their list. */
   @state() private similar?: CaseHit[] | 'loading' | 'failed'
@@ -264,6 +281,7 @@ export class LlDocuments extends LitElement {
   private readonly judgment = new JudgmentController(this, {
     draft: () => this.draft && { templateRef: this.draft.templateRef, id: this.draft.kind === 'existing' ? this.draft.id : undefined },
     values: () => this.values,
+    asRead: (values) => withKnownReferences(values, this.templateNow(this.draft), this.known),
     sourceOf: (s) => this.sourceOf(s),
     hasCases: () => this.draft?.kind === 'existing' && !!this.scope,
   })
@@ -275,6 +293,10 @@ export class LlDocuments extends LitElement {
   @state() private templateNames = new Map<string, string>()
   /** Each template id's reference now: a document of an earlier revision is read as its template now. */
   private currentRefs = new Map<string, string>()
+  /** Each template's file, by its reference. */
+  private templatePaths = new Map<string, string>()
+  /** How many documents were made from a reference field, by field: each closes that field's control. */
+  @state() private madeFor: Record<string, number> = {}
   /** The open document's template reference as its file names it, when that is an earlier revision. */
   @state() private writtenWith?: string
   /** Counts accepted suggestions, so the form is handed its values again. */
@@ -373,15 +395,47 @@ export class LlDocuments extends LitElement {
       this.documents = newestFirst(documentsOf(read.documentEntries, templateOf, this.scope?.ref ?? null, new Set(read.names.keys())))
       this.templateNames = read.names
       this.currentRefs = currentRefs(read.templates)
+      this.templatePaths = new Map(read.templateItems.map((t) => [t.ref, t.path]))
       this.sharedIds = sharedIds(read.documents)
       this.vaultTemplates = read.templates
       this.vaultDocuments = read.documents
+      this.known = knownDocuments(read.documents)
+      this.linkOpen()
     } catch (e) {
       this.error = describeError(e)
     }
     this.reads++
     // What is being looked for may be in another document now, or in another template.
     this.scheduleSearch()
+  }
+
+  /** The draft's template as the vault has it now. */
+  private templateNow(draft: Draft | undefined) {
+    return draft && this.vaultTemplates.find((t) => t.ref === draft.templateRef)
+  }
+
+  /** The draft's template now, as the form draws it (`asDrawn`): the form's content is read once per draft and vault read. */
+  private drawnTemplate(draft: Draft) {
+    const template = this.templateNow(draft)
+    const content = contentOf(draft)
+    if (this.drawn && this.drawn.template === template && this.drawn.content === content) return this.drawn.as
+    const as = asDrawn(template, content)
+    this.drawn = { template, content, as }
+    return as
+  }
+  private drawn?: { template: TemplateSnapshot | undefined; content: string; as: TemplateSnapshot | undefined }
+
+  /**
+   * Shows the document a reference field's text stands for, when the vault was read after the document was opened: the
+   * field has it chosen, and the next save writes its id.
+   */
+  private linkOpen() {
+    if (this.draft?.kind !== 'existing') return
+    const linked = withKnownReferences(this.values, this.drawnTemplate(this.draft), this.known)
+    if (linked === this.values) return
+    this.setValues(linked)
+    this.initialValues = linked
+    this.applied++
   }
 
   /**
@@ -467,6 +521,53 @@ export class LlDocuments extends LitElement {
     if (open) void this.focusForm(field)
   }
 
+  /**
+   * Chooses for reference field `ref.field` a document of `ref.target` named `name`: one that has that name already, or
+   * a new one made now with the name in the field that names it. The new document is saved at once — it is a document of
+   * its own; the one open is changed, not saved.
+   */
+  private async makeReference(ref: ReferenceTarget, name: string) {
+    this.error = ''
+    this.message = ''
+    try {
+      let id = documentNames(this.vaultDocuments).idOf(ref.target, name)
+      if (id) this.message = strings.referenceFound(ref.name, name)
+      else {
+        const templateRef = this.currentRefs.get(ref.target)
+        const path = templateRef && this.templatePaths.get(templateRef)
+        if (!path) throw new Error(strings.referenceNone(ref.name))
+        const templateSource = await vault.read(path)
+        id = newDocumentId()
+        await createNamedFile(this.vaultInfo.documentsDir, newDocument(templateSource, namedValues(templateSource, name), id), name)
+        await this.refresh()
+        this.message = strings.referenceMade(ref.name, name)
+      }
+      this.madeFor = { ...this.madeFor, [ref.field]: (this.madeFor[ref.field] ?? 0) + 1 }
+      this.setValues({ ...this.values, [ref.field]: id })
+      this.initialValues = this.values
+      this.applied++
+      this.dirty = true
+    } catch (e) {
+      this.error = describeError(e)
+    }
+  }
+
+  /** A way to make a new document for each reference field of the draft's template. */
+  private renderNewReferences(draft: Draft) {
+    const targets = referenceTargetsOf(this.drawnTemplate(draft), this.vaultTemplates, this.templateNames)
+    if (targets.length === 0) return nothing
+    return html`<div class="new-references">
+      ${targets.map(
+        (ref) => html`<ll-new-reference
+          .label=${ref.label}
+          .template=${ref.name}
+          .made=${this.madeFor[ref.field] ?? 0}
+          @ll-new-reference=${(e: CustomEvent<{ name: string }>) => void this.makeReference(ref, e.detail.name)}
+        ></ll-new-reference>`,
+      )}
+    </div>`
+  }
+
   /** The form's values, and the order its fields were filled in. */
   private setValues(values: FieldValues) {
     this.values = values
@@ -520,16 +621,18 @@ export class LlDocuments extends LitElement {
       const { template, id, values, proposed } = documentFrontMatter(source)
       // Written with an earlier revision, it is a document of its template as the template is now.
       const templateRef = template === undefined ? template : revisedRef(template, this.currentRefs)
-      // A value another program only proposed is offered in its field, not filled in.
-      this.setValues(this.judgment.opened(templateRef, fieldValues(values), proposed))
-      this.initialValues = this.values
       const scope = this.scope
       const filled =
         !hasFields(source) && scope && template !== undefined && templateId(template) === templateId(scope.ref)
           ? withTemplateBody(source, await vault.read(scope.path))
           : undefined
       if (asked !== this.asked) return
-      this.draft = { kind: 'existing', path, id: documentId(path, id), source, templateRef, ...(filled ? { filled } : {}) }
+      const draft: Draft = { kind: 'existing', path, id: documentId(path, id), source, templateRef, ...(filled ? { filled } : {}) }
+      const read = withKnownReferences(fieldValues(values), this.drawnTemplate(draft), this.known)
+      // A value another program only proposed is offered in its field, not filled in.
+      this.setValues(this.judgment.opened(templateRef, read, proposed))
+      this.initialValues = this.values
+      this.draft = draft
       this.writtenWith = template !== templateRef && template !== undefined ? template : undefined
       this.opened++
       void this.judgment.prepare(this.draft.templateRef)
@@ -602,7 +705,12 @@ export class LlDocuments extends LitElement {
     if (draft?.kind !== 'existing' || !this.scope) return
     this.error = ''
     try {
-      const source = reviseDocument(draft.source, await vault.read(this.scope.path))
+      const revised = reviseDocument(draft.source, await vault.read(this.scope.path))
+      // A field that names documents now is written as one: the text it held becomes the id of the document known as it.
+      const held = fieldValues(documentFrontMatter(revised).values)
+      const linked = withKnownReferences(held, asDrawn(this.templateNow(draft), revised), this.known)
+      const changed = Object.fromEntries(Object.entries(linked).filter(([field, value]) => value !== held[field]))
+      const source = linked === held ? revised : updateDocument(revised, changed)
       await vault.writeIfUnchanged(draft.path, draft.source, source)
       await this.refresh()
       await this.open(draft.path)
@@ -631,7 +739,7 @@ export class LlDocuments extends LitElement {
         // A value still only proposed stays in the file as it was, marked; one the person decided loses its mark.
         const { values, settled } = this.judgment.forSave(this.values)
         const updated = settleProposed(updateDocument(draft.filled ?? draft.source, values), settled)
-        const source = id === draft.id && documentFrontMatter(draft.source).id ? updated : setDocumentId(updated, id)
+        const source = id !== draft.id ? separateDocument(updated, id) : documentFrontMatter(draft.source).id ? updated : setDocumentId(updated, id)
         // Unless the person was told the file changed outside, an edit made there since it was read is
         // not overwritten unseen — the watch may not have reported it yet, or at all.
         try {
@@ -797,16 +905,14 @@ export class LlDocuments extends LitElement {
     if (await confirmDiscard()) await next()
   }
 
-  /** What the draft's reference fields can name: the documents of the templates they refer to. */
   /** A note by each reference field with no document to choose, saying which template has none yet. */
   private emptyReferences(draft: Draft) {
-    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
-    return emptyReferenceNotes(template, this.vaultTemplates, this.templateNames, this.choices(draft))
+    return emptyReferenceNotes(this.drawnTemplate(draft), this.vaultTemplates, this.templateNames, this.choices(draft))
   }
 
+  /** What the draft's reference fields can name: the documents of the templates they refer to. */
   private choices(draft: Draft) {
-    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
-    return referenceChoices(template, this.vaultTemplates, this.vaultDocuments, this.templateNames, this.initialValues, draft.kind === 'existing' ? draft.id : undefined)
+    return referenceChoices(this.drawnTemplate(draft), this.vaultTemplates, this.vaultDocuments, this.templateNames, this.initialValues, draft.kind === 'existing' ? draft.id : undefined)
   }
 
   /** Closes the open document — in a narrow window, where the list and the document take turns, for the list. */
@@ -1156,7 +1262,7 @@ export class LlDocuments extends LitElement {
                 opened,
                 html`<formdown-ui
                 .words=${formWords}
-                .content=${draft.kind === 'new' ? templateBody(draft.templateSource) : (draft.filled ?? draft.source)}
+                .content=${contentOf(draft)}
                 .data=${guard([this.opened, this.applied], () => this.initialValues)}
                 .choices=${guard([this.opened, this.reads], () => this.choices(draft))}
                 .fieldStates=${guard([this.judgment.suggestions, this.judgment.abstained, this.judgment.proposed, this.opened, this.reads], () => ({
@@ -1169,6 +1275,7 @@ export class LlDocuments extends LitElement {
                 @formdown-suggestion-decline=${(e: CustomEvent<{ field: string }>) => this.judgment.reject(e.detail.field)}
               ></formdown-ui>`,
               )}
+              ${this.renderNewReferences(draft)}
               ${draft.kind === 'existing' ? this.renderReferring(draft.id) : nothing}
               ${draft.kind === 'existing' && this.scope ? keyed(opened, this.renderSimilar(draft.path)) : nothing}
             `

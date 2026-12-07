@@ -166,6 +166,57 @@ export const strings = {
   savedAsRevision: (next: string, earlier: number) =>
     `${next}판으로 저장했습니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건은 그대로 이 서식의 문서입니다 — 열면 본문을 ${next}판으로 옮길 수 있습니다.` : ''}`,
   reloadedOutside: '밖에서 바뀌어 다시 읽었습니다',
+  // A text field whose values come back, made a field that names documents (promotion.ts).
+  promoteLine: (values: number, documents: number) => `같은 값이 되풀이됩니다 — 값 ${values}개, 문서 ${documents}건.`,
+  promoteOpen: '기준 서식으로…',
+  promoteOpenNew: '새 기준 서식으로…',
+  linkLine: (name: string, values: number, documents: number) => `값 ${values}개가 이미 있는 「${name}」 문서를 부릅니다 — 문서 ${documents}건.`,
+  linkOpen: (name: string) => `「${name}」에 잇기…`,
+  linkTitle: (label: string, name: string) => `「${label}」 칸을 있는 「${name}」에 잇기`,
+  linkHelp: (name: string) => `값마다 「${name}」 문서 하나에 이어지고, 이 칸은 그 문서를 고르는 칸이 됩니다. 없는 값은 새 문서가 됩니다.`,
+  linkCount: (there: number, make: number, out: number) => `있는 문서 ${there}건 · 새 문서 ${make}건${out ? ` · 뺀 값 ${out}개` : ''}`,
+  linkThere: '있는 문서',
+  linkKnown: '이어짐',
+  linkNote: (write: number, documents: number, outDocuments: number, name: string) =>
+    `${write ? `있는 문서 ${write}건에는 이 칸이 적던 글을 더해 적습니다. ` : ''}${strings.promoteNote(documents, outDocuments, name)}`,
+  linkNothing: '이을 값이 없습니다. 하나 이상 넣으세요.',
+  linkWriting: (written: number, all: number) => `${written} / ${all}건을 썼습니다. 이 서식은 마지막에 바뀝니다.`,
+  linkFailed: (why: string, written: number) => `${why} 이 서식과 앞서 쓴 문서는 그대로입니다.${written ? ` 쓴 ${written}건은 닫아도 남습니다.` : ''}`,
+  linkStopped: (written: number) => `${written}건을 썼고 닫아도 남습니다. 이 서식은 그대로입니다.`,
+  linkGo: (name: string) => `「${name}」에 잇기`,
+  linkDone: (name: string, there: number, made: number) =>
+    `「${name}」에 이었습니다 — 있던 문서 ${there}건, 새로 만든 문서 ${made}건. 앞서 쓴 문서는 고치지 않았습니다 — 적힌 글 그대로 이어집니다.`,
+  mergeNotTwo: '있는 문서 둘은 합칠 수 없습니다.',
+  promoteTitle: (label: string) => `「${label}」 칸을 기준 서식으로`,
+  promoteHelp: '값마다 문서가 하나 생기고, 이 칸은 그 문서를 고르는 칸이 됩니다.',
+  promoteName: '기준 서식 이름',
+  promoteFind: '값 찾기',
+  promoteValues: '값',
+  promoteNoMatch: '찾는 값이 없습니다',
+  promoteCount: (make: number, out: number) => `만들 문서 ${make}건${out ? ` · 뺀 값 ${out}개` : ''}`,
+  promoteMerge: (picked: number) => `고른 ${picked}개를 한 문서로`,
+  promotePick: (text: string) => `${text} 합칠 값으로 고르기`,
+  promoteAlso: (texts: string[]) => `이렇게도 적음: ${texts.join(', ')}`,
+  promoteDocuments: (n: number) => `${n}건`,
+  promoteMade: '만듦',
+  promoteOut: '빼기',
+  promoteIn: '넣기',
+  promoteSplit: '나누기',
+  promoteNote: (documents: number, outDocuments: number, name: string) =>
+    `앞서 쓴 문서 ${documents}건은 고치지 않습니다.${outDocuments ? ` 뺀 값을 적은 문서 ${outDocuments}건은 이 칸이 «없는 ${name}»으로 보입니다.` : ''}`,
+  promoteNothing: '만들 값이 없습니다. 하나 이상 넣으세요.',
+  promoteWriting: (made: number, all: number) => `${made} / ${all}건을 썼습니다. 이 서식은 마지막에 바뀝니다.`,
+  promoteFailed: (why: string, made: number) => `${why} 이 서식과 앞서 쓴 문서는 그대로입니다.${made ? ` 만든 ${made}건은 닫아도 남습니다.` : ''}`,
+  promoteStopped: (name: string, made: number) => `「${name}」 문서 ${made}건은 만들었고 닫아도 남습니다. 이 서식은 그대로입니다.`,
+  promoteGo: (n: number) => `문서 ${n}건 만들기`,
+  promoteRest: (n: number) => (n ? `남은 ${n}건 쓰기` : '이 서식 바꾸기'),
+  promoteStop: '멈추기',
+  promoteClose: '닫기',
+  promoteDone: (name: string, made: number) => `「${name}」 서식과 문서 ${made}건을 만들었습니다. 앞서 쓴 문서는 고치지 않았습니다 — 적힌 글 그대로 이어집니다.`,
+  promoteShow: '기준 서식 열기',
+  promoteUndo: '되돌리기 — 글 칸으로',
+  promoteUndone: (name: string, named: number) =>
+    `글 칸으로 되돌렸습니다. 「${name}」 서식과 문서는 남아 있습니다.${named ? ` 그 사이 저장한 문서 ${named}건에는 이 칸에 글 대신 문서 id가 적혀 있습니다.` : ''}`,
   changedOutsideDirty: '이 파일이 밖에서 바뀌었습니다. 저장하면 그 변경을 덮어쓰고, 다시 읽으면 내 편집을 버립니다.',
   readOutside: '밖의 내용으로 다시 읽기',
   unsavedHeading: '저장하지 않은 편집이 있습니다',
@@ -473,7 +524,13 @@ export const strings = {
   referringAdd: (template: string) => `새 ${template}`,
   // A reference field's value naming a document the vault does not have: kept, shown by the start of its id.
   missingReference: (template: string, id: string) => `없는 ${template} (${id.slice(0, 8)})`,
-  referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 그 서식에서 먼저 쓰세요.`,
+  referenceNone: (template: string) => `고를 「${template}」 문서가 아직 없습니다 — 아래에서 이름을 적어 바로 만드세요.`,
+  // A reference field's way to a document it cannot choose yet: a new one of that template, made and chosen at once.
+  newReference: (field: string, template: string) => `${field}: 새 「${template}」…`,
+  newReferenceName: (template: string) => `새 「${template}」 문서의 이름`,
+  newReferenceConfirm: '만들고 고르기',
+  referenceMade: (template: string, name: string) => `「${template}」 문서 「${name}」을 만들어 골랐습니다. 이 문서를 저장하면 적힙니다.`,
+  referenceFound: (template: string, name: string) => `「${template}」에 「${name}」이 이미 있어 그 문서를 골랐습니다.`,
   tableSkipped: (n: number) => `표에 넣지 못한 문서 ${n}건`,
   tableSkippedDocument: (document: string) => `${document} — 칸에 표가 담을 수 없는 값이 있습니다. 열어서 고치세요`,
   tableFilterFrom: (label: string) => `${label} 부터`,
@@ -790,5 +847,15 @@ version: 1
 @상태: [select options="열림,진행,닫힘"]
 
 @메모: [textarea rows=4]
+`
+}
+
+/** The template of documents other documents name: the name, and room for what is known about it. */
+export function referenceTemplateBody(name: string): string {
+  return `# ${name}
+
+@이름: [text required]
+
+@메모: [textarea rows=3]
 `
 }
