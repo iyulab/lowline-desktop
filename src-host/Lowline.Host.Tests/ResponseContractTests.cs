@@ -122,6 +122,10 @@ public sealed class ResponseContractTests
         }
     }
 
+    /// <summary>A template whose 담당 its four documents cannot yet decide, carrying a prior measured on a sample.</summary>
+    private static readonly TemplateSnapshot Sampled = Templates.Of("sampled@1",
+        [new TemplateField("요청", "textarea"), new TemplateField("부서", "text"), new TemplateField("담당", "select")], Suggest: ["담당"]);
+
     private static SuggestionEvent Event(int minute, string kind) =>
         new($"2026-10-03T10:{minute:00}:00.000Z", "문서/1.md", "담당", kind, "장비", "intake@1", "key");
 
@@ -182,10 +186,20 @@ public sealed class ResponseContractTests
 
         // Fifteen documents that settle 담당 by 부서 and split 긴급 evenly; one with a 수량 that is not a number, one
         // of a template the vault does not have, and a suggestion for 담당 turned down on the first document.
+        // And four documents of a template answered from a prior measured on a sample, one suggestion of it taken — and of
+        // one whose prior was measured on another score scale, which is not used.
+        var prior = await TemplatePriorTests.SamplePrior();
+        var stale = JsonNode.Parse(prior)!.AsObject();
+        stale["scale"] = 99;
+        var sampled = TemplatePriorTests.Decided(4, from: 200, template: "sampled@1");
+        var refused = TemplatePriorTests.Decided(4, from: 300, template: "refused@1");
         var snapshot = new VaultSnapshot(
-            [Intake, Faults, Handover, Chapters, Kinds],
-            [.. Enumerable.Range(1, 15).Select(Document), .. FaultReports(), .. Handovers(), .. ChapterReports(), .. KindRequests(), new DocumentSnapshot("문서/옛.md", "gone@1", new Dictionary<string, JsonElement>())],
-            [Event(0, "accept"), Event(1, "correct"), Event(2, "reject")]);
+            [Intake, Faults, Handover, Chapters, Kinds, TemplatePriorTests.Carrying(Sampled, prior),
+                TemplatePriorTests.Carrying(Sampled with { Ref = "refused@1" }, stale.ToJsonString())],
+            [.. Enumerable.Range(1, 15).Select(Document), .. FaultReports(), .. Handovers(), .. ChapterReports(), .. KindRequests(), .. sampled, .. refused, new DocumentSnapshot("문서/옛.md", "gone@1", new Dictionary<string, JsonElement>())],
+            [Event(0, "accept"), Event(1, "correct"), Event(2, "reject"),
+                new SuggestionEvent("2026-10-03T10:03:00.000Z", sampled[0].Identity, "담당", "accept", "장비", "sampled@1", "key"),
+                new SuggestionEvent("2026-10-03T10:04:00.000Z", refused[0].Identity, "담당", "correct", "장비", "refused@1", "key")]);
         var ingest = await Post("/vault/ingest", snapshot);
         await factory.Services.GetRequiredService<VaultProjection>().ThresholdsSelected.WaitAsync(ct);
 
@@ -224,7 +238,11 @@ public sealed class ResponseContractTests
                 // Drawn to check it: the value it would be shown is held back.
                 await Post("/suggest", new { template = "intake@1", field = "담당", values = observed, roll = 0 }),
                 await Post("/suggest", new { template = "chapters@1", field = "코드", values = new Dictionary<string, object> { ["장비"] = "펌프" } }),
-                await Post("/suggest", new { template = "kinds@1", field = "분류", values = new Dictionary<string, object> { ["내용"] = "모니터 화면 깜빡임 또" } })),
+                await Post("/suggest", new { template = "kinds@1", field = "분류", values = new Dictionary<string, object> { ["내용"] = "모니터 화면 깜빡임 또" } }),
+                // Answered from the template's prior, saying where its promise was measured.
+                await Post("/suggest", new { template = "sampled@1", field = "담당", values = observed }),
+                // Few documents and a prior that is not used: how many answers the replay came to.
+                await Post("/suggest", new { template = "refused@1", field = "담당", values = observed })),
             ["search"] = await Post("/search", new CaseQuery("모니터", Max: 1)),
             ["similar"] = await Post("/similar", new SimilarQuery("문서/3.md", Max: 1)),
             // 담당 counted per 부서 value among the fifteen intake documents, each count with its first two documents — and
@@ -264,6 +282,7 @@ public sealed class ResponseContractTests
                 ["reason"] = Words(typeof(Abstention)),
                 ["whyNoReplay"] = Words(typeof(NoReplay), Abstention.BelowTarget),
                 ["counting"] = Words(typeof(CountedOn)),
+                ["priorRefused"] = Words(typeof(PriorRefused)),
                 ["probeFailure"] = Words(typeof(ModelFailure)),
                 ["localPhase"] = Words(typeof(LocalPhase)),
                 ["localGetting"] = Words(typeof(LocalGetting)),

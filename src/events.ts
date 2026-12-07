@@ -56,10 +56,15 @@ export interface SuggestionEvent {
   probability?: number
   /**
    * The precision the layer that gave the suggestion promised when it was shown — for a `check`, the layer of the value
-   * held back. Absent in events from before it was recorded, and when none was reported: not known, not 0.
+   * held back. Absent in events from before it was recorded, when none was reported, and when it was measured on records
+   * kept elsewhere (`lowline.prior`) — an event has nowhere to say so, and it would count as this vault's own: not known, not 0.
    */
   promise?: number
 }
+
+/** The promise an event records for a suggestion: see {@link SuggestionEvent.promise}. */
+export const ownPromise = (s: Pick<Suggestion, 'promise' | 'prior'>): { promise?: number } =>
+  typeof s.promise === 'number' && !s.prior ? { promise: s.promise } : {}
 
 /** A suggestion as it was shown in a draft, and what the person did with it before saving. */
 export interface Offer {
@@ -139,7 +144,7 @@ export function suggestionEvents(
       ...(decided ? { decidedAt: decided.toISOString() } : {}),
       typed,
       ...(decided && decidedTyped !== undefined ? { decidedTyped } : {}),
-      ...(typeof suggestion.promise === 'number' ? { promise: suggestion.promise } : {}),
+      ...ownPromise(suggestion),
     })
   }
   return events

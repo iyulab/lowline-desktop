@@ -3,8 +3,68 @@
 // which template it came from (`template: <id>@<version>`), its own id (`lowline.id`, see
 // `identity.ts`) and the value of each field. `template` and `lowline` are not field values.
 
-import { formatOptions, parseFormdown, parseOptionList, readFrontMatter, setFieldAttribute, updateFrontMatter } from '@formdown/core'
+import { formatOptions, parseFormdown, parseOptionList, readFrontMatter, setFieldAttribute, updateFrontMatter, type FieldSuggest } from '@formdown/core'
 import { templateId } from './template-revision.js'
+
+/** What each field says of suggesting its value, by name, as Formdown read its `suggest:*` attributes. */
+export function saidOf(forms: readonly { name: string; suggest?: FieldSuggest }[]): Map<string, FieldSuggest> {
+  return new Map(forms.flatMap((f) => (f.suggest ? [[f.name, f.suggest] as const] : [])))
+}
+
+/**
+ * The fields a template turns suggestions on for. Off unless the author says so: on the field itself, with Formdown's
+ * `suggest:role=judged` (and not `suggest:policy=off`) — what any tool that reads Formdown reads too — or, as templates
+ * written before said it, by name under the front matter's `lowline.suggest`. Where a field says its role or that it is
+ * never suggested, that is what counts; the front matter's list speaks for the rest. Names that are not fields of the
+ * template are ignored. The front matter's names come first, in its order, then the fields only their own attributes
+ * turn on, in template order.
+ */
+export function suggestFields(
+  data: Record<string, unknown> | undefined,
+  fields: readonly { name: string }[],
+  said: ReadonlyMap<string, FieldSuggest>,
+): string[] {
+  const lowline = data?.lowline
+  const named = typeof lowline === 'object' && lowline !== null ? (lowline as { suggest?: unknown }).suggest : undefined
+  const listed = Array.isArray(named) ? named.filter((n): n is string => typeof n === 'string') : []
+  const own = (name: string): boolean | undefined => {
+    const suggest = said.get(name)
+    if (suggest?.policy === 'off') return false
+    return suggest?.role === undefined ? undefined : suggest.role === 'judged'
+  }
+  const known = new Set(fields.map((f) => f.name))
+  const fromList = listed.filter((n) => known.has(n) && own(n) !== false)
+  const fromFields = fields.map((f) => f.name).filter((n) => own(n) === true && !fromList.includes(n))
+  return [...new Set([...fromList, ...fromFields])]
+}
+
+/**
+ * The priors a template carries for its judgment fields, by field (front matter `lowline.prior`): thresholds measured on
+ * records kept elsewhere — a sample's — answering a field until its own thresholds stand. Each is the engine's own
+ * shape and is handed on as written; the engine says whether it fits (measured on another score scale, keyed on fields
+ * the form does not have). What cannot be handed on is said, never dropped in silence: a name that is not a judgment
+ * field of the template, a prior that is not an object with its `promises`, or one without the score scale its
+ * thresholds are on (`scale`) — the shape before a prior said it, which cannot be told to fit.
+ */
+export function readPrior(
+  data: Record<string, unknown> | undefined,
+  judged: readonly string[],
+): { prior?: Record<string, Record<string, unknown>>; problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' | 'old-prior' }>[] } {
+  const lowline = data?.lowline
+  const named = typeof lowline === 'object' && lowline !== null ? (lowline as { prior?: unknown }).prior : undefined
+  if (named === undefined || named === null) return { problems: [] }
+  if (typeof named !== 'object' || Array.isArray(named)) return { problems: [{ kind: 'invalid-prior', name: '' }] }
+  const prior: Record<string, Record<string, unknown>> = {}
+  const problems: Extract<TemplateProblem, { kind: 'unknown-prior' | 'invalid-prior' | 'old-prior' }>[] = []
+  for (const [name, value] of Object.entries(named as Record<string, unknown>)) {
+    if (!judged.includes(name)) problems.push({ kind: 'unknown-prior', name })
+    else if (typeof value !== 'object' || value === null || Array.isArray(value) || typeof (value as { promises?: unknown }).promises !== 'object')
+      problems.push({ kind: 'invalid-prior', name })
+    else if (typeof (value as { scale?: unknown }).scale !== 'number') problems.push({ kind: 'old-prior', name })
+    else prior[name] = { ...(value as Record<string, unknown>), field: name }
+  }
+  return Object.keys(prior).length > 0 ? { prior, problems } : { problems }
+}
 
 /** A field's value: text, a list of texts (checkbox group), or a boolean (single checkbox). */
 export type FieldValue = string | string[] | boolean
@@ -392,6 +452,9 @@ export type TemplateProblem =
   | { kind: 'invalid-compute'; field: string }
   | { kind: 'unrecognized-field'; name: string; line?: number; fix?: SourceFix }
   | { kind: 'unknown-suggest'; name: string }
+  | { kind: 'unknown-prior'; name: string }
+  | { kind: 'invalid-prior'; name: string }
+  | { kind: 'old-prior'; name: string }
   | { kind: 'stray-values'; name: string; count: number }
   | { kind: 'shared-id'; id: string; names: string[] }
   | { kind: 'unknown-reference'; field: string; target: string }
@@ -621,5 +684,7 @@ export function templateProblems(source: string): TemplateProblem[] {
   for (const name of Array.isArray(suggest) ? suggest : []) {
     if (!names.includes(String(name))) problems.push({ kind: 'unknown-suggest', name: String(name) })
   }
+  const judged = suggestFields(parsed.frontMatter?.data, parsed.forms, saidOf(parsed.forms))
+  problems.push(...readPrior(parsed.frontMatter?.data, judged).problems)
   return problems
 }

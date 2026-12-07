@@ -2,7 +2,7 @@
 // The UI parses (Formdown lives here); the sidecar projects. Neither re-reads the other's work.
 
 import { getSchema, parseFormdown, type FieldSuggest, type FormDownSchema } from '@formdown/core'
-import { documentFrontMatter, holdsValue, templateInfo } from './documents.js'
+import { documentFrontMatter, holdsValue, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
 import { documentId } from './identity.js'
 import { templateId } from './template-revision.js'
 import type { SuggestionEvent } from './events.js'
@@ -78,6 +78,12 @@ export interface TemplateSnapshot {
    * its code. Absent when the template names none of its fields.
    */
   describe?: string[]
+  /**
+   * For judgment fields the template carries a prior for (front matter `lowline.prior`, see `readPrior`): thresholds
+   * measured on records kept elsewhere, in the engine's own shape, answering the field until its own thresholds stand —
+   * its promises said with where they were measured. Absent when the template carries none it can hand on.
+   */
+  prior?: Record<string, Record<string, unknown>>
   /**
    * formdown's schema of exactly `fields`, in their order (`getSchema`): what the sidecar declares the template's columns
    * from — their types and headings — through Formbase's formdown adapter, so formdown's types have one reading.
@@ -158,8 +164,9 @@ export function templateSnapshot(source: string): TemplateSnapshot {
   const suggest = suggestFields(parsed.frontMatter?.data, fields, said)
   const coarse = coarseFields(parsed.frontMatter?.data, fields, suggest, said)
   const describe = describeFields(parsed.frontMatter?.data, fields)
+  const { prior } = readPrior(parsed.frontMatter?.data, suggest)
   const schema = getSchema({ ...parsed, forms: unique })
-  return { ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), schema }
+  return { ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), ...(prior ? { prior } : {}), schema }
 }
 
 /**
@@ -234,38 +241,6 @@ export function judgedWithoutClues(source: string): string[] {
   } catch {
     return []
   }
-}
-
-/** What each field says of suggesting its value, by name, as Formdown read its `suggest:*` attributes. */
-function saidOf(forms: readonly { name: string; suggest?: FieldSuggest }[]): Map<string, FieldSuggest> {
-  return new Map(forms.flatMap((f) => (f.suggest ? [[f.name, f.suggest] as const] : [])))
-}
-
-/**
- * The fields a template turns suggestions on for. Off unless the author says so: on the field itself, with Formdown's
- * `suggest:role=judged` (and not `suggest:policy=off`) — what any tool that reads Formdown reads too — or, as templates
- * written before said it, by name under the front matter's `lowline.suggest`. Where a field says its role or that it is
- * never suggested, that is what counts; the front matter's list speaks for the rest. Names that are not fields of the
- * template are ignored. The front matter's names come first, in its order, then the fields only their own attributes
- * turn on, in template order.
- */
-function suggestFields(
-  data: Record<string, unknown> | undefined,
-  fields: readonly { name: string }[],
-  said: ReadonlyMap<string, FieldSuggest>,
-): string[] {
-  const lowline = data?.lowline
-  const named = typeof lowline === 'object' && lowline !== null ? (lowline as { suggest?: unknown }).suggest : undefined
-  const listed = Array.isArray(named) ? named.filter((n): n is string => typeof n === 'string') : []
-  const own = (name: string): boolean | undefined => {
-    const suggest = said.get(name)
-    if (suggest?.policy === 'off') return false
-    return suggest?.role === undefined ? undefined : suggest.role === 'judged'
-  }
-  const known = new Set(fields.map((f) => f.name))
-  const fromList = listed.filter((n) => known.has(n) && own(n) !== false)
-  const fromFields = fields.map((f) => f.name).filter((n) => own(n) === true && !fromList.includes(n))
-  return [...new Set([...fromList, ...fromFields])]
 }
 
 /**
@@ -467,6 +442,13 @@ export interface FieldCurve {
    * until its strengths were first chosen.
    */
   counting?: { counting: 'settled' | 'unprompted'; checks: number; countOnFrom: number; rate: number } | null
+  /**
+   * The prior the field is answered from while its own strengths do not stand (the template's `lowline.prior`): where it
+   * was measured, on how many settled records, and the precision it promises for values settled alongside — or, in
+   * `refused`, why the template's prior could not be used (`scale`: measured on another score scale than the engine's ·
+   * `does-not-fit`: keyed on fields the template does not have · `unreadable`), the rest then empty. Absent when the template carries none for it.
+   */
+  prior?: { source?: string | null; records: number; promise?: number | null; refused?: 'scale' | 'does-not-fit' | 'unreadable' | null } | null
   similar?: {
     threshold: number
     precision: number
@@ -538,6 +520,11 @@ export interface Suggestion {
    */
   promise?: number | null
   /**
+   * Where that promise was measured when it is a prior's — records kept elsewhere, a sample's, that the template carries
+   * under `lowline.prior` — not the field's own; absent or null otherwise.
+   */
+  prior?: string | null
+  /**
    * For `abstain` for want of history or of a shown precision (`no-history`, `below-target`, `undecided`): how many of the
    * template's documents confirmed the field, as the sidecar counted them for the reason.
    */
@@ -550,7 +537,8 @@ export interface Suggestion {
  * What a judgment field's values settled alongside wait for: the documents settled so far, replayed in order, must answer
  * at least `minimum` times and be right `target` of them. When the thresholds were last chosen (on `chosenOn` documents),
  * the most precise threshold that answered that often answered `answered` times, `precision` of them right — both null
- * when none answered that often. A precision at the target with no suggestion: a band of those answers fell short. How
+ * when none answered that often, and `reached` then says how many answers the documents came to, as the minimum counts
+ * them (null when none was found, or when that was not counted yet). A precision at the target with no suggestion: a band of those answers fell short. How
  * many documents it takes depends on what they hold, so it is said by these numbers, not by a count of documents.
  */
 export interface AbstainReplay {
@@ -559,4 +547,5 @@ export interface AbstainReplay {
   chosenOn: number | null
   answered: number | null
   precision: number | null
+  reached: number | null
 }

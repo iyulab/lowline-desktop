@@ -12,8 +12,27 @@ export interface TemplateItem {
   path: string
 }
 
-/** Where the app is: a template, the learning view, or the documents that name no template in the vault. */
-export type Place = { kind: 'template'; ref: string } | { kind: 'learning' } | { kind: 'orphans' }
+/** Where the app is: a template, the learning view, the documents that name no template in the vault, or the sample packs. */
+export type Place = { kind: 'template'; ref: string } | { kind: 'learning' } | { kind: 'orphans' } | { kind: 'packs' }
+
+/**
+ * Whether the vault as read now can still show `place`: the learning view and the sample packs always, the documents
+ * that name no template while there are any, a template while it is listed. Every kind of place is answered here, so a
+ * new one cannot be left out of what a read keeps.
+ */
+export function placeStands(place: Place, vault: { hasOrphans: boolean; templates: readonly TemplateItem[] }): boolean {
+  switch (place.kind) {
+    case 'learning':
+    case 'packs':
+      return true
+    case 'orphans':
+      return vault.hasOrphans
+    case 'template':
+      return vault.templates.some((t) => t.ref === place.ref)
+    default:
+      return place satisfies never
+  }
+}
 
 /** The sidebar item that makes a template rather than going somewhere. */
 export const NEW_TEMPLATE = 'new-template'
@@ -41,18 +60,18 @@ export function placeId(place: Place): string {
 
 export function placeOf(id: string): Place | undefined {
   if (id.startsWith(TEMPLATE_PREFIX)) return { kind: 'template', ref: id.slice(TEMPLATE_PREFIX.length) }
-  if (id === 'learning' || id === 'orphans') return { kind: id }
+  if (id === 'learning' || id === 'orphans' || id === 'packs') return { kind: id }
   return undefined
 }
 
 /**
- * The templates under one group, ending with the way to make one; the documents without a template
+ * The templates under one group, ending with the ways to make one — from the starter, or from a sample pack; the documents without a template
  * only while there are some; then learning, which spans templates.
  */
 export function sidebarEntries(
   templates: readonly TemplateItem[],
   hasOrphans: boolean,
-  labels: { templates: string; newTemplate: string; learning: string; orphans: string; references: string },
+  labels: { templates: string; newTemplate: string; packs: string; learning: string; orphans: string; references: string },
   references: ReadonlySet<string> = new Set(),
 ): SidebarEntry[] {
   // Templates other templates' fields refer to — customers, items — are what records are about: they lead,
@@ -66,7 +85,11 @@ export function sidebarEntries(
       id: 'templates',
       icon: '▤',
       label: labels.templates,
-      items: [...templates.filter((t) => !isReference(t)).map(item('▤')), { id: NEW_TEMPLATE, icon: '+', label: labels.newTemplate }],
+      items: [
+        ...templates.filter((t) => !isReference(t)).map(item('▤')),
+        { id: NEW_TEMPLATE, icon: '+', label: labels.newTemplate },
+        { id: placeId({ kind: 'packs' }), icon: '◫', label: labels.packs },
+      ],
     },
     ...(hasOrphans ? [{ id: placeId({ kind: 'orphans' }), icon: '▦', label: labels.orphans }] : []),
     { id: placeId({ kind: 'learning' }), icon: '◔', label: labels.learning },

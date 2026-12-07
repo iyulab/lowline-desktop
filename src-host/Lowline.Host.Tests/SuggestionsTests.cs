@@ -568,6 +568,22 @@ public sealed class SuggestionsTests
     }
 
     [Fact]
+    public async Task Says_how_many_answers_the_replay_came_to_while_they_are_below_the_minimum()
+    {
+        var suggestions = await Suggestions.BuildAsync(Many(8), Ct);
+        await suggestions.ApplyAsync(await suggestions.SelectThresholdsAsync(Ct), Ct);
+
+        var report = suggestions.Report("intake@1", "담당");
+        Assert.NotNull(report);
+        Assert.Null(report.Closest);
+        var suggestion = await suggestions.SuggestAsync(
+            new SuggestRequest("intake@1", "담당", Values("""{"요청": "노트북 배터리 문제", "부서": "영업"}""")), Ct);
+        Assert.Equal(Abstention.BelowTarget, suggestion.Reason);
+        Assert.InRange(suggestion.Replay!.Reached!.Value, 1, Suggestions.MinimumAnswered - 1);
+        Assert.Equal((int)report.EffectiveAnswered, suggestion.Replay.Reached);
+    }
+
+    [Fact]
     public async Task Says_why_a_field_has_no_replay_yet()
     {
         var empty = await Suggestions.BuildAsync(new VaultSnapshot([Intake], []), Ct);

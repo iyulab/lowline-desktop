@@ -73,6 +73,7 @@ const curve: Shape<FieldCurve> = {
   },
   rechoosing: 'required',
   counting: { presence: 'optional', inside: { counting: 'required', checks: 'required', countOnFrom: 'required', rate: 'required' } },
+  prior: { presence: 'optional', inside: { source: 'optional', records: 'required', promise: 'optional', refused: 'optional' } },
   similar: {
     presence: 'optional',
     inside: {
@@ -109,8 +110,9 @@ const suggestion: Shape<Suggestion> = {
   probability: 'optional',
   held: 'optional',
   promise: 'optional',
+  prior: 'optional',
   confirmed: 'optional',
-  replay: { presence: 'optional', inside: { minimum: 'required', target: 'required', chosenOn: 'required', answered: 'required', precision: 'required' } },
+  replay: { presence: 'optional', inside: { minimum: 'required', target: 'required', chosenOn: 'required', answered: 'required', precision: 'required', reached: 'required' } },
 }
 
 const hit: Shape<CaseHit> = { path: 'required', template: 'required', text: 'required', conflicted: 'required', score: 'required' }
@@ -233,6 +235,7 @@ const words = {
   reason: { 'no-history': true, 'below-target': true, undecided: true, together: true, 'checked-together': true } satisfies Record<Abstention, true>,
   whyNoReplay: { few: true, pending: true, 'below-target': true } satisfies Record<NonNullable<FieldCurve['whyNoReplay']>, true>,
   counting: { settled: true, unprompted: true } satisfies Record<NonNullable<FieldCurve['counting']>['counting'], true>,
+  priorRefused: { scale: true, 'does-not-fit': true, unreadable: true } satisfies Record<NonNullable<NonNullable<FieldCurve['prior']>['refused']>, true>,
   probeFailure: {
     invalid: true,
     unauthorized: true,

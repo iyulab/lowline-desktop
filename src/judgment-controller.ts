@@ -1,7 +1,7 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit'
 import type { FieldStates } from '@formdown/ui'
 import { isEmpty, type FieldValues } from './documents.js'
-import { charactersTyped, checkEvents, fillOrder, presentation, suggestionEvents, type Check, type Offer } from './events.js'
+import { charactersTyped, checkEvents, fillOrder, ownPromise, presentation, suggestionEvents, type Check, type Offer } from './events.js'
 import type { AbstainReplay, Abstention, Suggestion, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
 import { host, vault } from './vault-client.js'
@@ -401,12 +401,12 @@ export class JudgmentController implements ReactiveController {
     const now = this.source.values()
     for (const field of withdrawn) if (isEmpty(now[field]) && !this.rejected.has(field)) this.offered.delete(field)
     const filled = fillOrder(this.filled, values)
-    for (const [field, { held, probability, promise }] of drawn) {
+    for (const [field, { held, probability, promise, prior }] of drawn) {
       if (typeof held === 'string' && typeof probability === 'number')
         this.checks.set(field, {
           held,
           probability,
-          ...(typeof promise === 'number' ? { promise } : {}),
+          ...ownPromise({ promise, prior }),
           shown: new Date(),
           filled,
         })

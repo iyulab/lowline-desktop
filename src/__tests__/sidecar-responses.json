@@ -7,7 +7,9 @@
       "faults@1",
       "handover@1",
       "chapters@1",
-      "kinds@1"
+      "kinds@1",
+      "sampled@1",
+      "refused@1"
     ],
     "skipped": [
       {
@@ -256,7 +258,8 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
-      }
+      },
+      "prior": null
     },
     {
       "template": "intake@1",
@@ -284,7 +287,8 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
-      }
+      },
+      "prior": null
     },
     {
       "template": "faults@1",
@@ -319,7 +323,8 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
-      }
+      },
+      "prior": null
     },
     {
       "template": "handover@1",
@@ -356,7 +361,8 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
-      }
+      },
+      "prior": null
     },
     {
       "template": "chapters@1",
@@ -393,7 +399,8 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
-      }
+      },
+      "prior": null
     },
     {
       "template": "kinds@1",
@@ -426,6 +433,87 @@
         "checks": 0,
         "countOnFrom": 0,
         "rate": 0
+      },
+      "prior": null
+    },
+    {
+      "template": "sampled@1",
+      "field": "담당",
+      "accepted": 0,
+      "corrected": 0,
+      "rejected": 0,
+      "points": [
+        {
+          "n": 0,
+          "at": "2026-10-03T10:03:00.000Z",
+          "rate": 0
+        }
+      ],
+      "replay": null,
+      "whyNoReplay": "few",
+      "closest": null,
+      "bySource": [
+        {
+          "source": "key",
+          "decided": 0,
+          "accepted": 0
+        }
+      ],
+      "typing": null,
+      "coarse": null,
+      "similar": null,
+      "rechoosing": false,
+      "counting": {
+        "counting": "settled",
+        "checks": 0,
+        "countOnFrom": 0,
+        "rate": 0
+      },
+      "prior": {
+        "source": "견본 기록 30건",
+        "records": 0,
+        "promise": 0,
+        "refused": null
+      }
+    },
+    {
+      "template": "refused@1",
+      "field": "담당",
+      "accepted": 0,
+      "corrected": 0,
+      "rejected": 0,
+      "points": [
+        {
+          "n": 0,
+          "at": "2026-10-03T10:04:00.000Z",
+          "rate": 0
+        }
+      ],
+      "replay": null,
+      "whyNoReplay": "few",
+      "closest": null,
+      "bySource": [
+        {
+          "source": "key",
+          "decided": 0,
+          "accepted": 0
+        }
+      ],
+      "typing": null,
+      "coarse": null,
+      "similar": null,
+      "rechoosing": false,
+      "counting": {
+        "counting": "settled",
+        "checks": 0,
+        "countOnFrom": 0,
+        "rate": 0
+      },
+      "prior": {
+        "source": null,
+        "records": 0,
+        "promise": null,
+        "refused": "scale"
       }
     }
   ],
@@ -438,6 +526,7 @@
       "probability": null,
       "held": null,
       "promise": 0,
+      "prior": null,
       "confirmed": null,
       "replay": null
     },
@@ -449,13 +538,15 @@
       "probability": null,
       "held": null,
       "promise": null,
+      "prior": null,
       "confirmed": 0,
       "replay": {
         "minimum": 0,
         "target": 0,
         "chosenOn": 0,
         "answered": 0,
-        "precision": 0
+        "precision": 0,
+        "reached": null
       }
     },
     {
@@ -466,6 +557,7 @@
       "probability": null,
       "held": null,
       "promise": null,
+      "prior": null,
       "confirmed": null,
       "replay": null
     },
@@ -477,6 +569,7 @@
       "probability": 0,
       "held": "장비",
       "promise": 0,
+      "prior": null,
       "confirmed": null,
       "replay": null
     },
@@ -488,6 +581,7 @@
       "probability": null,
       "held": null,
       "promise": 0,
+      "prior": null,
       "confirmed": null,
       "replay": null
     },
@@ -499,8 +593,40 @@
       "probability": null,
       "held": null,
       "promise": 0,
+      "prior": null,
       "confirmed": null,
       "replay": null
+    },
+    {
+      "value": "장비",
+      "mode": "key",
+      "source": "부서: 영업",
+      "reason": null,
+      "probability": null,
+      "held": null,
+      "promise": 0,
+      "prior": "견본 기록 30건",
+      "confirmed": null,
+      "replay": null
+    },
+    {
+      "value": null,
+      "mode": "abstain",
+      "source": null,
+      "reason": "below-target",
+      "probability": null,
+      "held": null,
+      "promise": null,
+      "prior": null,
+      "confirmed": 0,
+      "replay": {
+        "minimum": 0,
+        "target": 0,
+        "chosenOn": 0,
+        "answered": null,
+        "precision": null,
+        "reached": 0
+      }
     }
   ],
   "search": [
@@ -792,6 +918,11 @@
     "counting": [
       "settled",
       "unprompted"
+    ],
+    "priorRefused": [
+      "scale",
+      "does-not-fit",
+      "unreadable"
     ],
     "probeFailure": [
       "invalid",

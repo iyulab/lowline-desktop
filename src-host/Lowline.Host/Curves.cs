@@ -20,13 +20,35 @@ public sealed record CurvePoint(int N, string At, double Rate);
 /// chosen for them — and whether they are offered. <see cref="Rechoosing"/>: the field's history has grown or shrunk by a
 /// tenth since its strengths were chosen and they are being chosen again — what is shown is from before, until they are.
 /// A value entered while the field's suggestion was held back to check it is not a decision about a suggestion: it is in
-/// none of the counts above, and <see cref="Counting"/> says how checks bear on the field's precision.
+/// none of the counts above, and <see cref="Counting"/> says how checks bear on the field's precision. <see cref="Prior"/>:
+/// the prior the field is answered from while its own strengths do not stand, or why the template's could not be used.
 /// </summary>
 public sealed record FieldCurve(
     string Template, string Field, int Accepted, int Corrected, int Rejected, IReadOnlyList<CurvePoint> Points,
     FieldReplay? Replay = null, string? WhyNoReplay = null, FieldShortfall? Closest = null,
     IReadOnlyList<SourceCount>? BySource = null, IReadOnlyList<TypedReplay>? Typing = null, ClassReplay? Coarse = null,
-    SimilarReplay? Similar = null, bool Rechoosing = false, FieldCounting? Counting = null);
+    SimilarReplay? Similar = null, bool Rechoosing = false, FieldCounting? Counting = null, FieldPrior? Prior = null);
+
+/// <summary>
+/// The prior a judgment field is answered from while its own strengths do not stand (front matter `lowline.prior`): where it
+/// was measured (<see cref="Source"/>), on how many settled records, and the precision it promises for values settled
+/// alongside (<see cref="Promise"/>) — or, in <see cref="Refused"/>, why the template's prior could not be put back
+/// (<see cref="PriorRefused"/>), with nothing else set.
+/// </summary>
+public sealed record FieldPrior(string? Source, int Records, double? Promise, string? Refused = null);
+
+/// <summary>Why a template's prior was not put back (<see cref="FieldPrior.Refused"/>).</summary>
+public static class PriorRefused
+{
+    /// <summary>Measured on another score scale than the engine's: its thresholds would be read on scores that mean something else.</summary>
+    public const string Scale = "scale";
+
+    /// <summary>Keyed on fields the template does not have.</summary>
+    public const string DoesNotFit = "does-not-fit";
+
+    /// <summary>Not a prior the engine can read.</summary>
+    public const string Unreadable = "unreadable";
+}
 
 /// <summary>
 /// What a judgment field's precision was counted on when its strengths were last chosen: <see cref="Checks"/> of its

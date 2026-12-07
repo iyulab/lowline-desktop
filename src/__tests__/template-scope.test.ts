@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { NEW_TEMPLATE, documentsOf, newestFirst, placeId, placeOf, sidebarEntries, templatesAfterRead, type TemplateItem } from '../template-scope.js'
+import { NEW_TEMPLATE, documentsOf, newestFirst, placeId, placeOf, placeStands, sidebarEntries, templatesAfterRead, type TemplateItem } from '../template-scope.js'
 import type { VaultEntry } from '../vault-client.js'
 
 const intake: TemplateItem = { ref: 'intake@1', name: '접수', path: '서식/접수.fd.md' }
 const bug: TemplateItem = { ref: 'bug-report@1', name: '버그 리포트', path: '서식/버그 리포트.fd.md' }
-const labels = { templates: '서식', newTemplate: '새 서식', learning: '학습', orphans: '서식 없는 문서', references: '기준' }
+const labels = { templates: '서식', newTemplate: '새 서식', packs: '견본에서 서식 더하기', learning: '학습', orphans: '서식 없는 문서', references: '기준' }
 
 const doc = (path: string, conflictOf?: string): VaultEntry => ({
   path,
@@ -26,12 +26,13 @@ describe('places', () => {
 })
 
 describe('sidebarEntries', () => {
-  it('lists the templates under one group ending with a way to make one, then learning', () => {
+  it('lists the templates under one group ending with the ways to make one — the starter and a sample pack — then learning', () => {
     const entries = sidebarEntries([intake, bug], false, labels)
     expect(entries.map((e) => e.label)).toEqual(['서식', '학습'])
     const group = entries[0] as { items: { id: string; label: string }[] }
-    expect(group.items.map((i) => i.label)).toEqual(['접수', '버그 리포트', '새 서식'])
-    expect(group.items.map((i) => i.id)).toEqual([placeId({ kind: 'template', ref: 'intake@1' }), placeId({ kind: 'template', ref: 'bug-report@1' }), NEW_TEMPLATE])
+    expect(group.items.map((i) => i.label)).toEqual(['접수', '버그 리포트', '새 서식', '견본에서 서식 더하기'])
+    expect(group.items.map((i) => i.id)).toEqual([placeId({ kind: 'template', ref: 'intake@1' }), placeId({ kind: 'template', ref: 'bug-report@1' }), NEW_TEMPLATE, 'packs'])
+    expect(placeOf('packs')).toEqual({ kind: 'packs' })
   })
 
   it('leads with the templates other templates refer to, in a group of their own', () => {
@@ -39,7 +40,7 @@ describe('sidebarEntries', () => {
     const entries = sidebarEntries([intake, customer, bug], false, labels, new Set(['customer']))
     expect(entries.map((e) => e.label)).toEqual(['기준', '서식', '학습'])
     expect((entries[0] as { items: { label: string }[] }).items.map((i) => i.label)).toEqual(['고객'])
-    expect((entries[1] as { items: { label: string }[] }).items.map((i) => i.label)).toEqual(['접수', '버그 리포트', '새 서식'])
+    expect((entries[1] as { items: { label: string }[] }).items.map((i) => i.label)).toEqual(['접수', '버그 리포트', '새 서식', '견본에서 서식 더하기'])
   })
 
   it('shows documents without a template only when there are some', () => {
@@ -106,5 +107,21 @@ describe('newestFirst', () => {
       '문서/2026-10-01-노트북 (충돌 사본).md',
       '문서/2026-09-30-휴가.md',
     ])
+  })
+})
+
+describe('which places a read of the vault keeps', () => {
+  const templates = [{ ref: 'intake@1', name: '접수', path: 'templates/접수.md' }]
+
+  it('keeps the sample packs and the learning view whatever the vault holds', () => {
+    expect(placeStands({ kind: 'packs' }, { hasOrphans: false, templates: [] })).toBe(true)
+    expect(placeStands({ kind: 'learning' }, { hasOrphans: false, templates: [] })).toBe(true)
+  })
+
+  it('keeps a template while it is listed and the orphans while there are any', () => {
+    expect(placeStands({ kind: 'template', ref: 'intake@1' }, { hasOrphans: false, templates })).toBe(true)
+    expect(placeStands({ kind: 'template', ref: 'gone@1' }, { hasOrphans: false, templates })).toBe(false)
+    expect(placeStands({ kind: 'orphans' }, { hasOrphans: true, templates })).toBe(true)
+    expect(placeStands({ kind: 'orphans' }, { hasOrphans: false, templates })).toBe(false)
   })
 })

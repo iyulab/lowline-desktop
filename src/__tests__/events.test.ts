@@ -185,6 +185,13 @@ describe('charactersTyped', () => {
     expect('decidedTyped' in events[2]).toBe(false)
   })
 
+  it('records no promise measured on records kept elsewhere: it would count as this vault\'s own', () => {
+    const sampled: Offer = { ...offer('장비'), suggestion: { ...suggestion('장비'), promise: 0.87, prior: '견본 기록 30건' } }
+    const [event] = suggestionEvents(new Map([['담당', sampled]]), new Set(), { 담당: '장비' }, 'd', at)
+    expect(event.kind).toBe('accept')
+    expect('promise' in event).toBe(false)
+  })
+
   it('records the precision the layer promised, and nothing when none was reported', () => {
     const promised: Offer = { ...offer('장비'), suggestion: { ...suggestion('장비'), promise: 0.87 } }
     const events = suggestionEvents(new Map([['담당', promised], ['분류', offer('하드웨어')]]), new Set(), { 담당: '장비', 분류: '하드웨어' }, 'd', at)

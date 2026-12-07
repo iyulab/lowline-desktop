@@ -13,8 +13,7 @@ import type { LlMark } from './brand/mark.js'
 import { describeError } from './errors.js'
 import { referenceTargets } from './projection.js'
 import { strings } from './strings.js'
-import { templateId } from './template-revision.js'
-import { NEW_TEMPLATE, documentsOf, placeId, placeOf, sidebarEntries, templatesAfterRead, type Place, type TemplateItem } from './template-scope.js'
+import { NEW_TEMPLATE, documentsOf, placeId, placeOf, placeStands, sidebarEntries, templatesAfterRead, type Place, type TemplateItem } from './template-scope.js'
 import { onNavigationRefused, onWritten, openLink, vault, type VaultInfo } from './vault-client.js'
 import { openVault, readVault, resumeVault, onVaultChanged } from './vault-snapshot.js'
 import { sendDueCounts } from './usage-counts.js'
@@ -26,7 +25,10 @@ import './documents-view.js'
 import type { LlDocuments, Opening } from './documents-view.js'
 import type { FieldValues } from './documents.js'
 import './table-view.js'
+import { templateId } from './template-revision.js'
 import './learning-view.js'
+import type { PackImported } from './packs-view.js'
+import './packs-view.js'
 import './about-dialog.js'
 
 /** What of a template shows: its table, its source, or its documents. */
@@ -402,14 +404,10 @@ export class LlApp extends LitElement {
       this.hasOrphans = documentsOf(read.documentEntries, templateOf, null, new Set(read.names.keys())).length > 0
       // The template showing may be the same file under a reference edited in it: the place follows the file.
       const now: Place | undefined = after.shown && place?.kind === 'template' ? { kind: 'template', ref: after.shown.ref } : place
-      const stays =
-        now?.kind === 'learning' ||
-        (now?.kind === 'orphans' && this.hasOrphans) ||
-        (now?.kind === 'template' && this.templates.some((t) => t.ref === now.ref))
+      const there = (p: Place) => placeStands(p, { hasOrphans: this.hasOrphans, templates: this.templates })
+      const stays = now !== undefined && there(now)
       const resume = this.resumeAt
       this.resumeAt = undefined
-      const there = (p: Place) =>
-        p.kind === 'learning' || (p.kind === 'orphans' && this.hasOrphans) || (p.kind === 'template' && this.templates.some((t) => t.ref === p.ref))
       if (!stays && resume && there(resume.place)) {
         this.place = resume.place
         this.tab = resume.tab
@@ -481,6 +479,16 @@ export class LlApp extends LitElement {
     } catch (e) {
       this.error = describeError(e)
     }
+  }
+
+  /** A sample pack came in: its form's template is shown, its documents empty, ready for a first one. */
+  private async packImported({ pack, id, judged }: PackImported) {
+    await this.refreshPlaces()
+    const made = this.templates.find((t) => templateId(t.ref) === id)
+    if (!made) return
+    this.place = { kind: 'template', ref: made.ref }
+    this.tab = 'documents'
+    this.notice = strings.packImported(pack, judged)
   }
 
   private async openVault() {
@@ -590,6 +598,7 @@ export class LlApp extends LitElement {
     const place = this.place
     if (place?.kind === 'learning') return strings.navLearning
     if (place?.kind === 'orphans') return strings.orphanDocuments
+    if (place?.kind === 'packs') return strings.packsTitle
     if (place?.kind === 'template') return this.templates.find((t) => t.ref === place.ref)?.name ?? place.ref
     return ''
   }
@@ -614,6 +623,7 @@ export class LlApp extends LitElement {
       </div>`
     if (place.kind === 'learning') return html`<ll-learning .vaultInfo=${info}></ll-learning>`
     if (place.kind === 'orphans') return html`<ll-documents .vaultInfo=${info} .scope=${null}></ll-documents>`
+    if (place.kind === 'packs') return html`<ll-packs .vaultInfo=${info} @pack-imported=${(e: CustomEvent<PackImported>) => void this.packImported(e.detail)}></ll-packs>`
     const template = this.templates.find((t) => t.ref === place.ref)
     if (!template) return nothing
     return html`<div class="place">
@@ -657,6 +667,7 @@ export class LlApp extends LitElement {
             ? sidebarEntries(this.templates, this.hasOrphans, {
                 templates: strings.navTemplates,
                 newTemplate: strings.makeTemplate,
+                packs: strings.packsTitle,
                 learning: strings.navLearning,
                 orphans: strings.orphanDocuments,
                 references: strings.navReferences,

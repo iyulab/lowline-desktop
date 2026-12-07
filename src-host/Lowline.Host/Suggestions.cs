@@ -33,20 +33,24 @@ public sealed record SuggestRequest(
 /// for want of history or of a shown precision, is how many of the template's documents confirmed the field — the count
 /// the reason was given from, for the UI to say as it is. <see cref="Replay"/>, with no value for want of history or of a
 /// shown precision, is what a suggestion waits for and how far the replay of the documents settled so far came.
+/// <see cref="Prior"/> says where that promise was measured when it is a prior's — records kept elsewhere, a sample's — not
+/// the field's own; absent otherwise.
 /// </summary>
 public sealed record Suggestion(
     string? Value, string Mode, string? Source, string? Reason = null, double? Probability = null, string? Held = null,
-    double? Promise = null, int? Confirmed = null, AbstainReplay? Replay = null);
+    double? Promise = null, string? Prior = null, int? Confirmed = null, AbstainReplay? Replay = null);
 
 /// <summary>
 /// What a judgment field's values settled alongside wait for before they are suggested: the documents settled so far,
 /// replayed in order, must answer at least <see cref="Minimum"/> times and be right <see cref="Target"/> of them. When the
 /// thresholds were last chosen (on <see cref="ChosenOn"/> documents), the most precise threshold that answered that often
-/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often.
-/// A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
+/// answered <see cref="Answered"/> times, <see cref="Precision"/> of them right; both absent when none answered that often —
+/// <see cref="Reached"/> then says how many answers the records came to, as the minimum counts them, and is absent when no
+/// answer was found or the thresholds were chosen before that was counted. A precision at the target with no suggestion means a band of those answers fell short. The UI says what is waited for
 /// from these numbers rather than a count of documents: how many it takes depends on what the documents hold.
 /// </summary>
-public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null);
+public sealed record AbstainReplay(int Minimum, double Target, int? ChosenOn = null, int? Answered = null, double? Precision = null,
+    int? Reached = null);
 
 /// <summary>What a <see cref="Suggestion"/> is: a value to offer, none, or none because the person turned it down.</summary>
 public static class SuggestionMode
@@ -180,15 +184,19 @@ public sealed class Suggestions : IDisposable
     /// only the documents that changed, and the last build to let go frees it. <see cref="Learned"/> says what each
     /// document it learned was made from, so a later build can tell which changed.
     /// </summary>
-    private sealed class Lease(Engine.LowlineEngine engine, string definition)
+    private sealed class Lease(Engine.LowlineEngine engine, string definition, IReadOnlyDictionary<string, string>? refused = null)
     {
         private int _holders = 1;
         private int _building;
 
         public Engine.LowlineEngine Engine { get; } = engine;
 
-        /// <summary>The engine's form, as <see cref="Suggestions.Definition"/> wrote it.</summary>
+        /// <summary>The engine's form, as <see cref="Suggestions.Definition"/> wrote it, and the priors put back on it
+        /// (<see cref="Suggestions.Priors"/>) — an engine is gone on with only for the same of both.</summary>
         public string Definition { get; } = definition;
+
+        /// <summary>By judgment field, why the template's prior for it was not put back.</summary>
+        public IReadOnlyDictionary<string, string> Refused { get; } = refused ?? new Dictionary<string, string>();
 
         /// <summary>By document id, what its record was made from, the record, and the judgment fields it confirmed.</summary>
         public Dictionary<string, Learnt> Learned { get; } = new(StringComparer.Ordinal);
@@ -302,9 +310,11 @@ public sealed class Suggestions : IDisposable
                     .OrderBy(d => d.Modified ?? 0)
                     .ThenBy(d => d.Identity, StringComparer.Ordinal)
                     .ToList();
-                var lease = Continued(previous, template.Ref, definition, saved);
+                var priors = Priors(template, judged);
+                var engineKey = priors.Count == 0 ? definition : definition + '\u0000' + string.Join('\u0001', priors.Select(p => p.Key + '\u0002' + p.Value));
+                var lease = Continued(previous, template.Ref, engineKey, saved);
                 var learning = lease is null;
-                lease ??= new Lease(Engine.LowlineEngine.Create(definition), definition);
+                lease ??= Started(definition, engineKey, priors);
                 try
                 {
                     var confirmed = judged.ToDictionary(f => f, _ => 0, StringComparer.Ordinal);
@@ -357,6 +367,39 @@ public sealed class Suggestions : IDisposable
             throw;
         }
         return Task.FromResult(new Suggestions(templates, forms, events));
+    }
+
+    /// <summary>
+    /// The priors the template carries for its judgment fields, by field in name order, as JSON for the engine: a field
+    /// that is not one of them has none.
+    /// </summary>
+    private static SortedDictionary<string, string> Priors(TemplateSnapshot template, IReadOnlyList<string> judged) =>
+        new((template.Prior ?? new Dictionary<string, JsonElement>())
+            .Where(p => judged.Contains(p.Key))
+            .ToDictionary(p => p.Key, p => p.Value.GetRawText(), StringComparer.Ordinal), StringComparer.Ordinal);
+
+    /// <summary>
+    /// A new engine on the template's form, with each of its priors put back; one the engine does not take is left out,
+    /// and why is kept to say (<see cref="PriorRefused"/>).
+    /// </summary>
+    private static Lease Started(string definition, string made, IReadOnlyDictionary<string, string> priors)
+    {
+        var engine = Engine.LowlineEngine.Create(definition);
+        var refused = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (field, prior) in priors)
+        {
+            try
+            {
+                // A field that is not judged never reaches here: what does not fit is what the prior is keyed on.
+                if (engine.RestorePrior(prior) is { } refusal)
+                    refused[field] = refusal.Kind == Engine.PriorRefusalKind.Scale ? PriorRefused.Scale : PriorRefused.DoesNotFit;
+            }
+            catch (ArgumentException)
+            {
+                refused[field] = PriorRefused.Unreadable;
+            }
+        }
+        return new Lease(engine, made, refused);
     }
 
     /// <summary>
@@ -660,6 +703,17 @@ public sealed class Suggestions : IDisposable
     public Engine.FieldReport? Report(string template, string field) =>
         _forms.TryGetValue(template, out var form) ? form.Report.GetValueOrDefault(field) : null;
 
+    /// <summary>Why the template's prior for a judgment field was not put back (<see cref="PriorRefused"/>), or null when it was or there is none.</summary>
+    public string? WhyPriorRefused(string template, string field) =>
+        _forms.TryGetValue(template, out var form) ? form.Lease.Refused.GetValueOrDefault(field) : null;
+
+    /// <summary>
+    /// A judgment field's thresholds as a prior measured on this vault's documents, described as <paramref name="source"/>
+    /// — what a template carries under `lowline.prior` for another vault — or null while its own thresholds do not stand.
+    /// </summary>
+    internal string? PriorOf(string template, string field, string source) =>
+        _forms.TryGetValue(template, out var form) ? form.Engine.Prior(field, source) : null;
+
     /// <summary>The records built for a template's documents, as the lines the engine learned from.</summary>
     internal IReadOnlyList<string> RecordsOf(string template) => _forms.TryGetValue(template, out var form) ? form.Records : [];
 
@@ -683,7 +737,7 @@ public sealed class Suggestions : IDisposable
         var typed = string.IsNullOrEmpty(request.Typed) ? null : request.Typed;
         var proposal = form.Engine.ProposeField(request.Document ?? Unsaved, held, request.Field, typed);
         if (proposal is not null && request.Roll is { } roll && Recheck.Draw(proposal, roll) is { } probability)
-            return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Check, null, null, probability, proposal.Suggestion!.Value, proposal.Promise));
+            return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Check, null, null, probability, proposal.Suggestion!.Value, proposal.Promise, proposal.Prior));
         if (proposal?.Together is { } group && request.Rolls is { } rolls
             && rolls.Any(r => r.Key != request.Field && PartnerDrawn(template, request, held, group, r.Key, r.Value)))
             return Task.FromResult<Suggestion?>(new Suggestion(null, SuggestionMode.Abstain, null, Abstention.CheckedTogether));
@@ -692,7 +746,8 @@ public sealed class Suggestions : IDisposable
                 offered.Value,
                 offered.Fit == "prefix" ? SuggestionMode.Coarse : proposal.Layer == Engine.Layer.Similar ? SuggestionMode.Memory : SuggestionMode.Key,
                 SourceOf(proposal),
-                Promise: proposal.Promise)
+                Promise: proposal.Promise,
+                Prior: proposal.Prior)
             : proposal?.Abstain == Engine.Abstain.Together
                 ? new Suggestion(null, SuggestionMode.Abstain, null, Abstention.Together)
                 : Abstain(request.Template, request.Field);
@@ -736,7 +791,9 @@ public sealed class Suggestions : IDisposable
             : report?.Key is null ? Abstention.BelowTarget
             : Abstention.Undecided;
         var replay = reason == Abstention.Undecided ? null
-            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision);
+            : new AbstainReplay(MinimumAnswered, TargetPrecision, report?.ChosenOn, report?.Closest?.Answered, report?.Closest?.Precision,
+                // Rounded down: a count on the way to the minimum never reads as having reached it.
+                report is { Closest: null, EffectiveAnswered: >= 1 } below ? (int)below.EffectiveAnswered : null);
         return new Suggestion(null, SuggestionMode.Abstain, null, reason, Confirmed: confirmed, Replay: replay);
     }
 
@@ -746,8 +803,11 @@ public sealed class Suggestions : IDisposable
     /// </summary>
     public string? WhyNoReplay(string template, string field)
     {
-        if (!_forms.ContainsKey(template) || _templates[template].Suggest?.Contains(field) != true) return null;
-        return Report(template, field) switch
+        if (!_forms.TryGetValue(template, out var form) || _templates[template].Suggest?.Contains(field) != true) return null;
+        // A field a template prior answers is reported before its own thresholds were ever chosen: until they were, that
+        // report says nothing of its own replay.
+        var report = Report(template, field) is { Prior: not null } && form.Tuning is null ? null : Report(template, field);
+        return report switch
         {
             { Key: not null } => null,
             { Lookups: var lookups } when lookups >= MinimumAnswered => Abstention.BelowTarget,

@@ -1,5 +1,6 @@
 // Every user-facing string lives here, so a change of UI language touches one file.
 import type { FieldEdit, TemplateProblem } from './documents.js'
+import type { FieldStart } from './sample-packs.js'
 import type { AbstainReplay, Abstention, FieldCurve, TypedReplay } from './projection.js'
 /** How a replay did: the share of lookups given a suggestion, the share right, and what to expect next. */
 interface Replayed {
@@ -40,7 +41,7 @@ const belowTarget = (learned: number, r: AbstainReplay) =>
   r.chosenOn === null
     ? `확정한 ${learned}건으로는 아직 저장된 기록을 다시 맞혀 보지 않았습니다. ${waitsFor(r)}`
     : r.answered === null || r.precision === null
-      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 답한 것이 아직 ${r.minimum}번에 못 미칩니다. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
+      ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.reached === null ? `답한 것이 아직 ${r.minimum}번에 못 미칩니다` : `아직 ${r.reached}번 답한 셈입니다`}. 적어도 ${r.minimum}번 답하고 그중 ${percent(r.target)} 이상 맞아야 제안합니다.`
       : r.precision < r.target
         ? `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았습니다. ${percent(r.target)} 이상이어야 제안합니다.`
         : `저장된 기록 ${r.chosenOn}건을 다시 맞혀 보니 함께 확정된 값이 ${r.answered}번 답해 ${percent(r.precision)} 맞았지만, 그 가운데 일부 구간이 ${percent(r.target)}에 못 미쳐 아직 제안하지 않습니다.`
@@ -224,6 +225,88 @@ export const strings = {
   unsavedKeep: '계속 편집',
   removedOutside: '이 파일이 밖에서 지워졌습니다. 저장하면 다시 만듭니다.',
   makeTemplate: '새 서식 만들기',
+  // Sample packs (packs-view.ts): templates — and the records of the lists their forms name — brought into the vault as plain files.
+  packsTitle: '견본에서 서식 더하기',
+  packsList: '견본 팩',
+  packsReading: '볼트를 읽는 중 — 이미 들어온 것을 보고 남은 것만 들입니다',
+  packsReadFailed: '볼트를 읽지 못해 무엇이 이미 들어와 있는지 알 수 없습니다. 아무것도 쓰지 않았습니다.',
+  packsReadAgain: '다시 읽기',
+  packTemplates: (n: number) => `서식 ${n}`,
+  packsElsewhere: '다른 곳에서',
+  packOpenFolder: '폴더에서 팩 열기…',
+  packOpenFolderMore: '누가 보내 준 팩 폴더(서식 · 기록 파일)를 엽니다.',
+  packOpenFolderTitle: '견본 팩 폴더 고르기',
+  packFolderEmpty: (name: string) => `「${name}」에는 서식이 없습니다`,
+  packFolderUnreadable: '이 폴더의 팩을 읽을 수 없습니다',
+  packWhatIsPack: '팩은 서식 파일(.fd.md)과, 다른 서식이 고르는 목록의 기록(.md)이 든 폴더입니다. templates/ · records/ 폴더로 나눠도, 한 폴더에 함께 두어도 됩니다.',
+  packWhatIsPackMore: '아무것도 들이지 않았습니다. 다른 폴더를 고르거나 앱에 실린 견본으로 돌아가세요.',
+  packOtherFolder: '다른 폴더 고르기…',
+  packBackToList: '견본 목록으로',
+  packJsonUnreadable: (why: string) => `pack.json을 읽을 수 없습니다 — ${why}`,
+  packTemplateUnreadable: (file: string, why: string) => `서식 「${file}」을(를) 읽을 수 없습니다 — ${why}`,
+  packFolderUnread: (n: number) => `이 폴더의 파일 ${n.toLocaleString('ko-KR')}개는 읽지 않았습니다 — 너무 크거나 글 파일이 아닙니다. 들이는 것은 아래 파일뿐입니다.`,
+  packRecords: (n: number) => `기준 기록 ${n.toLocaleString('ko-KR')}건`,
+  packHasPrior: '견본 문턱',
+  packHasOff: '제안 꺼짐',
+  packFilesHeading: '볼트에 들어오는 파일',
+  packStartHeading: '제안은 어떻게 시작하나',
+  packTemplatePath: (file: string) => `서식/${file}`,
+  packRecordPath: (file: string) => `문서/${file}`,
+  packNameTaken: (name: string) => ` — 이미 있는 「${name}」 옆에 번호를 붙여`,
+  packReferredTemplate: '기준 서식',
+  packFields: (n: number) => `칸 ${n}`,
+  packRecord: '기록',
+  packMoreRecords: (n: number, templates: string[]) => `그 밖에 기록 ${n.toLocaleString('ko-KR')}건 — 모두 「${templates.join('」 · 「')}」 문서로 들어옵니다`,
+  packNoJudged: '이 팩의 서식에는 판단 칸이 없습니다 — 제안 없이 기록만 씁니다.',
+  packColField: '판단 칸',
+  packColTemplate: '서식',
+  packColStart: '처음 제안은',
+  packColPromise: '약속',
+  packStart: (start: FieldStart) =>
+    start.kind === 'off'
+      ? '제안하지 않음 — 사람에 관한 칸이라 꺼진 채 들어옵니다. 서식 화면에서 켤 수 있습니다.'
+      : start.kind === 'prior'
+        ? `${start.source}에서 잰 문턱으로`
+        : '이 볼트에서 확정한 기록이 쌓인 뒤부터',
+  packNoPromise: '아직 없음',
+  packCoarsePromise: '분류만',
+  packPriorNote: '견본 기록은 이 볼트에 들어오지 않습니다. 견본에서 잰 문턱만 서식 파일에 실립니다.',
+  packPriorNoteMore:
+    '제안은 이 볼트에서 사람이 확정한 기록으로 배웁니다. 칸마다 자기 문턱이 서면 그것으로 바뀌고, 그때까지 약속 옆에 「견본 기록에서 잰 약속」이라고 밝힙니다.',
+  packRecordsNote: (template: string, n: number) =>
+    `「${template}」 기록 ${n.toLocaleString('ko-KR')}건은 이 볼트의 문서가 됩니다. 고치거나 지워도 되고, 들인 뒤에는 팩과 이어지지 않습니다.`,
+  packPartlyIn: (templates: number, records: number, left: number) =>
+    `이미 들어와 있는 것(서식 ${templates} · 기록 ${records.toLocaleString('ko-KR')}건)은 다시 쓰지 않고, 남은 파일 ${left.toLocaleString('ko-KR')}개만 씁니다.`,
+  packAllIn: '이 팩은 이미 모두 들어와 있습니다.',
+  packBringIn: '볼트에 들이기',
+  packWhere: '서식/ · 문서/ 아래에 보통 파일로 들어옵니다',
+  packTakenTitle: '같은 이름의 서식이 있습니다',
+  packTakenBody: (names: string[]) => `이 볼트에 「${names.join('」 · 「')}」이(가) 이미 있습니다. 들이는 서식은 다른 서식입니다.`,
+  packBeside: '옆에 두기 — 이름에 번호를 붙여 들입니다',
+  packBesideMore: '있던 서식과 문서는 그대로입니다. 이름은 나중에 바꿀 수 있습니다.',
+  packSkip: '그 서식은 빼고 들이기',
+  packSkipMore: '빼는 서식의 기록도 들이지 않습니다. 그 서식을 가리키는 칸은 고를 문서가 없게 됩니다.',
+  packWritingTitle: (pack: string) => `「${pack}」 들이는 중`,
+  packWritingCount: (written: number, total: number) => `파일 ${written.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')}`,
+  packStopNote: '멈추면 쓴 파일은 그대로 남고, 무엇이 들어왔는지 알려 드립니다.',
+  packStop: '멈추기',
+  packStoppedTitle: '멈췄습니다',
+  packFailedTitle: (left: number) => `파일 ${left.toLocaleString('ko-KR')}개를 쓰지 못했습니다`,
+  packEndedBody: (written: number, left: number) =>
+    `파일 ${written.toLocaleString('ko-KR')}개는 들어왔고 ${left.toLocaleString('ko-KR')}개는 쓰지 않았습니다. 들어온 것은 지우지 않았습니다 — 다시 하면 남은 것만 씁니다.`,
+  packWriteIo: '볼트 폴더에 쓸 수 없습니다. 동기화 프로그램이 폴더를 잠갔거나, 폴더가 읽기 전용일 수 있습니다 — 동기화가 끝난 뒤 다시 해 보세요.',
+  packKeepWritten: '들어온 것만 두기',
+  packWriteRest: '남은 파일 쓰기',
+  packImported: (pack: string, judged: readonly { label: string; start: FieldStart }[]) => {
+    const said = [`「${pack}」을(를) 들였습니다 — 첫 문서를 써 보세요.`]
+    for (const { label, start } of judged)
+      if (start.kind === 'prior') said.push(`「${label}」 칸은 처음부터 제안합니다 — ${start.source}에서 잰 문턱으로, 약속 옆에 그렇게 밝힙니다. 이 볼트의 기록으로 문턱이 서면 그것으로 바뀝니다.`)
+    const own = judged.filter((j) => j.start.kind === 'own').map((j) => `「${j.label}」`)
+    if (own.length) said.push(`${own.join(' · ')} 칸은 이 볼트에서 확정한 기록이 쌓인 뒤부터 제안합니다.`)
+    const off = judged.filter((j) => j.start.kind === 'off').map((j) => `「${j.label}」`)
+    if (off.length) said.push(`${off.join(' · ')} 칸은 사람에 관한 판단이라 제안이 꺼진 채 들어왔습니다.`)
+    return said.join(' ')
+  },
   newTemplateName: '새 서식',
   noTemplates: '서식이 없습니다. 새 서식을 만드세요.',
   templateSource: '서식 원문',
@@ -274,6 +357,14 @@ export const strings = {
             ? `칸 "${p.field}"의 "<-> ${p.target}"(여러 문서를 가리킴)은 아직 읽지 않습니다 — 이 칸은 적힌 타입 그대로 쓰입니다. 한 문서를 가리키려면 "->"를 쓰세요.`
           : p.kind === 'stray-values'
             ? `문서 ${p.count}건에 칸 "${p.name}"의 값이 있는데 이 서식에는 그 칸이 없습니다. 값은 파일에 남지만 표와 제안에서 빠집니다 — 보이는 이름만 바꾸려면 칸 이름은 두고 칸 목록의 "이름 바꾸기"를 쓰세요.`
+          : p.kind === 'unknown-prior'
+            ? `lowline.prior의 "${p.name}"은(는) 이 서식의 판단 칸이 아니라 쓰이지 않습니다 — 견본 기록에서 잰 문턱은 제안 받는 칸에만 씁니다.`
+          : p.kind === 'old-prior'
+            ? `lowline.prior의 "${p.name}"은(는) 옛 꼴이라 쓰지 않습니다 — 점수 눈금(scale)이 적혀 있지 않습니다. 견본 기록에서 다시 잰 것으로 바꾸거나 지우세요.`
+          : p.kind === 'invalid-prior'
+            ? p.name
+              ? `lowline.prior의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 견본 기록에서 잰 문턱과 그 약속(promises)이 함께 있어야 합니다.`
+              : `lowline.prior를 읽을 수 없어 쓰지 않습니다 — 판단 칸 이름 아래에 견본 기록에서 잰 문턱을 적습니다.`
             : `서식 앞부분에 판단 칸으로 적은 "${p.name}"은(는) 이 서식의 칸이 아니라 제안이 켜지지 않습니다.`,
   judgmentFields: (labels: string[]) => `제안 받는 칸: ${labels.join(', ')}`,
   // `cases`: the document has "비슷한 사례" below, where the person can look at other documents' values themselves.
@@ -467,6 +558,19 @@ export const strings = {
         : '저장된 기록을 순서대로 다시 물어 제안 기준을 고르는 중입니다 — 끝나면 여기에 나타납니다.',
   // Shown after what the field's replay said before, while one over its grown history chooses again.
   learningRechoosing: '(기록이 늘어 다시 고르는 중 — 끝나면 바뀝니다)',
+  // A field answered from the template's `lowline.prior` while its own strengths do not stand — or why the prior is not used.
+  learningPrior: (prior: NonNullable<FieldCurve['prior']>) =>
+    prior.refused
+      ? `서식에 실린 견본 문턱을 쓰지 못합니다 — ${
+          {
+            scale: '이 판의 제안 엔진과 다른 점수 눈금으로 잰 것입니다. 견본 기록에서 다시 재야 합니다.',
+            'does-not-fit': '이 서식에 없는 칸을 단서로 삼습니다.',
+            unreadable: '적힌 꼴을 읽을 수 없습니다.',
+          }[prior.refused]
+        }`
+      : `이 볼트의 기록으로 문턱이 서기 전까지, 견본 기록(${prior.source ?? ''}${prior.records ? ` · ${prior.records.toLocaleString('ko-KR')}건` : ''})에서 잰 문턱으로 제안합니다${
+          typeof prior.promise === 'number' ? ` — 견본에서 잰 약속 ${Math.round(prior.promise * 100)}%` : ''
+        }. 자기 문턱이 서면 그것으로 바뀝니다.`,
   // One in 1/rate suggestions is held back to check it; until enough checks gather, every confirmed value counts.
   learningCounting: ({ counting, checks, countOnFrom, rate }: { counting: 'settled' | 'unprompted'; checks: number; countOnFrom: number; rate: number }) =>
     `확인용(제안 없이 직접 입력 — ${Math.round(1 / rate)}번에 한 번) ${checks}건. ` +
@@ -527,6 +631,8 @@ export const strings = {
   suggestionKey: (value: string) => `제안 · 함께 확정된 값: ${value}`,
   // A value a similar record confirmed, where none settled alongside answered: the record, by its name, is the evidence.
   suggestionSimilar: (record: string) => `제안 · 비슷한 기록에서: ${record}`,
+  // Beside a suggestion whose promise is a prior's (the template's `lowline.prior`), not the field's own.
+  suggestionPrior: (basis: string, source: string) => `${basis} · 견본 기록에서 잰 약속(${source})`,
   // A class, not the value: its first characters, for the person to type the rest after.
   suggestionClass: (source: string) => `${source} · 값의 앞부분(분류)만 — 고르면 이어서 칩니다`,
   // A value another program wrote into the document as a suggestion: who wrote it, as the file names them.
