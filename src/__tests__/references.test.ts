@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DocumentSnapshot, TemplateSnapshot } from '../projection.js'
-import { documentNames, emptyReferenceNotes, namedEvidence, referenceTargetsOf, referenceChoices, referringDocuments, referringTable, withReferenceNames } from '../references.js'
+import { templateSnapshot } from '../projection.js'
+import { asDrawn, documentNames, emptyReferenceNotes, namedEvidence, referenceTargetsOf, referenceChoices, referringDocuments, referringTable, knownDocuments, withKnownReferences, withReferenceNames } from '../references.js'
 
 const field = (name: string, reference?: string) => ({ name, label: name, type: 'select', multiple: false, options: [], ...(reference ? { reference } : {}) })
 const customer: TemplateSnapshot = { ref: 'customer@2', fields: [field('등급')], suggest: [], schema: {} }
@@ -176,5 +177,52 @@ describe('referenceChoices with a template that says which fields describe its d
     const choices = referenceChoices(record, [kind(['정의', '제외']), record], kinds, names, {})
     expect(choices['분류'][0].description).toBe('정의: 살아 있는 것 · 쓰지 않을 때: 가공한 것')
     expect(choices['분류'][1]).toEqual({ value: 'k-2', label: '02 나' })
+  })
+})
+
+describe('a reference field holding a text written before it named documents', () => {
+  const known = (path: string, id: string, ...knownAs: string[]): DocumentSnapshot => ({ ...doc(path, id, 'customer@2'), knownAs })
+  const held = [known('문서/가나상사.md', 'c-1', '가나상사', '㈜가나상사'), known('문서/한빛.md', 'c-2', '한빛', '중앙'), known('문서/중앙.md', 'c-3', '중앙')]
+  const read = (value: unknown, documents = held) => withKnownReferences({ 고객: value, 분류: '가나상사' }, inquiry, knownDocuments(documents))
+
+  it('is read as the one document known as that text, however it was written there', () => {
+    expect(read('가나상사')).toEqual({ 고객: 'c-1', 분류: '가나상사' })
+    expect(read(' ㈜가나상사 ')).toEqual({ 고객: 'c-1', 분류: '가나상사' })
+    expect(read(1004, [known('문서/천사.md', 'c-4', '1004')])).toEqual({ 고객: 'c-4', 분류: '가나상사' })
+  })
+
+  it('is left as written when two documents, or none, are known as it', () => {
+    const values = { 고객: '중앙' }
+    expect(withKnownReferences(values, inquiry, knownDocuments(held))).toBe(values)
+    expect(read('없는 곳')).toEqual({ 고객: '없는 곳', 분류: '가나상사' })
+    // The same text in another template's document says nothing here.
+    expect(read('가나상사', [{ ...held[0], template: 'supplier@1' }])).toEqual({ 고객: '가나상사', 분류: '가나상사' })
+  })
+
+  it('still names its document while a copy made outside the app holds the same id', () => {
+    expect(read('가나상사', [...held, { ...held[0], path: '문서/가나상사 - 복사본.md' }]).고객).toBe('c-1')
+  })
+
+  it('is an id first: a document whose id another is known as is the one named', () => {
+    expect(read('c-2', [...held, known('문서/새.md', 'c-9', 'c-2')]).고객).toBe('c-2')
+  })
+
+  it('is found again by that text when a person types or pastes it as a name, after the names documents have', () => {
+    expect(documentNames(held).idOf('customer', '㈜가나상사')).toBe('c-1')
+    expect(documentNames(held).idOf('customer', '중앙')).toBe('c-3') // a file has that name
+  })
+})
+
+describe('asDrawn', () => {
+  const now = templateSnapshot('---\nid: inquiry\nversion: 2\n---\n@고객 -> customer: [select]\n\n@내용: [text]')
+
+  it('takes no document for a field the document still draws as text', () => {
+    const drawn = asDrawn(now, '---\ntemplate: inquiry@1\n고객: 가나상사\n---\n@고객: [text]\n\n@내용: [text]')!
+    expect(drawn.fields.map((f) => f.reference)).toEqual([undefined, undefined])
+    expect(referenceChoices(drawn, [customer, now], documents, names, {})).toEqual({})
+  })
+
+  it('is the template itself when the document draws its references as they are', () => {
+    expect(asDrawn(now, '@고객 -> customer: [select]')).toBe(now)
   })
 })

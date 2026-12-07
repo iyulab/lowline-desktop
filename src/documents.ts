@@ -134,6 +134,17 @@ export function setDocumentId(documentSource: string, id: string): string {
   return updateFrontMatter(documentSource, { lowline: { ...rest, id } })
 }
 
+/**
+ * A copy of a document made a document of its own, with the id `id`. The texts other documents wrote for the one it was
+ * copied from (`lowline.known-as`) stay with that one: on both, they would say neither.
+ */
+export function separateDocument(documentSource: string, id: string): string {
+  const lowline = readFrontMatter(documentSource)?.frontMatter.data.lowline
+  const own = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
+  const { [KNOWN_AS]: _, ...rest } = own
+  return updateFrontMatter(documentSource, { lowline: { ...rest, id } })
+}
+
 /** Records new field values in an existing document; the body stays as it is. */
 export function updateDocument(documentSource: string, values: FieldValues): string {
   return updateFrontMatter(documentSource, valueChanges(values))
@@ -143,23 +154,37 @@ export function updateDocument(documentSource: string, values: FieldValues): str
  * A document's template reference, id and values, read from its front matter alone — and `proposed`, the judgment fields
  * whose value another program wrote as a suggestion rather than a person's decision (`lowline.proposed`: field → who
  * wrote it, shown to the person; empty when not said). A value under it is not learned from until a person settles it.
+ * `knownAs` is what other documents wrote for this one before they named it by its id (`lowline.known-as`).
  */
 export function documentFrontMatter(documentSource: string): {
   template?: string
   id?: string
   values: Record<string, unknown>
   proposed?: Record<string, string>
+  knownAs?: string[]
 } {
   const { template, lowline, ...values } = readFrontMatter(documentSource)?.frontMatter.data ?? {}
   const own = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
   const id = own.id
   const proposed = proposedOf(own.proposed)
+  const knownAs = knownAsOf(own[KNOWN_AS])
   return {
     ...(typeof template === 'string' ? { template } : {}),
     ...(typeof id === 'string' && id ? { id } : {}),
     values,
     ...(proposed ? { proposed } : {}),
+    ...(knownAs.length > 0 ? { knownAs } : {}),
   }
+}
+
+const KNOWN_AS = 'known-as'
+
+/** `lowline.known-as` as texts: one text or a list of them, a number read as it is written; anything else says nothing. */
+function knownAsOf(written: unknown): string[] {
+  const texts = (Array.isArray(written) ? written : [written])
+    .filter((t) => typeof t === 'string' || typeof t === 'number')
+    .map((t) => String(t).trim())
+  return [...new Set(texts.filter((t) => t !== ''))]
 }
 
 /**

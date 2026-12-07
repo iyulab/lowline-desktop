@@ -12,6 +12,7 @@ import {
   settleProposed,
   fieldValues,
   newDocument,
+  separateDocument,
   setDocumentId,
   optionsText,
   setOptions,
@@ -590,5 +591,23 @@ describe('a document written with its front matter alone', () => {
     expect(documentFrontMatter(filled)).toEqual({ template: 'intake@1', values: { 요청: '밖에서 쓴 요청' } })
     expect(parseFormdown(filled).forms.map((f) => f.name)).toEqual(['요청', '담당'])
     expect(updateDocument(filled, { 요청: '밖에서 쓴 요청', 담당: '장비' }).endsWith('@담당: [select options="장비,인사"]\n')).toBe(true)
+  })
+})
+
+describe('what a document is known as', () => {
+  const source = (written: string) => `---\ntemplate: customer@1\nlowline:\n  id: c-1\n  known-as: ${written}\n---\n@이름: [text]`
+
+  it('reads one text or a list of them, each once', () => {
+    expect(documentFrontMatter(source('[가나상사, " ㈜가나상사 ", 가나상사, 1004]')).knownAs).toEqual(['가나상사', '㈜가나상사', '1004'])
+    expect(documentFrontMatter(source('가나상사')).knownAs).toEqual(['가나상사'])
+    for (const nothing of ['', '[]', '{ a: 1 }', 'true']) expect(documentFrontMatter(source(nothing)).knownAs).toBeUndefined()
+  })
+
+  it('stays through a save, and with the original when a copy becomes a document of its own', () => {
+    const saved = updateDocument(source('[가나상사]'), { 이름: '가나상사' })
+    expect(documentFrontMatter(saved).knownAs).toEqual(['가나상사'])
+    const separate = documentFrontMatter(separateDocument(saved, 'c-2'))
+    expect(separate).toMatchObject({ id: 'c-2', values: { 이름: '가나상사' } })
+    expect(separate.knownAs).toBeUndefined()
   })
 })

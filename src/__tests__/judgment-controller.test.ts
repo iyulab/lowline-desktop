@@ -52,7 +52,7 @@ function setUp() {
   let values: FieldValues = {}
   const controller = new JudgmentController(
     { addController() {}, removeController() {}, requestUpdate() {}, updateComplete: Promise.resolve(true) },
-    { draft: () => ({ templateRef: 't', id: 'd1' }), values: () => values, sourceOf: () => '', hasCases: () => false },
+    { draft: () => ({ templateRef: 't', id: 'd1' }), values: () => values, asRead: (v) => v, sourceOf: () => '', hasCases: () => false },
   )
   controller.template = template
   const ask = () => (controller as unknown as { suggest(): Promise<void> }).suggest()

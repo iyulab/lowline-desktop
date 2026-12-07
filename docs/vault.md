@@ -103,6 +103,20 @@ lowline:
 ---
 ```
 
+A field that was text before it named documents leaves its earlier documents holding text — `고객: 가나상사`. The document that text stands for can say so, under `lowline.known-as` in its own front matter, with every way it was written:
+
+```yaml
+---
+template: customer@1
+lowline:
+  id: c2a7e3f0-41d2-4b8e-9f3a-6d0e1b5c7a92
+  known-as: [가나상사, ㈜가나상사]
+이름: 가나상사
+---
+```
+
+A reference field holding one of those texts is read as naming that document everywhere the vault is read — the table and its filters, questions, suggestions, the documents listed under it — and the files holding the text are not changed. A value that is a document's id is that document, whatever others are known as; a text two documents of the template are known as names neither. A document written while the field was text opens with the text as written; **Move to the version now** writes the id in its place, and so does saving a document that already draws the field as a choice. What the app writes for a reference field is always an id. A copy that becomes a document of its own leaves these texts to its original.
+
 A value naming a document the vault does not have is kept as it is, and shown as missing with the start of its id. A document that others name — a customer named by inquiries, a requisition named by its items — lists them under it as a table for each template that can name it, the latest first: each by its name, then that template's fields but the one naming it. A row opens its document in its own template's place, and **New** beside the table starts one there naming this document — the rows of a paper form's table, each a document of its own. The templates fields refer to lead the sidebar, in a group of their own; nothing else marks them.
 
 ## Tables, finding and importing
@@ -113,6 +127,6 @@ A date field holds a date as written (`2026-01-15`, or `2026-01-15T09:30` with a
 
 A template's list of documents finds them by their names or by the words of their values — a value's line that matched is shown beside it. An open document shows, when asked, the documents of its template most like it, leaving out those whose values are still in doubt. The words are looked up in an index of the documents' values (FluxIndex, character pairs for Korean, no model). These similar documents are for a person to look at, each with the value it confirmed in the template's judgment fields; they never fill in a field and are never suggested from.
 
-Existing records come in by pasting rows copied from a spreadsheet — the first row names the columns — so suggestions have confirmed values to learn from on the first day. A column for a field that refers to another template's documents names them by name — the document's file name, or the name after the day the app put before it — and each row comes in holding the id of the document it names; a name no document of that template has, or two have, comes in as written and is listed before anything is written.
+Existing records come in by pasting rows copied from a spreadsheet — the first row names the columns — so suggestions have confirmed values to learn from on the first day. A column for a field that refers to another template's documents names them by name — the document's file name, the name after the day the app put before it, or else a text it is known as — and each row comes in holding the id of the document it names; a name no document of that template has, or two have, comes in as written and is listed before anything is written.
 
 With a model set up for the chat, records also come in from text that is not a table — mail, notes, a document's pages, up to 4,000 characters at a time: the model reads them into the template's fields a few records at a time, nothing guessed, a choice only when the text says which. How far it has got is shown, and reading can be stopped, keeping what was read; on a computer's processor alone it takes about half a minute for every few records. The records it read are shown, field by field, before anything is written, and come in as rows pasted from a spreadsheet do. A value the model gave a judgment field comes in as its suggestion (`lowline.proposed`, written by "채팅(<model>)"): it is offered in the field and not learned from until a person decides it. Values in the other fields are the document's own once brought in.

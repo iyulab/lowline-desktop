@@ -113,6 +113,11 @@ export interface DocumentSnapshot {
    * document and the table, but suggestions do not learn from it, and the field is not settled until a person decides it.
    */
   proposed?: string[]
+  /**
+   * What other documents wrote for it before they named it by its id (`lowline.known-as`): a reference field holding one
+   * of these names it (references.ts). The UI's to read — the sidecar is handed the ids.
+   */
+  knownAs?: string[]
 }
 
 export interface VaultSnapshot {
@@ -302,7 +307,7 @@ function describeFields(data: Record<string, unknown> | undefined, fields: Templ
 
 /** A document's template and values, or undefined when it names no template. */
 export function documentSnapshot(path: string, source: string, modified?: number): DocumentSnapshot | undefined {
-  const { template, id, values, proposed } = documentFrontMatter(source)
+  const { template, id, values, proposed, knownAs } = documentFrontMatter(source)
   if (!template) return undefined
   // A mark on a field holding no value says nothing.
   const marked = Object.keys(proposed ?? {}).filter((f) => holdsValue(values[f]))
@@ -314,6 +319,7 @@ export function documentSnapshot(path: string, source: string, modified?: number
     ...(modified ? { modified } : {}),
     ...(id ? {} : { outside: true }),
     ...(marked.length > 0 ? { proposed: marked } : {}),
+    ...(knownAs ? { knownAs } : {}),
   }
 }
 

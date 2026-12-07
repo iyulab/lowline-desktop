@@ -5,6 +5,7 @@ import { parseEvents, type SuggestionEvent } from './events.js'
 import { currentRefs, revisedRef } from './template-revision.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot, type TemplateSnapshot } from './projection.js'
 import { ReadCache } from './read-cache.js'
+import { knownDocuments, withKnownReferences } from './references.js'
 import { SharedRun } from './shared-run.js'
 import type { TemplateItem } from './template-scope.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -172,6 +173,14 @@ async function readNow(): Promise<ReadVault> {
     const document = { ...read, template, ...(template !== read.template ? { writtenWith: read.template } : {}) }
     documents.push(conflicted.has(entry.path) ? { ...document, conflicted: true } : document)
   })
+  // A reference field written as text before it named documents is read as the document known as that text: the table,
+  // questions, suggestions and what refers to a document all see the id.
+  const known = knownDocuments(documents)
+  const referring = new Map(templates.filter((t) => t.fields.some((f) => f.reference)).map((t) => [t.ref, t]))
+  documents.forEach((document, i) => {
+    const values = withKnownReferences(document.values, referring.get(document.template), known)
+    if (values !== document.values) documents[i] = { ...document, values }
+  })
   const events = eventValues.flatMap((parsed) => parsed ?? []).map((e) => (e.template ? { ...e, template: revisedRef(e.template, current) } : e))
   return { templates, names, templateItems, documents, documentEntries: listed[1], events }
 }
@@ -198,8 +207,9 @@ export async function syncVault(change?: VaultChanged) {
   await sidecarReady()
   const read = await readVault()
   performance.mark('vault:ingest')
-  // The revision a document's file names is the UI's to say; the sidecar reads every document as its template's now.
-  const documents = read.documents.map(({ writtenWith: _, ...document }) => document)
+  // The revision a document's file names and what it is known as are the UI's to read; the sidecar reads every document as
+  // its template's now, naming others by their ids.
+  const documents = read.documents.map(({ writtenWith: _, knownAs: __, ...document }) => document)
   const ingest = await host.ingest({ templates: read.templates, documents, events: read.events })
   performance.measure('vault:ingest', 'vault:ingest')
   return { ...read, ingest }
