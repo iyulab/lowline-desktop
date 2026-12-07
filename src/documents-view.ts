@@ -37,7 +37,7 @@ import type { UnlistenFn } from '@tauri-apps/api/event'
 import { failureKind, host, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
 import { readVault, syncVault, onVaultChanged } from './vault-snapshot.js'
 import { documentsOf, newestFirst, type TemplateItem } from './template-scope.js'
-import { createDocumentFile } from './document-files.js'
+import { createDocumentFile, createNamedFile } from './document-files.js'
 import type { ModelSettings } from './settings.js'
 import { conflictLabels, conflictNoticeFor, conflictOf, isCopy, noteFor } from './conflicts.js'
 import { found, matchingLine, shownName, type Found } from './cases.js'
@@ -538,7 +538,7 @@ export class LlDocuments extends LitElement {
         if (!path) throw new Error(strings.referenceNone(ref.name))
         const templateSource = await vault.read(path)
         id = newDocumentId()
-        await this.createDocument(newDocument(templateSource, namedValues(templateSource, name), id), name)
+        await createNamedFile(this.vaultInfo.documentsDir, newDocument(templateSource, namedValues(templateSource, name), id), name)
         await this.refresh()
         this.message = strings.referenceMade(ref.name, name)
       }

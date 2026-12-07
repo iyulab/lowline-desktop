@@ -488,6 +488,52 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '주문')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'makes a text field whose values come back name documents, one per value, leaving earlier documents as written'(app, vault) {
+    const VISIT = { name: '상담', ref: 'consult@1', path: '서식/상담.fd.md' }
+    const body = '# 상담\n\n@고객: [text]\n\n@내용: [text]\n'
+    const template = `---\nid: consult\nversion: 1\n---\n${body}`
+    // Twenty-one values; the first three are in three documents each, the second another spelling of the first.
+    const customers = ['가나상사', '㈜가나상사', '다라물산', ...Array.from({ length: 18 }, (_, i) => `손님 ${i + 1}`)]
+    const written = customers.flatMap((c, i) => Array(i < 3 ? 3 : 1).fill(c))
+    const documents = written.map((c, i) => [
+      join(vault, '문서', `상담-${i}.md`),
+      `---\ntemplate: consult@1\n고객: ${c}\nlowline:\n  id: consult-${i}\n---\n${body}`,
+    ])
+    const files = [[join(vault, VISIT.path), template], ...documents]
+    const before = new Set([...(await readdir(join(vault, '서식'))), ...(await readdir(join(vault, '문서')))])
+    for (const [file, text] of files) await writeFile(file, text)
+    const own = new Set(files.map(([f]) => f))
+    const made = async (dir) => (await readdir(join(vault, dir))).filter((f) => !before.has(f) && !own.has(join(vault, dir, f)))
+    try {
+      await app.tabOf(VISIT, '서식', { timeoutMs: 30_000 })
+      await app.click('dc-button', '기준 서식으로…')
+      await app.click('dc-checkbox[aria-label="가나상사 합칠 값으로 고르기"]')
+      await app.click('dc-checkbox[aria-label="㈜가나상사 합칠 값으로 고르기"]')
+      await app.click('dc-button', '고른 2개를 한 문서로')
+      await app.click('dc-button', '문서 20건 만들기')
+      await app.cdp.waitFor(`__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'what was made said, with the way back', { timeoutMs: 30_000 })
+
+      assert.deepEqual(await made('서식'), ['고객.fd.md'], 'one template made')
+      assert.equal((await made('문서')).length, 20, 'a document for each value, two spellings in one')
+      const customer = await readFile(join(vault, '문서', '가나상사.md'), 'utf8')
+      assert.match(customer, /known-as:\s+- 가나상사\s+- ㈜가나상사/, 'the document says how it was written')
+      const now = await readFile(join(vault, VISIT.path), 'utf8')
+      assert.ok(now.includes('version: 2') && now.includes('@고객 -> 고객: [select]'), `the field names documents: ${now}`)
+      for (const [file, text] of documents) assert.equal(await readFile(file, 'utf8'), text, 'an earlier document is as it was')
+
+      await app.click('dc-button', '되돌리기 — 글 칸으로')
+      await app.cdp.waitFor(`__e2e.one('dc-button', '기준 서식으로…')`, 'the field text again', { timeoutMs: 15_000 })
+      assert.equal(await readFile(join(vault, VISIT.path), 'utf8'), template, 'the template is as it was')
+      assert.equal((await made('문서')).length, 20, 'what was made stays')
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      for (const dir of ['서식', '문서']) files.push(...(await made(dir)).map((f) => [join(vault, dir, f)]))
+      await Promise.all(files.map(([f]) => rm(f, { force: true })))
+    }
+    await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '상담')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
+  },
+
   async 'narrows a field referring to many documents by typing part of a name, keeping the id'(app, vault) {
     const SHOP = { name: '업소', ref: 'shop@1', path: '서식/업소.fd.md' }
     const VISIT = { name: '점검', ref: 'visit@1', path: '서식/점검.fd.md' }

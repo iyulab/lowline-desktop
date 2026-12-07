@@ -26,6 +26,8 @@ import {
   type SourceFix,
 } from './documents.js'
 import { readVault, onVaultChanged } from './vault-snapshot.js'
+import { promotedTemplate, repeatedFields, type RepeatedField } from './promotion.js'
+import type { Promoted } from './promote-dialog.js'
 import { templateId, templateVersion } from './template-revision.js'
 import { judgedFields, judgedWithoutClues, type DocumentSnapshot } from './projection.js'
 import type { TemplateItem } from './template-scope.js'
@@ -33,6 +35,7 @@ import './rename-control.js'
 import './delete-control.js'
 import './keep-copy-control.js'
 import './chat-panel.js'
+import './promote-dialog.js'
 import type { ModelSettings } from './settings.js'
 import { conflictNoticeFor, conflictOf, isCopy } from './conflicts.js'
 import { describeError } from './errors.js'
@@ -40,12 +43,15 @@ import { confirmDiscard, markUnsaved } from './unsaved.js'
 import { deleteFile, keepConflictCopy } from './file-lifecycle.js'
 import { strings } from './strings.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
-import { failureKind, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultInfo } from './vault-client.js'
+import { failureKind, removedBy, Saves, touches, vault, type VaultChanged, type VaultEntry, type VaultFailure, type VaultInfo } from './vault-client.js'
 
 /** What a template's file name ends with. */
 const TEMPLATE_SUFFIX = '.fd.md'
 
 type Revision = ReturnType<LlTemplates['revision']>
+
+/** The open template is not what it was read as. */
+const changedOutside: VaultFailure = { kind: 'changed-outside', message: 'the template changed' }
 
 /** A template: its Formdown source next to a live preview, saved in place. */
 @customElement('ll-templates')
@@ -171,6 +177,24 @@ export class LlTemplates extends LitElement {
       font-family: var(--dc-font-mono);
       font-size: 12px;
     }
+    .promoted {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--dc-space-2);
+      padding: var(--dc-space-2) var(--dc-space-3);
+      border: 1px solid var(--dc-color-border);
+      border-radius: var(--dc-radius-md);
+      background: var(--dc-color-surface);
+      font-size: 0.875em;
+    }
+    .promoted p {
+      flex: 1 0 100%;
+      margin: 0;
+    }
+    ll-promote {
+      display: contents;
+    }
     .revision-kept {
       margin: 0;
       font-size: 0.875em;
@@ -272,6 +296,11 @@ export class LlTemplates extends LitElement {
   private running?: Promise<void>
   /** The last save raised the revision over documents written with an earlier one: they can be shown. */
   @state() private raised = false
+  /** The text field whose values are being made documents: its sheet is open. */
+  @state() private promoting?: RepeatedField
+  /** The field last made to name documents here, until the template is edited or left: what was made, and the way back. */
+  @state() private promoted?: Promoted & { field: string; before: string; after: string }
+  private repeated?: { source: string; documents: DocumentSnapshot[]; fields: RepeatedField[] }
   /** A completion is being inserted: its own input is not completed again. */
   private completing = false
 
@@ -357,6 +386,87 @@ export class LlTemplates extends LitElement {
     this.keepRevision = false
     this.aboutRevision = false
     this.raised = false
+    this.promoting = undefined
+    this.promoted = undefined
+  }
+
+  /**
+   * The saved template's text fields whose values come back. None while it has unsaved edits: a field is made to name
+   * documents in the file, which would take them along or lose them. Counted once per save and read of the vault.
+   */
+  private repeatedNow(): RepeatedField[] {
+    if (this.dirty || isCopy(this.selected ?? '', this.entries)) return []
+    if (this.repeated?.source !== this.loaded || this.repeated.documents !== this.documents)
+      this.repeated = { source: this.loaded, documents: this.documents, fields: repeatedFields(this.loaded, this.documents) }
+    return this.repeated.fields
+  }
+
+  /** Writes `source` over the open template while its file still holds `expected`; fails when it changed outside since. */
+  private async replaceSaved(expected: string, source: string) {
+    const { selected } = this
+    if (!selected || this.loaded !== expected) throw changedOutside
+    await this.saves.run(() => vault.writeIfUnchanged(selected, expected, source))
+    this.source = source
+    this.loaded = source
+    this.dirty = false
+  }
+
+  /** The last step of making `field` name documents: the field itself, in the template's file. */
+  private async promote(field: string, target: string) {
+    const before = this.loaded
+    const after = promotedTemplate(before, field, target, this.documents)
+    if (after === undefined) throw changedOutside // it was there when the sheet opened
+    await this.replaceSaved(before, after)
+    this.promoted = { field, before, after, target, name: '', made: 0 }
+  }
+
+  private async onPromoted(e: CustomEvent<Promoted>) {
+    this.promoting = undefined
+    if (this.promoted) this.promoted = { ...this.promoted, ...e.detail }
+    this.message = ''
+    this.error = ''
+    await this.refresh()
+    this.dispatchEvent(new CustomEvent('ll-confirmed', { bubbles: true, composed: true }))
+  }
+
+  /**
+   * Makes the field text again. The template goes back to what it was — as a later revision when documents were written
+   * with the one it leaves; those hold an id where the text was, and their number is said. What was made stays.
+   */
+  private async undoPromotion() {
+    const promoted = this.promoted
+    if (!promoted || this.loaded !== promoted.after) return
+    try {
+      await this.refresh()
+      const { id, version } = templateInfo(promoted.after)
+      const own = this.documents.filter((d) => templateId(d.template) === id)
+      const since = own.filter((d) => templateVersion(d.writtenWith ?? d.template) === version && templateInfo(promoted.before).version !== version)
+      const next = since.length > 0 ? nextVersion(version) : undefined
+      await this.replaceSaved(promoted.after, next ? withVersion(promoted.before, next) : promoted.before)
+      this.promoted = undefined
+      // Read again, the field is text: a value that is a document's id is one its file holds.
+      await this.refresh()
+      const made = new Set(this.documents.filter((d) => templateId(d.template) === promoted.target).map((d) => d.id))
+      const named = this.documents.filter((d) => templateId(d.template) === id && made.has(String(d.values[promoted.field])))
+      this.message = strings.promoteUndone(promoted.name, named.length)
+    } catch (e) {
+      this.error = failureKind(e) === 'changed-outside' ? strings.changedOutsideDirty : describeError(e)
+    }
+  }
+
+  private renderPromoted() {
+    const promoted = this.promoted
+    if (!promoted || this.dirty || this.loaded !== promoted.after) return nothing
+    return html`<div class="promoted" role="status">
+      <p>${strings.promoteDone(promoted.name, promoted.made)}</p>
+      <dc-button
+        size="sm"
+        variant="secondary"
+        @click=${() => this.dispatchEvent(new CustomEvent('ll-open-template', { detail: { id: promoted.target }, bubbles: true, composed: true }))}
+        >${strings.promoteShow}</dc-button
+      >
+      <dc-button size="sm" variant="ghost" @click=${() => void this.undoPromotion()}>${strings.promoteUndo}</dc-button>
+    </div>`
   }
 
   /** Drops the unsaved edits and shows the template as it is on disk now. */
@@ -852,6 +962,16 @@ export class LlTemplates extends LitElement {
       return own.length ? html`<p class="edits">${own.map((e) => this.renderEdit(e))}</p>` : nothing
     }
     const removed = edits.filter((e) => e.kind === 'removed')
+    const repeated = new Map(this.repeatedNow().map((r) => [r.field, r]))
+    const promoteLine = (field: string) => {
+      const found = repeated.get(field)
+      if (!found) return nothing
+      const documents = found.values.reduce((n, v) => n + v.documents, 0)
+      return html`<p class="message promote">
+        ${strings.promoteLine(found.values.length, documents)}
+        <dc-button size="sm" variant="ghost" @click=${() => (this.promoting = found)}>${strings.promoteOpen}</dc-button>
+      </p>`
+    }
     const commit = (field: string) => (e: Event) => {
       const input = e.currentTarget as HTMLInputElement
       this.writeOptions(field, input.value, input)
@@ -892,6 +1012,7 @@ export class LlTemplates extends LitElement {
                   </p>`
                 : nothing}
               ${f.noClues ? html`<p class="message no-clues">${strings.fieldNoClues}</p>` : nothing}
+              ${promoteLine(f.name)}
               ${editsOf(f.name)}`,
           )}
       ${removed.map((e) => html`<p class="edits"><del>${e.field}</del> ${this.renderEdit(e)}</p>`)}
@@ -946,6 +1067,7 @@ export class LlTemplates extends LitElement {
                   @ll-keep-copy-cancel=${() => (this.originalUntrashable = false)}
                 ></ll-keep-copy>`,
               })}
+              ${this.renderPromoted()}
               ${this.renderRevision(revision)}
               ${this.renderProblems()}
               <textarea
@@ -973,6 +1095,16 @@ export class LlTemplates extends LitElement {
                   @ll-chat-draft=${(e: CustomEvent<{ source: string }>) => this.takeDraft(e.detail.source)}
                 ></ll-chat-panel>`
               : nothing}
+            <ll-promote
+              .vaultInfo=${this.vaultInfo}
+              .field=${this.promoting}
+              .finish=${(field: string, target: string) => this.promote(field, target)}
+              @ll-promoted=${(e: CustomEvent<Promoted>) => void this.onPromoted(e)}
+              @ll-promote-cancel=${() => {
+                this.promoting = undefined
+                void this.refresh()
+              }}
+            ></ll-promote>
           </div>`
         : nothing}
     `

@@ -46,6 +46,7 @@ export function documentNames(documents: readonly DocumentSnapshot[]): DocumentN
       const key = `${target}\n${name}`
       if (ids.has(key)) return ids.get(key) || undefined
       const titled = `${target}\n${fileNameTitle(name)}`
+      if (ids.has(titled)) return ids.get(titled) || undefined
       return undated.has(titled) ? undated.get(titled) || undefined : known.idOf(target, name)
     },
     nameOf: (target, id) => names.get(`${target}\n${id}`),

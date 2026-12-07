@@ -165,6 +165,39 @@ export const strings = {
   savedAsRevision: (next: string, earlier: number) =>
     `${next}판으로 저장했습니다.${earlier ? ` 앞 판으로 쓴 문서 ${earlier}건은 그대로 이 서식의 문서입니다 — 열면 본문을 ${next}판으로 옮길 수 있습니다.` : ''}`,
   reloadedOutside: '밖에서 바뀌어 다시 읽었습니다',
+  // A text field whose values come back, made a field that names documents (promotion.ts).
+  promoteLine: (values: number, documents: number) => `같은 값이 되풀이됩니다 — 값 ${values}개, 문서 ${documents}건.`,
+  promoteOpen: '기준 서식으로…',
+  promoteTitle: (label: string) => `「${label}」 칸을 기준 서식으로`,
+  promoteHelp: '값마다 문서가 하나 생기고, 이 칸은 그 문서를 고르는 칸이 됩니다.',
+  promoteName: '기준 서식 이름',
+  promoteFind: '값 찾기',
+  promoteValues: '값',
+  promoteNoMatch: '찾는 값이 없습니다',
+  promoteCount: (make: number, out: number) => `만들 문서 ${make}건${out ? ` · 뺀 값 ${out}개` : ''}`,
+  promoteMerge: (picked: number) => `고른 ${picked}개를 한 문서로`,
+  promotePick: (text: string) => `${text} 합칠 값으로 고르기`,
+  promoteAlso: (texts: string[]) => `이렇게도 적음: ${texts.join(', ')}`,
+  promoteDocuments: (n: number) => `${n}건`,
+  promoteMade: '만듦',
+  promoteOut: '빼기',
+  promoteIn: '넣기',
+  promoteSplit: '나누기',
+  promoteNote: (documents: number, outDocuments: number, name: string) =>
+    `앞서 쓴 문서 ${documents}건은 고치지 않습니다.${outDocuments ? ` 뺀 값을 적은 문서 ${outDocuments}건은 이 칸이 «없는 ${name}»으로 보입니다.` : ''}`,
+  promoteNothing: '만들 값이 없습니다. 하나 이상 넣으세요.',
+  promoteWriting: (made: number, all: number) => `${made} / ${all}건을 썼습니다. 이 서식은 마지막에 바뀝니다.`,
+  promoteFailed: (why: string, made: number) => `${why} 이 서식과 앞서 쓴 문서는 그대로입니다.${made ? ` 만든 ${made}건은 닫아도 남습니다.` : ''}`,
+  promoteStopped: (name: string, made: number) => `「${name}」 문서 ${made}건은 만들었고 닫아도 남습니다. 이 서식은 그대로입니다.`,
+  promoteGo: (n: number) => `문서 ${n}건 만들기`,
+  promoteRest: (n: number) => (n ? `남은 ${n}건 쓰기` : '이 서식 바꾸기'),
+  promoteStop: '멈추기',
+  promoteClose: '닫기',
+  promoteDone: (name: string, made: number) => `「${name}」 서식과 문서 ${made}건을 만들었습니다. 앞서 쓴 문서는 고치지 않았습니다 — 적힌 글 그대로 이어집니다.`,
+  promoteShow: '기준 서식 열기',
+  promoteUndo: '되돌리기 — 글 칸으로',
+  promoteUndone: (name: string, named: number) =>
+    `글 칸으로 되돌렸습니다. 「${name}」 서식과 문서는 남아 있습니다.${named ? ` 그 사이 저장한 문서 ${named}건에는 이 칸에 글 대신 문서 id가 적혀 있습니다.` : ''}`,
   changedOutsideDirty: '이 파일이 밖에서 바뀌었습니다. 저장하면 그 변경을 덮어쓰고, 다시 읽으면 내 편집을 버립니다.',
   readOutside: '밖의 내용으로 다시 읽기',
   unsavedHeading: '저장하지 않은 편집이 있습니다',
@@ -690,5 +723,15 @@ version: 1
 @상태: [select options="열림,진행,닫힘"]
 
 @메모: [textarea rows=4]
+`
+}
+
+/** The template of documents other documents name: the name, and room for what is known about it. */
+export function referenceTemplateBody(name: string): string {
+  return `# ${name}
+
+@이름: [text required]
+
+@메모: [textarea rows=3]
 `
 }
