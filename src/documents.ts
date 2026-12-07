@@ -152,6 +152,15 @@ export function separateDocument(documentSource: string, id: string): string {
   return updateFrontMatter(documentSource, { lowline: { ...rest, id } })
 }
 
+/** Adds `texts` to what other documents call this one (`lowline.known-as`); the rest of the file stays as it is. */
+export function addKnownAs(documentSource: string, texts: readonly string[]): string {
+  const lowline = readFrontMatter(documentSource)?.frontMatter.data.lowline
+  const rest = typeof lowline === 'object' && lowline !== null && !Array.isArray(lowline) ? (lowline as Record<string, unknown>) : {}
+  const known = knownAsOf(rest[KNOWN_AS])
+  const all = knownAsOf([...known, ...texts])
+  return all.length === known.length ? documentSource : updateFrontMatter(documentSource, { lowline: { ...rest, [KNOWN_AS]: all } })
+}
+
 /** Records new field values in an existing document; the body stays as it is. */
 export function updateDocument(documentSource: string, values: FieldValues): string {
   return updateFrontMatter(documentSource, valueChanges(values))

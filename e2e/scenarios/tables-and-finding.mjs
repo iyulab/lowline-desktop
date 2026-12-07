@@ -488,6 +488,49 @@ export default {
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '주문')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
   },
 
+  async 'links a text field to the documents its values call, telling them so, and makes one for a value that calls none'(app, vault) {
+    const QUOTE = { name: '견적서', ref: 'link-quote@1', path: '서식/견적서.fd.md' }
+    const body = '# 견적서\n\n@매장: [text]\n\n@금액: [text]\n'
+    const template = `---\nid: link-quote\nversion: 1\n---\n${body}`
+    const shops = ['가람점', '나루점', '다온점', '라온점', '마루점']
+    const shop = (name, i) => [join(vault, '문서', `${name}.md`), `---\ntemplate: link-shop@1\n이름: ${name}\nlowline:\n  id: link-shop-${i}\n---\n# 매장\n\n@이름: [text]\n`]
+    const quotes = [...shops, '㈜가람점', '바다점'].map((name, i) => [
+      join(vault, '문서', `견적서-${i}.md`),
+      `---\ntemplate: link-quote@1\n매장: ${name}\nlowline:\n  id: link-quote-${i}\n---\n${body}`,
+    ])
+    const files = [
+      [join(vault, '서식', '매장.fd.md'), '---\nid: link-shop\nversion: 1\n---\n# 매장\n\n@이름: [text]\n'],
+      // A field naming shops is what makes them ones to link to.
+      [join(vault, '서식', '점검표.fd.md'), '---\nid: link-check\nversion: 1\n---\n# 점검표\n\n@매장 -> link-shop: [select]\n'],
+      [join(vault, QUOTE.path), template],
+      ...shops.map(shop),
+      ...quotes,
+    ]
+    const made = join(vault, '문서', '바다점.md')
+    for (const [file, text] of files) await writeFile(file, text)
+    try {
+      await app.tabOf(QUOTE, '서식', { timeoutMs: 30_000 })
+      await app.click('dc-button', '「매장」에 잇기…')
+      await app.click('dc-checkbox[aria-label="가람점 합칠 값으로 고르기"]')
+      await app.click('dc-checkbox[aria-label="㈜가람점 합칠 값으로 고르기"]')
+      await app.click('dc-button', '고른 2개를 한 문서로')
+      await app.click('dc-button', '「매장」에 잇기')
+      await app.cdp.waitFor(`!!__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'the link said, with the way back', { timeoutMs: 30_000 })
+
+      const first = await readFile(join(vault, '문서', '가람점.md'), 'utf8')
+      assert.match(first, /id: link-shop-0\s+known-as:\s+- 가람점\s+- ㈜가람점/, 'the document there says how it is written')
+      assert.match(await readFile(made, 'utf8'), /template: link-shop@1[\s\S]*known-as:\s+- 바다점/, 'a document for the value that called none')
+      const now = await readFile(join(vault, QUOTE.path), 'utf8')
+      assert.ok(now.includes('version: 2') && now.includes('@매장 -> link-shop: [select]'), `the field names documents: ${now}`)
+      for (const [file, text] of quotes) assert.equal(await readFile(file, 'utf8'), text, 'an earlier document is as it was')
+      await app.noAlert()
+    } finally {
+      await app.learning()
+      await Promise.all([...files.map(([f]) => f), made].map((f) => rm(f, { force: true })))
+    }
+    await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '견적서')`, 'the templates gone from the sidebar', { timeoutMs: 30_000 })
+  },
+
   async 'makes a text field whose values come back name documents, one per value, leaving earlier documents as written'(app, vault) {
     const VISIT = { name: '상담', ref: 'consult@1', path: '서식/상담.fd.md' }
     const body = '# 상담\n\n@고객: [text]\n\n@내용: [text]\n'

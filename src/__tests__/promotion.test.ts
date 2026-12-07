@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { documentFrontMatter, namedValues, newDocument } from '../documents.js'
-import { asReference, baseId, entriesOf, isIdFor, mergeEntries, promotedTemplate, repeatedFields, splitEntry, templateIdFor } from '../promotion.js'
+import { addKnownAs, documentFrontMatter, namedValues, newDocument } from '../documents.js'
+import { asReference, baseId, calledDocuments, canMerge, entriesOf, isIdFor, linkableFields, mergeEntries, promotedTemplate, repeatedFields, splitEntry, templateIdFor } from '../promotion.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot } from '../projection.js'
-import { knownDocuments } from '../references.js'
 
 const template = (body: string, version = 1) => `---\nid: visit\nversion: ${version}\n---\n${body}`
 const visit = template('# 상담\n\n@고객: [text required]\n\n@내용: [textarea]\n')
@@ -35,6 +34,38 @@ describe('repeatedFields', () => {
     ['a field inside a sentence, where a reference cannot be', '오늘 ___@고객 님을 만났습니다'],
   ])('leaves alone %s', (_, body) => {
     expect(repeatedFields(template(body), written(coming(20)))).toEqual([])
+  })
+})
+
+describe('linkableFields', () => {
+  const customer = (name: string, more: Partial<DocumentSnapshot> = {}): DocumentSnapshot => ({ path: `문서/${name}.md`, id: `c-${name}`, template: 'customer@1', values: {}, ...more })
+  const bases = [{ id: 'customer', name: '고객' }]
+  const there = ['가', '나', '다', '라'].map((n) => customer(n))
+
+  it('finds a text field once five different values call documents of a template fields name, by name or by what they are known as', () => {
+    const fifth = customer('마바건설', { knownAs: ['마바'] })
+    const visits = written(['가', '나', '다', '라', '마바', '마바', '새 고객'])
+    const [found] = linkableFields(visit, [...there, fifth, ...visits], bases)
+    expect(found).toMatchObject({ field: '고객', base: bases[0], called: { values: 5, documents: 6 } })
+    expect(found.values).toHaveLength(6)
+    expect(linkableFields(visit, [...there, ...visits], bases)).toEqual([]) // four
+    expect(linkableFields(visit, [...there, fifth, ...visits], [])).toEqual([]) // no field names the template
+  })
+
+  it('wants them in a fifth of the documents that fill the field in', () => {
+    const five = [...there, customer('마')]
+    const visits = (others: number) => written(['가', '나', '다', '라', '마', '', ...Array.from({ length: others }, (_, i) => `다른 ${i}`)])
+    expect(linkableFields(visit, [...five, ...visits(20)], bases)).toHaveLength(1)
+    expect(linkableFields(visit, [...five, ...visits(21)], bases)).toEqual([])
+  })
+
+  it('takes the template most documents call, and never its own', () => {
+    const five = [...there, customer('마')]
+    const items = [...five.slice(0, 5).map((d) => ({ ...d, template: 'item@1' })), customer('바', { template: 'item@1' })]
+    const visits = written(['가', '나', '다', '라', '마', '바'])
+    expect(linkableFields(visit, [...five, ...items, ...visits], [...bases, { id: 'item', name: '품목' }])[0].base.id).toBe('item')
+    const own = ['가', '나', '다', '라', '마'].map((n, i) => ({ path: `문서/${n}.md`, id: `v-${i}`, template: 'visit@1', values: { 고객: n } }))
+    expect(linkableFields(visit, own, [{ id: 'visit', name: '상담' }])).toEqual([])
   })
 })
 
@@ -90,7 +121,34 @@ describe('the documents to make', () => {
     const source = '---\nid: 고객\nversion: 1\n---\n@이름: [text]'
     const made = newDocument(source, namedValues(source, '가나상사'), 'c-1', {}, ['가나상사', '㈜가나상사'])
     expect(documentFrontMatter(made)).toMatchObject({ id: 'c-1', values: { 이름: '가나상사' }, knownAs: ['가나상사', '㈜가나상사'] })
-    const entries = entriesOf(values, '고객', knownDocuments([documentSnapshot('문서/가나상사.md', made)!]))
+    const entries = entriesOf(values, '고객', calledDocuments([documentSnapshot('문서/가나상사.md', made)!]))
     expect(entries.map((e) => [e.texts.map((t) => t.text).join('+'), !!e.made])).toEqual([['가나상사+㈜가나상사', true], ['다라물산', false], ['없음', false]])
+  })
+  it('puts a text with a document there, to be told of it, and never two such documents together', () => {
+    const doc = (name: string, knownAs?: string[]): DocumentSnapshot => ({ path: `문서/${name}.md`, id: `c-${name}`, template: '고객@1', values: {}, ...(knownAs ? { knownAs } : {}) })
+    const entries = entriesOf(values, '고객', calledDocuments([doc('가나상사'), doc('다라', ['다라물산'])]))
+    expect(entries.map((e) => [e.document, e.made])).toEqual([['c-가나상사', false], ['c-다라', true], [undefined, undefined], [undefined, undefined]])
+    expect(canMerge([entries[0], entries[1]])).toBe(false)
+    expect(mergeEntries(entries, new Set([entries[0], entries[1]]))).toEqual(entries)
+    // The document there is the one, wherever it is in the list, and has something to be told again.
+    const merged = mergeEntries([...entries].reverse(), new Set([entries[1], entries[2]]))
+    const into = merged.find((e) => e.parts)!
+    expect(into).toMatchObject({ document: 'c-다라', texts: [{ text: '다라물산' }, { text: '㈜가나상사' }] })
+    expect(into.made).toBeFalsy()
+    expect(splitEntry(merged, into)).toContain(entries[1])
+  })
+
+  it('finds the document of an id, as a field that named documents before holds', () => {
+    const called = calledDocuments([{ path: '문서/가나상사.md', id: 'c-1', template: '고객@1', values: {} }])
+    expect([called('고객', 'c-1'), called('고객', '가나상사'), called('품목', 'c-1')]).toEqual([{ id: 'c-1', known: true }, { id: 'c-1', known: false }, undefined])
+  })
+
+  it('adds to what a document is known as, leaving the rest of its file', () => {
+    const source = '---\ntemplate: 고객@1\nlowline:\n  id: c-1\n  known-as: 가나\n이름: 가나상사 # 본점\n---\n본문\n'
+    const added = addKnownAs(source, ['가나', '㈜가나상사'])
+    expect(documentFrontMatter(added)).toMatchObject({ id: 'c-1', knownAs: ['가나', '㈜가나상사'], values: { 이름: '가나상사' } })
+    expect(added).toContain('이름: 가나상사 # 본점\n---\n본문\n')
+    expect(addKnownAs(source, ['가나'])).toBe(source)
+    expect(documentFrontMatter(addKnownAs('---\ntemplate: 고객@1\n---\n', ['가나'])).knownAs).toEqual(['가나'])
   })
 })

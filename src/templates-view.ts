@@ -26,7 +26,7 @@ import {
   type SourceFix,
 } from './documents.js'
 import { readVault, onVaultChanged } from './vault-snapshot.js'
-import { promotedTemplate, repeatedFields, type RepeatedField } from './promotion.js'
+import { linkableFields, promotedTemplate, repeatedFields, type LinkableField, type RepeatedField } from './promotion.js'
 import type { Promoted } from './promote-dialog.js'
 import { templateId, templateVersion } from './template-revision.js'
 import { judgedFields, judgedWithoutClues, type DocumentSnapshot } from './projection.js'
@@ -297,10 +297,12 @@ export class LlTemplates extends LitElement {
   /** The last save raised the revision over documents written with an earlier one: they can be shown. */
   @state() private raised = false
   /** The text field whose values are being made documents: its sheet is open. */
-  @state() private promoting?: RepeatedField
+  @state() private promoting?: RepeatedField | LinkableField
   /** The field last made to name documents here, until the template is edited or left: what was made, and the way back. */
   @state() private promoted?: Promoted & { field: string; before: string; after: string }
-  private repeated?: { source: string; documents: DocumentSnapshot[]; fields: RepeatedField[] }
+  private repeated?: { source: string; documents: DocumentSnapshot[]; fields: RepeatedField[]; linkable: LinkableField[] }
+  /** The ids of the templates a field of the vault names. */
+  private referred: ReadonlySet<string> = new Set()
   /** A completion is being inserted: its own input is not completed again. */
   private completing = false
 
@@ -366,6 +368,7 @@ export class LlTemplates extends LitElement {
       const read = await readVault()
       this.documents = read.documents
       this.templateItems = read.templateItems
+      this.referred = new Set(read.templates.flatMap((t) => t.fields.flatMap((f) => (f.reference ? [f.reference] : []))))
     } catch (e) {
       this.error = describeError(e)
     }
@@ -391,14 +394,21 @@ export class LlTemplates extends LitElement {
   }
 
   /**
-   * The saved template's text fields whose values come back. None while it has unsaved edits: a field is made to name
+   * The saved template's text fields whose values come back, and those whose values call documents fields name. None while it has unsaved edits: a field is made to name
    * documents in the file, which would take them along or lose them. Counted once per save and read of the vault.
    */
-  private repeatedNow(): RepeatedField[] {
-    if (this.dirty || isCopy(this.selected ?? '', this.entries)) return []
-    if (this.repeated?.source !== this.loaded || this.repeated.documents !== this.documents)
-      this.repeated = { source: this.loaded, documents: this.documents, fields: repeatedFields(this.loaded, this.documents) }
-    return this.repeated.fields
+  private repeatedNow(): { fields: RepeatedField[]; linkable: LinkableField[] } {
+    if (this.dirty || isCopy(this.selected ?? '', this.entries)) return { fields: [], linkable: [] }
+    if (this.repeated?.source !== this.loaded || this.repeated.documents !== this.documents) {
+      const bases = this.templateItems.map((t) => ({ id: templateId(t.ref), name: t.name })).filter((t) => this.referred.has(t.id))
+      this.repeated = {
+        source: this.loaded,
+        documents: this.documents,
+        fields: repeatedFields(this.loaded, this.documents),
+        linkable: linkableFields(this.loaded, this.documents, bases),
+      }
+    }
+    return this.repeated
   }
 
   /** Writes `source` over the open template while its file still holds `expected`; fails when it changed outside since. */
@@ -458,7 +468,7 @@ export class LlTemplates extends LitElement {
     const promoted = this.promoted
     if (!promoted || this.dirty || this.loaded !== promoted.after) return nothing
     return html`<div class="promoted" role="status">
-      <p>${strings.promoteDone(promoted.name, promoted.made)}</p>
+      <p>${promoted.there === undefined ? strings.promoteDone(promoted.name, promoted.made) : strings.linkDone(promoted.name, promoted.there, promoted.made)}</p>
       <dc-button
         size="sm"
         variant="secondary"
@@ -962,9 +972,18 @@ export class LlTemplates extends LitElement {
       return own.length ? html`<p class="edits">${own.map((e) => this.renderEdit(e))}</p>` : nothing
     }
     const removed = edits.filter((e) => e.kind === 'removed')
-    const repeated = new Map(this.repeatedNow().map((r) => [r.field, r]))
+    const now = this.repeatedNow()
+    const repeated = new Map(now.fields.map((r) => [r.field, r]))
+    const linkable = new Map(now.linkable.map((r) => [r.field, r]))
     const promoteLine = (field: string) => {
       const found = repeated.get(field)
+      const link = linkable.get(field)
+      if (link)
+        return html`<p class="message promote">
+          ${strings.linkLine(link.base.name, link.called.values, link.called.documents)}
+          <dc-button size="sm" variant="ghost" @click=${() => (this.promoting = link)}>${strings.linkOpen(link.base.name)}</dc-button>
+          ${found ? html`<dc-button size="sm" variant="ghost" @click=${() => (this.promoting = found)}>${strings.promoteOpenNew}</dc-button>` : nothing}
+        </p>`
       if (!found) return nothing
       const documents = found.values.reduce((n, v) => n + v.documents, 0)
       return html`<p class="message promote">
