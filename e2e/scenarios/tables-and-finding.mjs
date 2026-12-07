@@ -511,7 +511,7 @@ export default {
       await app.click('dc-checkbox[aria-label="㈜가나상사 합칠 값으로 고르기"]')
       await app.click('dc-button', '고른 2개를 한 문서로')
       await app.click('dc-button', '문서 20건 만들기')
-      await app.cdp.waitFor(`__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'what was made said, with the way back', { timeoutMs: 30_000 })
+      await app.cdp.waitFor(`!!__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'what was made said, with the way back', { timeoutMs: 30_000 })
 
       assert.deepEqual(await made('서식'), ['고객.fd.md'], 'one template made')
       assert.equal((await made('문서')).length, 20, 'a document for each value, two spellings in one')
@@ -522,7 +522,7 @@ export default {
       for (const [file, text] of documents) assert.equal(await readFile(file, 'utf8'), text, 'an earlier document is as it was')
 
       await app.click('dc-button', '되돌리기 — 글 칸으로')
-      await app.cdp.waitFor(`__e2e.one('dc-button', '기준 서식으로…')`, 'the field text again', { timeoutMs: 15_000 })
+      await app.cdp.waitFor(`!!__e2e.one('dc-button', '기준 서식으로…')`, 'the field text again', { timeoutMs: 15_000 })
       assert.equal(await readFile(join(vault, VISIT.path), 'utf8'), template, 'the template is as it was')
       assert.equal((await made('문서')).length, 20, 'what was made stays')
       await app.noAlert()
