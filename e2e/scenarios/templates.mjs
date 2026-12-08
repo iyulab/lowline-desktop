@@ -854,7 +854,7 @@ export default {
       await app.cdp.waitFor(`__e2e.all('p.notice').some((p) => p.textContent.includes('업무 요청 접수'))`, 'the pack said to be in')
       const names = await documentsIn(vault)
       for (const code of ['DP-01 총무팀.md', 'DP-14 홍보팀.md']) assert.ok(names.includes(code), `${code} among the documents`)
-      written.push('서식/업무 요청.fd.md', '서식/부서 코드.fd.md', ...names.filter((n) => /^D-\d\d /.test(n)).map((n) => `문서/${n}`))
+      written.push('서식/업무 요청.fd.md', '서식/부서 코드.fd.md', ...names.filter((n) => /^DP-\d\d /.test(n)).map((n) => `문서/${n}`))
       assert.equal(written.length, 16, 'two templates and fourteen records')
       // Again: everything is in, nothing is written twice.
       await app.sidebar('견본에서 서식 더하기')
