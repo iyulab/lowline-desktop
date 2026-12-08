@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addKnownAs, documentFrontMatter, namedValues, newDocument } from '../documents.js'
-import { asReference, baseId, calledDocuments, canMerge, entriesOf, isIdFor, linkableFields, mergeEntries, promotedTemplate, repeatedFields, spelledAlike, spelling, splitEntry, templateIdFor } from '../promotion.js'
+import { asReference, baseId, calledDocuments, canMerge, entriesOf, isIdFor, linkableFields, mergeEntries, promotedTemplate, repeatedFields, documentsSpelled, linkEntry, spelledAlike, spelledThere, spelling, splitEntry, templateIdFor } from '../promotion.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot } from '../projection.js'
 
 const template = (body: string, version = 1) => `---\nid: visit\nversion: ${version}\n---\n${body}`
@@ -129,6 +129,28 @@ describe('the documents to make', () => {
     expect(spelledAlike(mergeEntries(entries, new Set([entries[0], entries[2]]))).size).toBe(0)
     expect(spelledAlike([{ ...entries[0], out: true }, ...entries.slice(1)]).size).toBe(0)
     expect(spelledAlike(entries.map((e, i) => ({ ...e, document: `c-${i}` }))).size).toBe(0)
+  })
+
+  it('points out the document there that a value is spelled as though none calls it, and links them', () => {
+    const doc = (path: string, id: string, knownAs?: string[], template = '고객@1'): DocumentSnapshot => ({ path: `문서/${path}.md`, id, template, values: {}, ...(knownAs ? { knownAs } : {}) })
+    const documents = [doc('2026-12-01-가나상사', 'c-1'), doc('DR', 'c-2', ['(주)다라물산']), doc('없 음', 'm-1', undefined, '메모@1')]
+    const find = documentsSpelled(documents, '고객')
+    const entries = entriesOf([{ text: '㈜가나상사', documents: 3 }, { text: 'DR', documents: 2 }, { text: '다라물산', documents: 1 }, { text: '없음', documents: 1 }], '고객', calledDocuments(documents))
+    const there = spelledThere(entries, find)
+    expect([...there]).toEqual([[entries[0], { id: 'c-1', name: '가나상사' }], [entries[2], { id: 'c-2', name: 'DR' }]])
+
+    const linked = linkEntry(entries, entries[0], there.get(entries[0])!)
+    expect(linked[0]).toMatchObject({ texts: [{ text: '㈜가나상사' }], document: 'c-1', named: '가나상사' })
+    expect(linked[0].made).toBeUndefined()
+    expect(splitEntry(linked, linked[0])).toEqual(entries)
+    // One the list has already: put with it, not a second entry of the same document.
+    expect(linkEntry(entries, entries[2], there.get(entries[2])!).map((e) => e.texts.map((t) => t.text))).toEqual([['㈜가나상사'], ['DR', '다라물산'], ['없음']])
+
+    // Two values spelled the same are put together first; two documents spelled the same are neither.
+    const two = entriesOf([{ text: '㈜가나상사', documents: 1 }, { text: '가나 상사', documents: 1 }])
+    expect(spelledThere(two, find).size).toBe(0)
+    expect(spelledThere(mergeEntries(two, new Set(two)), find).size).toBe(1)
+    expect(documentsSpelled([...documents, doc('가나 상사', 'c-3')], '고객')('㈜가나상사')).toBeUndefined()
   })
 
   it('does not make again what a stopped run made, as it was put together then', () => {

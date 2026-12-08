@@ -6,7 +6,7 @@
 import { applyEdits, formatField, parseFormdown } from '@formdown/core'
 import { nextVersion, revisionChanges, templateInfo, withVersion } from './documents.js'
 import { judgedFields, type DocumentSnapshot } from './projection.js'
-import { documentNames, knownDocuments } from './references.js'
+import { calledName, documentNames, knownDocuments } from './references.js'
 import { templateId } from './template-revision.js'
 
 /** A value a field holds, as its documents write it, and how many of them do. */
@@ -212,6 +212,8 @@ export interface Entry {
   out?: boolean
   /** The id of the document there is for it. */
   document?: string
+  /** What that document is called, when a person linked it here though no text in the list calls it. */
+  named?: string
   /** Nothing is left to write: its document is known as every one of the texts. */
   made?: boolean
   /** What a person put together in it. */
@@ -256,6 +258,7 @@ export function mergeEntries(entries: readonly Entry[], picked: ReadonlySet<Entr
   const merged: Entry = {
     texts: together.flatMap((e) => e.texts),
     ...(into.document !== undefined ? { document: into.document } : {}),
+    ...(into.named !== undefined ? { named: into.named } : {}),
     parts: together.flatMap((e) => e.parts ?? [e]),
   }
   return entries.flatMap((e) => (e === into ? [merged] : picked.has(e) ? [] : [e]))
@@ -299,6 +302,52 @@ export function spelledAlike(entries: readonly Entry[]): Map<Entry, Entry[]> {
     if (others.length > 0 && !alike.has(first) && canMerge([first, ...others])) alike.set(first, others)
   }
   return alike
+}
+
+/** A document of the template a field is linked to, as a person knows it. */
+export interface ThereDocument {
+  id: string
+  name: string
+}
+
+/** Finds the one document of `target` spelled as a text is ({@link spelling}), by its name or what it is known as. */
+export function documentsSpelled(documents: readonly DocumentSnapshot[], target: string): (text: string) => ThereDocument | undefined {
+  const bySpelling = new Map<string, Map<string, ThereDocument>>()
+  for (const d of documents) {
+    if (templateId(d.template) !== target) continue
+    const name = calledName(d)
+    for (const text of [name, ...(d.knownAs ?? [])]) {
+      const key = spelling(text)
+      if (key) bySpelling.set(key, (bySpelling.get(key) ?? new Map<string, ThereDocument>()).set(d.id, { id: d.id, name }))
+    }
+  }
+  return (text) => {
+    const found = bySpelling.get(spelling(text))
+    return found?.size === 1 ? [...found.values()][0] : undefined
+  }
+}
+
+/**
+ * For entries with no document, the one there already that is spelled the same. Nothing for entries left out, for one whose
+ * texts are spelled as different documents, and for those another entry is spelled as ({@link spelledAlike}): they are put
+ * together first.
+ */
+export function spelledThere(entries: readonly Entry[], find: (text: string) => ThereDocument | undefined): Map<Entry, ThereDocument> {
+  const together = new Set([...spelledAlike(entries)].flatMap(([first, others]) => [first, ...others]))
+  const there = new Map<Entry, ThereDocument>()
+  for (const entry of entries) {
+    if (entry.out || entry.document !== undefined || together.has(entry)) continue
+    const found = entry.texts.flatMap((t) => find(t.text) ?? [])
+    if (found.length > 0 && found.every((d) => d.id === found[0].id)) there.set(entry, found[0])
+  }
+  return there
+}
+
+/** `entry` linked to `document` — put with the entry that has that document, when one does. {@link splitEntry} undoes it. */
+export function linkEntry(entries: readonly Entry[], entry: Entry, document: ThereDocument): Entry[] {
+  const has = entries.find((e) => e.document === document.id)
+  if (has) return mergeEntries(entries, new Set([has, entry]))
+  return entries.map((e) => (e === entry ? { texts: e.texts, document: document.id, named: document.name, parts: e.parts ?? [e] } : e))
 }
 
 /** A merged entry as what was put together in it again. */

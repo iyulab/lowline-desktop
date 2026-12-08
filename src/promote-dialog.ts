@@ -5,7 +5,24 @@ import { createNamedFile, createReferenceTemplate } from './document-files.js'
 import { addKnownAs, namedValues, newDocument } from './documents.js'
 import { describeError } from './errors.js'
 import { newDocumentId } from './identity.js'
-import { calledDocuments, canMerge, entriesOf, entryDocuments, isIdFor, mergeEntries, spelledAlike, splitEntry, templateIdFor, type Entry, type LinkableField, type RepeatedField } from './promotion.js'
+import {
+  calledDocuments,
+  canMerge,
+  documentsSpelled,
+  entriesOf,
+  entryDocuments,
+  isIdFor,
+  linkEntry,
+  mergeEntries,
+  spelledAlike,
+  spelledThere,
+  splitEntry,
+  templateIdFor,
+  type Entry,
+  type LinkableField,
+  type RepeatedField,
+  type ThereDocument,
+} from './promotion.js'
 import { strings } from './strings.js'
 import { templateId } from './template-revision.js'
 import { vault, type VaultInfo } from './vault-client.js'
@@ -142,6 +159,8 @@ export class LlPromote extends LitElement {
   /** The template the documents are made of, once there is one: its name is settled then. */
   @state() private target?: { id: string; source: string }
   private stopping = false
+  /** Linking: the document there already that a text is spelled as. */
+  private documentSpelled: (text: string) => ThereDocument | undefined = () => undefined
   /** Linking: how many documents this sheet wrote, and how many the run under way is to have written. */
   @state() private written = 0
   @state() private toWrite = 0
@@ -163,6 +182,7 @@ export class LlPromote extends LitElement {
     this.settled = false
     this.entries = entriesOf(this.field.values)
     this.picked = new Set()
+    this.documentSpelled = () => undefined
     this.written = 0
     this.created = new Set()
     if (this.base) {
@@ -188,6 +208,7 @@ export class LlPromote extends LitElement {
       if (this.field !== field) return
       if (source === undefined) throw new Error(strings.missingReference(base.name, base.id))
       this.target = { id: base.id, source }
+      this.documentSpelled = documentsSpelled(read.documents, base.id)
       this.change(entriesOf(field.values, base.id, calledDocuments(read.documents)))
     } catch (e) {
       if (this.field === field) this.error = describeError(e)
@@ -314,7 +335,7 @@ export class LlPromote extends LitElement {
     this.picked = new Set()
   }
 
-  private renderEntry(entry: Entry, alike: readonly Entry[] = []) {
+  private renderEntry(entry: Entry, alike: readonly Entry[] = [], there?: ThereDocument) {
     const [first, ...also] = entry.texts.map((t) => t.text)
     return html`<li class=${entry.out ? 'out' : ''}>
       <dc-checkbox
@@ -332,6 +353,17 @@ export class LlPromote extends LitElement {
                 aria-label=${`${first} ${strings.promoteAlikeMerge}`}
                 @click=${() => this.change(mergeEntries(this.entries, new Set([entry, ...alike])))}
                 >${strings.promoteAlikeMerge}</dc-button
+              ></span
+            >`
+          : nothing}${entry.named !== undefined ? html`<span class="also">${strings.linkedTo(entry.named)}</span>` : nothing}${there && !this.writing
+          ? html`<span class="also"
+              >${strings.linkAlike(there.name)}
+              <dc-button
+                size="sm"
+                variant="ghost"
+                aria-label=${`${first} ${strings.linkAlikeTo}`}
+                @click=${() => this.change(linkEntry(this.entries, entry, there))}
+                >${strings.linkAlikeTo}</dc-button
               ></span
             >`
           : nothing}</span>
@@ -389,6 +421,7 @@ export class LlPromote extends LitElement {
     const there = this.included.filter((e) => e.document !== undefined && !this.created.has(e.document)).length
     const out = this.entries.filter((e) => e.out)
     const alike = spelledAlike(this.entries)
+    const spelled = spelledThere(this.entries, this.documentSpelled)
     const find = this.find.trim()
     const shown = find ? this.entries.filter((e) => e.texts.some((t) => t.text.includes(find))) : this.entries
     return html`<div class="head">
@@ -425,7 +458,7 @@ export class LlPromote extends LitElement {
       </div>
     </div>
     <ul aria-label=${strings.promoteValues}>
-      ${shown.length > 0 || (base && !this.target) ? shown.map((e) => this.renderEntry(e, alike.get(e))) : html`<li class="muted">${strings.promoteNoMatch}</li>`}
+      ${shown.length > 0 || (base && !this.target) ? shown.map((e) => this.renderEntry(e, alike.get(e), spelled.get(e))) : html`<li class="muted">${strings.promoteNoMatch}</li>`}
     </ul>
     <div class="foot">
       <p class=${this.error && !this.writing ? 'error' : 'muted'} role=${this.error && !this.writing ? 'alert' : 'status'}>${this.note(make, out)}</p>

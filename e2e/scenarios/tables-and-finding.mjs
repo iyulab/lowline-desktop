@@ -494,7 +494,9 @@ export default {
     const template = `---\nid: link-quote\nversion: 1\n---\n${body}`
     const shops = ['가람점', '나루점', '다온점', '라온점', '마루점']
     const shop = (name, i) => [join(vault, '문서', `${name}.md`), `---\ntemplate: link-shop@1\n이름: ${name}\nlowline:\n  id: link-shop-${i}\n---\n# 매장\n\n@이름: [text]\n`]
-    const quotes = [...shops, '㈜가람점', '바다점'].map((name, i) => [
+    // A shop no quote calls by its name, only by another spelling.
+    const uncalled = shop('사랑점', shops.length)
+    const quotes = [...shops, '㈜가람점', '바다점', '(주)사랑점'].map((name, i) => [
       join(vault, '문서', `견적서-${i}.md`),
       `---\ntemplate: link-quote@1\n매장: ${name}\nlowline:\n  id: link-quote-${i}\n---\n${body}`,
     ])
@@ -504,6 +506,7 @@ export default {
       [join(vault, '서식', '점검표.fd.md'), '---\nid: link-check\nversion: 1\n---\n# 점검표\n\n@매장 -> link-shop: [select]\n'],
       [join(vault, QUOTE.path), template],
       ...shops.map(shop),
+      uncalled,
       ...quotes,
     ]
     const made = join(vault, '문서', '바다점.md')
@@ -514,11 +517,13 @@ export default {
       await app.click('dc-checkbox[aria-label="가람점 합칠 값으로 고르기"]')
       await app.click('dc-checkbox[aria-label="㈜가람점 합칠 값으로 고르기"]')
       await app.click('dc-button', '고른 2개를 한 문서로')
+      await app.click('dc-button[aria-label="(주)사랑점 이 문서에"]')
       await app.click('dc-button', '「매장」에 잇기')
       await app.cdp.waitFor(`!!__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'the link said, with the way back', { timeoutMs: 30_000 })
 
       const first = await readFile(join(vault, '문서', '가람점.md'), 'utf8')
       assert.match(first, /id: link-shop-0\s+known-as:\s+- 가람점\s+- ㈜가람점/, 'the document there says how it is written')
+      assert.match(await readFile(uncalled[0], 'utf8'), /known-as:\s+- \(주\)사랑점/, 'the document no value called by name is told too')
       assert.match(await readFile(made, 'utf8'), /template: link-shop@1[\s\S]*known-as:\s+- 바다점/, 'a document for the value that called none')
       const now = await readFile(join(vault, QUOTE.path), 'utf8')
       assert.ok(now.includes('version: 2') && now.includes('@매장 -> link-shop: [select]'), `the field names documents: ${now}`)

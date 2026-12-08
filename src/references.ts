@@ -21,6 +21,9 @@ export interface DocumentNames {
 /** The day a new document's file name starts with (`2026-10-16-가나상사`) — not part of what a person calls it. */
 const NAMED_DAY = /^\d{4}-\d{2}-\d{2}-(?=.)/
 
+/** What a person calls a document: its file name, without the day a new one starts with. */
+export const calledName = (d: DocumentSnapshot) => fileName(d.path, '.md').replace(NAMED_DAY, '')
+
 /**
  * The names of `documents`, each among its own template's — as a reference field offers them. A name is a document's
  * file name; the title the app named a new document by names it too (`가나상사` for `2026-10-16-가나상사`, `A/S 센터` for
