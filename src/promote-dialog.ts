@@ -5,7 +5,7 @@ import { createNamedFile, createReferenceTemplate } from './document-files.js'
 import { addKnownAs, namedValues, newDocument } from './documents.js'
 import { describeError } from './errors.js'
 import { newDocumentId } from './identity.js'
-import { calledDocuments, canMerge, entriesOf, entryDocuments, isIdFor, mergeEntries, splitEntry, templateIdFor, type Entry, type LinkableField, type RepeatedField } from './promotion.js'
+import { calledDocuments, canMerge, entriesOf, entryDocuments, isIdFor, mergeEntries, spelledAlike, splitEntry, templateIdFor, type Entry, type LinkableField, type RepeatedField } from './promotion.js'
 import { strings } from './strings.js'
 import { templateId } from './template-revision.js'
 import { vault, type VaultInfo } from './vault-client.js'
@@ -314,7 +314,7 @@ export class LlPromote extends LitElement {
     this.picked = new Set()
   }
 
-  private renderEntry(entry: Entry) {
+  private renderEntry(entry: Entry, alike: readonly Entry[] = []) {
     const [first, ...also] = entry.texts.map((t) => t.text)
     return html`<li class=${entry.out ? 'out' : ''}>
       <dc-checkbox
@@ -323,7 +323,18 @@ export class LlPromote extends LitElement {
         ?disabled=${this.writing || !!entry.out}
         @change=${(e: Event) => this.pick(entry, (e.target as HTMLInputElement).checked)}
       ></dc-checkbox>
-      <span class="value">${first}${also.length ? html`<span class="also">${strings.promoteAlso(also)}</span>` : nothing}</span>
+      <span class="value">${first}${also.length ? html`<span class="also">${strings.promoteAlso(also)}</span>` : nothing}${alike.length && !this.writing
+          ? html`<span class="also"
+              >${strings.promoteAlike(alike.flatMap((e) => e.texts.map((t) => t.text)))}
+              <dc-button
+                size="sm"
+                variant="ghost"
+                aria-label=${`${first} ${strings.promoteAlikeMerge}`}
+                @click=${() => this.change(mergeEntries(this.entries, new Set([entry, ...alike])))}
+                >${strings.promoteAlikeMerge}</dc-button
+              ></span
+            >`
+          : nothing}</span>
       <span class="count">${strings.promoteDocuments(entryDocuments(entry))}</span>
       ${entry.made
         ? html`<span class="count">${this.base && !this.created.has(entry.document!) ? strings.linkKnown : strings.promoteMade}</span>`
@@ -377,6 +388,7 @@ export class LlPromote extends LitElement {
     const make = this.included.length
     const there = this.included.filter((e) => e.document !== undefined && !this.created.has(e.document)).length
     const out = this.entries.filter((e) => e.out)
+    const alike = spelledAlike(this.entries)
     const find = this.find.trim()
     const shown = find ? this.entries.filter((e) => e.texts.some((t) => t.text.includes(find))) : this.entries
     return html`<div class="head">
@@ -413,7 +425,7 @@ export class LlPromote extends LitElement {
       </div>
     </div>
     <ul aria-label=${strings.promoteValues}>
-      ${shown.length > 0 || (base && !this.target) ? shown.map((e) => this.renderEntry(e)) : html`<li class="muted">${strings.promoteNoMatch}</li>`}
+      ${shown.length > 0 || (base && !this.target) ? shown.map((e) => this.renderEntry(e, alike.get(e))) : html`<li class="muted">${strings.promoteNoMatch}</li>`}
     </ul>
     <div class="foot">
       <p class=${this.error && !this.writing ? 'error' : 'muted'} role=${this.error && !this.writing ? 'alert' : 'status'}>${this.note(make, out)}</p>

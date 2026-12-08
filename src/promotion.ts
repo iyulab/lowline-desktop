@@ -261,6 +261,46 @@ export function mergeEntries(entries: readonly Entry[], picked: ReadonlySet<Entr
   return entries.flatMap((e) => (e === into ? [merged] : picked.has(e) ? [] : [e]))
 }
 
+/** What a company's name ends with when it is written out in full, and is often left off. */
+const COMPANY_FORMS = new Set(['inc', 'llc', 'ltd', 'limited', 'co', 'corp', 'corporation', 'company'])
+
+/**
+ * `text` without what two spellings of one name differ in: case, spaces, punctuation and the form of the company. What
+ * tells two things apart stays — numbers are kept from running together (`1-2` is not `12`), and so are signs (`A+`).
+ */
+export function spelling(text: string): string {
+  const words = text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/(?<=\d)[\p{P}\s]+(?=\d)/gu, '|')
+    .replace(/\([주유]\)|^\s*(?:주식|유한)회사|(?:주식|유한)회사\s*$/g, ' ')
+    .replace(/['’.]/g, '')
+    .split(/[^\p{L}\p{M}\p{N}\p{S}#]+/u)
+    .filter(Boolean)
+  while (words.length > 1 && COMPANY_FORMS.has(words[words.length - 1])) words.pop()
+  return words.join('')
+}
+
+/**
+ * For the first in the list of entries that are spelled the same ({@link spelling}), the others — for a person to put
+ * together in one go. Nothing for entries left out, and for two documents there already, which cannot be one.
+ */
+export function spelledAlike(entries: readonly Entry[]): Map<Entry, Entry[]> {
+  const bySpelling = new Map<string, Set<Entry>>()
+  for (const entry of entries) {
+    if (entry.out) continue
+    for (const { text } of entry.texts) {
+      const key = spelling(text)
+      if (key) bySpelling.set(key, (bySpelling.get(key) ?? new Set()).add(entry))
+    }
+  }
+  const alike = new Map<Entry, Entry[]>()
+  for (const [first, ...others] of bySpelling.values()) {
+    if (others.length > 0 && !alike.has(first) && canMerge([first, ...others])) alike.set(first, others)
+  }
+  return alike
+}
+
 /** A merged entry as what was put together in it again. */
 export function splitEntry(entries: readonly Entry[], entry: Entry): Entry[] {
   return entries.flatMap((e) => (e === entry ? (e.parts ?? [e]) : [e]))

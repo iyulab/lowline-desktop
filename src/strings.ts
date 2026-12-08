@@ -197,6 +197,8 @@ export const strings = {
   promoteMerge: (picked: number) => `고른 ${picked}개를 한 문서로`,
   promotePick: (text: string) => `${text} 합칠 값으로 고르기`,
   promoteAlso: (texts: string[]) => `이렇게도 적음: ${texts.join(', ')}`,
+  promoteAlike: (texts: string[]) => `표기만 다른 값: ${texts.join(', ')}`,
+  promoteAlikeMerge: '한 문서로',
   promoteDocuments: (n: number) => `${n}건`,
   promoteMade: '만듦',
   promoteOut: '빼기',

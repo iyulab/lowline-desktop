@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addKnownAs, documentFrontMatter, namedValues, newDocument } from '../documents.js'
-import { asReference, baseId, calledDocuments, canMerge, entriesOf, isIdFor, linkableFields, mergeEntries, promotedTemplate, repeatedFields, splitEntry, templateIdFor } from '../promotion.js'
+import { asReference, baseId, calledDocuments, canMerge, entriesOf, isIdFor, linkableFields, mergeEntries, promotedTemplate, repeatedFields, spelledAlike, spelling, splitEntry, templateIdFor } from '../promotion.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot } from '../projection.js'
 
 const template = (body: string, version = 1) => `---\nid: visit\nversion: ${version}\n---\n${body}`
@@ -115,6 +115,20 @@ describe('the documents to make', () => {
     const merged = mergeEntries(entries, new Set([entries[2], entries[0]]))
     expect(merged.map((e) => e.texts.map((t) => t.text))).toEqual([['가나상사', '㈜가나상사'], ['다라물산'], ['없음']])
     expect(splitEntry(merged, merged[0]).map((e) => e.texts[0].text)).toEqual(['가나상사', '㈜가나상사', '다라물산', '없음'])
+  })
+
+  it('points out values spelled the same, for a person to put together', () => {
+    const same = (...texts: string[]) => new Set(texts.map(spelling)).size === 1
+    expect(same('가나상사', '㈜가나상사', '(주) 가나상사', '가나 상사', '주식회사 가나상사', '가나상사 주식회사')).toBe(true)
+    expect(same("Wendy's Foods, Inc.", 'WENDYS FOODS', 'Wendy’s Foods Co., Ltd.')).toBe(true)
+    // What tells two things apart is not spelling.
+    for (const [a, b] of [['1-2동', '12동'], ['2호점', '3호점'], ['A+', 'A'], ['가게 #1', '가게 1'], ['주유소', '소'], ['Co', 'Inc']]) expect([a, b, same(a, b)]).toEqual([a, b, false])
+
+    const entries = entriesOf(values)
+    expect([...spelledAlike(entries)]).toEqual([[entries[0], [entries[2]]]])
+    expect(spelledAlike(mergeEntries(entries, new Set([entries[0], entries[2]]))).size).toBe(0)
+    expect(spelledAlike([{ ...entries[0], out: true }, ...entries.slice(1)]).size).toBe(0)
+    expect(spelledAlike(entries.map((e, i) => ({ ...e, document: `c-${i}` }))).size).toBe(0)
   })
 
   it('does not make again what a stopped run made, as it was put together then', () => {

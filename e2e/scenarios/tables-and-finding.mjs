@@ -550,9 +550,8 @@ export default {
     try {
       await app.tabOf(VISIT, '서식', { timeoutMs: 30_000 })
       await app.click('dc-button', '기준 서식으로…')
-      await app.click('dc-checkbox[aria-label="가나상사 합칠 값으로 고르기"]')
-      await app.click('dc-checkbox[aria-label="㈜가나상사 합칠 값으로 고르기"]')
-      await app.click('dc-button', '고른 2개를 한 문서로')
+      // Spelled the same but for the form of the company: put together in one go.
+      await app.click('dc-button[aria-label="가나상사 한 문서로"]')
       await app.click('dc-button', '문서 20건 만들기')
       await app.cdp.waitFor(`!!__e2e.one('dc-button', '되돌리기 — 글 칸으로')`, 'what was made said, with the way back', { timeoutMs: 30_000 })
 
