@@ -127,6 +127,7 @@ public sealed class SnapshotContractTests
         Assert.Equal(2, vault.Events!.Count);
         var e = vault.Events[0];
         Assert.Equal(("doc-1", "담당", "accept", "장비", "intake@2", "key"), (e.Doc, e.Field, e.Kind, e.Suggested, e.Template, e.Source));
+        Assert.Equal((0.9, "견본 기록"), (e.Promise, e.Prior));
         // A value entered while its suggestion was held back: the value held back, and the chance it was drawn with.
         var check = vault.Events[1];
         Assert.Equal(("고객", SuggestionMode.Check, "customer-2", 0.05), (check.Field, check.Kind, check.Suggested, check.Probability));

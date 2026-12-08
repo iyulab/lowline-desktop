@@ -222,7 +222,9 @@
       "shownAt": "2026-10-03T00:00:00.000Z",
       "decidedAt": "2026-10-03T00:00:05.000Z",
       "typed": 0,
-      "decidedTyped": 0
+      "decidedTyped": 0,
+      "promise": 0.9,
+      "prior": "견본 기록"
     },
     {
       "at": "2026-10-03T00:00:10.000Z",

@@ -432,7 +432,7 @@ public sealed class Suggestions : IDisposable
         foreach (var field in template.Suggest!)
         {
             if (latest.GetValueOrDefault((document.Identity, field)) is { } e)
-                made.Append('\u0004').Append(field).Append('\u0002').Append(e.At).Append(e.Kind).Append(e.Source).Append(e.Probability).Append(e.Promise).Append(e.ShownAt);
+                made.Append('\u0004').Append(field).Append('\u0002').Append(e.At).Append(e.Kind).Append(e.Source).Append(e.Probability).Append(e.Promise).Append(e.ShownAt).Append('\u0002').Append(e.Prior);
         }
         return made.ToString();
     }
@@ -638,7 +638,12 @@ public sealed class Suggestions : IDisposable
             else { track["shown"] = answer; track["declined"] = false; }
             if (!other && e.Source switch { SuggestionMode.Key => "key", SuggestionMode.Memory => "similar", _ => null } is { } layer)
                 track["layer"] = layer;
-            if (!other && e.Promise is { } promise) track["promise"] = promise;
+            if (!other && e.Promise is { } promise)
+            {
+                track["promise"] = promise;
+                // Measured on records kept elsewhere: the record keeps it apart from the vault's own promises.
+                if (e.Prior is { Length: > 0 } prior) track["prior"] = prior;
+            }
             fields[field] = track;
         }
         var anchor = tracks.Where(t => t.Took is not null).Select(t => Instant(t.Event.At)).Max();

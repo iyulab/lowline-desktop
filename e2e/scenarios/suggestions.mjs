@@ -455,6 +455,15 @@ export default {
       )
       assert.match(note, /견본 기록에서 잰 약속\(견본 기록 30건\)/)
       assert.equal(await offeredFor(app, '담당'), '장비')
+      // Taken and saved, the event says what was promised and that it was measured on the sample.
+      const eventsBefore = (await events(vault)).length
+      await app.click('[data-formdown-note="담당"] .formdown-suggestion', '장비')
+      await app.cdp.waitFor(`__e2e.one('select[name="담당"]')?.value === '장비'`, 'the value taken')
+      await app.click('dc-button', '저장')
+      await app.status('저장했습니다')
+      const [taken] = (await events(vault)).slice(eventsBefore)
+      assert.deepEqual({ field: taken.field, kind: taken.kind, prior: taken.prior }, { field: '담당', kind: 'accept', prior: '견본 기록 30건' })
+      assert.equal(typeof taken.promise, 'number')
     }, SAMPLED_PRIOR)
   },
 

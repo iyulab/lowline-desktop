@@ -94,13 +94,14 @@ public sealed record DocumentSnapshot(
 /// the held-back value as <see cref="Suggested"/>) — read from the vault's event files. <see cref="Doc"/> is the document's <see cref="DocumentSnapshot.Identity"/>, <see cref="Template"/> its
 /// template (absent in events recorded before it was written down), <see cref="Source"/> where the suggestion came
 /// from — <c>key</c> (a value settled alongside one the document has), <c>memory</c> (a similar record), <c>coarse</c> or
-/// <c>proposed</c> — as the event file records it. <see cref="Value"/>, <see cref="Similarity"/>, <see cref="Typed"/>,
+/// <c>proposed</c> — as the event file records it. <see cref="Prior"/> says where <see cref="Promise"/> was measured when that was on
+/// records kept elsewhere. <see cref="Value"/>, <see cref="Similarity"/>, <see cref="Typed"/>,
 /// <see cref="DecidedTyped"/> and <see cref="DecidedAt"/> are for <see cref="WeeklyCounts"/> alone — not learned from.
 /// </summary>
 public sealed record SuggestionEvent(
     string At, string Doc, string Field, string Kind, string Suggested, string? Template = null, string? Source = null,
     double? Probability = null, double? Promise = null, string? ShownAt = null, JsonElement? Value = null, double? Similarity = null,
-    double? Typed = null, double? DecidedTyped = null, string? DecidedAt = null);
+    double? Typed = null, double? DecidedTyped = null, string? DecidedAt = null, string? Prior = null);
 
 /// <summary>
 /// Everything the sidecar knows about a vault: what the shell read and the UI parsed — templates,

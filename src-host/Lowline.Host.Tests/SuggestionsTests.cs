@@ -1015,8 +1015,8 @@ public sealed class SuggestionsTests
         {
             // Taken: the layer, the promise and the 2.5 s from view to the save.
             new SuggestionEvent("2026-10-23T10:00:02.500Z", documents[0].Path, "담당", "accept", "장비", "intake@1", "key", null, 0.9, "2026-10-23T10:00:00.000Z"),
-            // Changed: what was in view is still the answer in view.
-            new SuggestionEvent("2026-10-23T10:00:01.000Z", documents[1].Path, "담당", "correct", "총무", "intake@1", "key", null, 0.85, "2026-10-23T10:00:00.000Z"),
+            // Changed: what was in view is still the answer in view. Its promise was measured on a sample.
+            new SuggestionEvent("2026-10-23T10:00:01.000Z", documents[1].Path, "담당", "correct", "총무", "intake@1", "key", null, 0.85, "2026-10-23T10:00:00.000Z", Prior: "견본 기록 30건"),
             // Entered with the answer held back: the held answer is in view for the record of the check, with its promise.
             new SuggestionEvent("2026-10-23T10:00:04.000Z", documents[2].Path, "담당", SuggestionMode.Check, "총무", "intake@1", "check", 0.05, 0.8, "2026-10-23T10:00:00.000Z"),
             // A class names no layer; a line written before promises were recorded has none to report.
@@ -1032,6 +1032,9 @@ public sealed class SuggestionsTests
         Assert.Equal(2_500, taken["settle_ms"]!["담당"]!.GetValue<long>());
         var changed = records[documents[1].Identity];
         Assert.Equal("총무", changed["suggested"]!["담당"]!.GetValue<string>());
+        Assert.Equal(0.85, changed["promises"]!["담당"]!.GetValue<double>());
+        Assert.Equal("담당", Assert.Single(changed["promises_carried"]!.AsArray())!.GetValue<string>());
+        Assert.Null(taken["promises_carried"]);
         Assert.Equal(1_000, changed["settle_ms"]!["담당"]!.GetValue<long>());
         var held = records[documents[2].Identity];
         Assert.Equal("Check", held["settlements"]!["담당"]!.GetValue<string>());

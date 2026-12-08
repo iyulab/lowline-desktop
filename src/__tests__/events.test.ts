@@ -185,11 +185,19 @@ describe('charactersTyped', () => {
     expect('decidedTyped' in events[2]).toBe(false)
   })
 
-  it('records no promise measured on records kept elsewhere: it would count as this vault\'s own', () => {
+  it('records where a promise was measured when that was on records kept elsewhere, for a check too', () => {
     const sampled: Offer = { ...offer('장비'), suggestion: { ...suggestion('장비'), promise: 0.87, prior: '견본 기록 30건' } }
     const [event] = suggestionEvents(new Map([['담당', sampled]]), new Set(), { 담당: '장비' }, 'd', at)
-    expect(event.kind).toBe('accept')
-    expect('promise' in event).toBe(false)
+    expect(event).toMatchObject({ kind: 'accept', promise: 0.87, prior: '견본 기록 30건' })
+    const check = { held: '장비', probability: 0.05, shown: at, filled: [] }
+    const [sampledCheck, ownCheck] = checkEvents(
+      new Map([['담당', { ...check, promise: 0.87, prior: '견본 기록 30건' }], ['분류', { ...check, promise: 0.9 }]]),
+      { 담당: '총무', 분류: '장비' },
+      'd',
+      at,
+    )
+    expect(sampledCheck).toMatchObject({ kind: 'check', promise: 0.87, prior: '견본 기록 30건' })
+    expect('prior' in ownCheck).toBe(false)
   })
 
   it('records the precision the layer promised, and nothing when none was reported', () => {

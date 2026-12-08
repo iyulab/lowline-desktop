@@ -56,15 +56,19 @@ export interface SuggestionEvent {
   probability?: number
   /**
    * The precision the layer that gave the suggestion promised when it was shown — for a `check`, the layer of the value
-   * held back. Absent in events from before it was recorded, when none was reported, and when it was measured on records
-   * kept elsewhere (`lowline.prior`) — an event has nowhere to say so, and it would count as this vault's own: not known, not 0.
+   * held back. Absent in events from before it was recorded and when none was reported: not known, not 0.
    */
   promise?: number
+  /**
+   * Where `promise` was measured, when that was on records kept elsewhere (`lowline.prior`) — such a promise is counted
+   * apart from this vault's own. Only beside a `promise`; absent for one measured here.
+   */
+  prior?: string
 }
 
-/** The promise an event records for a suggestion: see {@link SuggestionEvent.promise}. */
-export const ownPromise = (s: Pick<Suggestion, 'promise' | 'prior'>): { promise?: number } =>
-  typeof s.promise === 'number' && !s.prior ? { promise: s.promise } : {}
+/** The promise an event records for a suggestion, with where it was measured if not here. */
+export const promiseOf = (s: Pick<Suggestion, 'promise' | 'prior'>): Pick<SuggestionEvent, 'promise' | 'prior'> =>
+  typeof s.promise === 'number' ? { promise: s.promise, ...(s.prior ? { prior: s.prior } : {}) } : {}
 
 /** A suggestion as it was shown in a draft, and what the person did with it before saving. */
 export interface Offer {
@@ -144,7 +148,7 @@ export function suggestionEvents(
       ...(decided ? { decidedAt: decided.toISOString() } : {}),
       typed,
       ...(decided && decidedTyped !== undefined ? { decidedTyped } : {}),
-      ...ownPromise(suggestion),
+      ...promiseOf(suggestion),
     })
   }
   return events
@@ -162,7 +166,7 @@ export function checkEvents(
   template?: string,
 ): SuggestionEvent[] {
   const events: SuggestionEvent[] = []
-  for (const [field, { held, probability, promise, shown, filled }] of checks) {
+  for (const [field, { held, probability, promise, prior, shown, filled }] of checks) {
     const value = saved[field]
     if (isEmpty(value)) continue
     events.push({
@@ -179,7 +183,7 @@ export function checkEvents(
       filled,
       shownAt: shown.toISOString(),
       probability,
-      ...(promise !== undefined ? { promise } : {}),
+      ...promiseOf({ promise, prior }),
     })
   }
   return events
@@ -191,6 +195,8 @@ export interface Check {
   probability: number
   /** See {@link SuggestionEvent.promise}: that of the value held back. */
   promise?: number
+  /** See {@link SuggestionEvent.prior}. */
+  prior?: string
   shown: Date
   /** See {@link SuggestionEvent.filled}. */
   filled: string[]
