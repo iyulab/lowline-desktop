@@ -54,6 +54,7 @@ const curve: Shape<FieldCurve> = {
     },
   },
   whyNoReplay: 'optional',
+  unkept: { presence: 'optional', inside: { right: 'required', judged: 'required', target: 'required' } },
   coarse: {
     presence: 'optional',
     inside: {

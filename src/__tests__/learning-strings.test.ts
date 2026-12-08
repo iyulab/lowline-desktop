@@ -64,6 +64,15 @@ describe('what a replay promises', () => {
   })
 })
 
+describe('a field whose latest suggestions fell far short', () => {
+  it('gives the counts and the target, and no longer says what to expect next', () => {
+    expect(strings.learningUnkept({ right: 61, judged: 100, target: 0.8 })).toBe('최근 제안 100건 중 61건만 맞았습니다 — 목표는 80%입니다.')
+    const replay = { answerRate: 0.4, precision: 0.88, promise: 0.86, promiseAnswered: 480, promiseOver: 5000, lookups: 1200 }
+    for (const said of [strings.learningReplay(replay, false), strings.learningClass(replay, false), strings.learningSimilar({ ...replay, offered: true, offeredFrom: 30 }, false)])
+      expect(said).toMatch(/그중 88% 맞음$/)
+  })
+})
+
 describe('what a class promises', () => {
   it('says how often a class was offered where the value was not, and how often it was right', () => {
     const coarse = { answerRate: 0.17, precision: 0.95, promise: 0.95, promiseAnswered: 73, promiseOver: 5000, lookups: 429 }

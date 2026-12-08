@@ -244,6 +244,13 @@ public sealed class Suggestions : IDisposable
         /// <summary>By judgment field, the documents holding a value a person confirmed — not one another program proposed.</summary>
         public Dictionary<string, int> Confirmed { get; } = confirmed;
 
+        /// <summary>The judgment fields whose latest suggestions fell far short of the target. Read from all the records, so
+        /// once for as long as they are these: the learning view asks every second while a replay runs.</summary>
+        public IReadOnlyDictionary<string, Engine.UnkeptPromise> Unkept => _unkept ??=
+            Engine.UnkeptPromises(Records).ToDictionary(u => u.Field, StringComparer.Ordinal);
+
+        private IReadOnlyDictionary<string, Engine.UnkeptPromise>? _unkept;
+
         /// <summary>The tuning in use, as the engine handed it over; null until one was chosen or kept.</summary>
         public string? Tuning { get; set; }
 
@@ -707,6 +714,10 @@ public sealed class Suggestions : IDisposable
     /// <summary>How a judgment field's thresholds were chosen, and how its replays went; null until they have been.</summary>
     public Engine.FieldReport? Report(string template, string field) =>
         _forms.TryGetValue(template, out var form) ? form.Report.GetValueOrDefault(field) : null;
+
+    /// <summary>How a judgment field's latest suggestions fell far short of the target; null when they did not, or too few were judged.</summary>
+    public Engine.UnkeptPromise? Unkept(string template, string field) =>
+        _forms.TryGetValue(template, out var form) ? form.Unkept.GetValueOrDefault(field) : null;
 
     /// <summary>Why the template's prior for a judgment field was not put back (<see cref="PriorRefused"/>), or null when it was or there is none.</summary>
     public string? WhyPriorRefused(string template, string field) =>

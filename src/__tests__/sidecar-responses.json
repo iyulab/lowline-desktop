@@ -9,7 +9,8 @@
       "chapters@1",
       "kinds@1",
       "sampled@1",
-      "refused@1"
+      "refused@1",
+      "changed@1"
     ],
     "skipped": [
       {
@@ -259,7 +260,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "intake@1",
@@ -288,7 +290,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "faults@1",
@@ -324,7 +327,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "handover@1",
@@ -362,7 +366,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "chapters@1",
@@ -400,7 +405,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "kinds@1",
@@ -434,7 +440,8 @@
         "countOnFrom": 0,
         "rate": 0
       },
-      "prior": null
+      "prior": null,
+      "unkept": null
     },
     {
       "template": "sampled@1",
@@ -474,7 +481,8 @@
         "records": 0,
         "promise": 0,
         "refused": null
-      }
+      },
+      "unkept": null
     },
     {
       "template": "refused@1",
@@ -514,6 +522,45 @@
         "records": 0,
         "promise": null,
         "refused": "scale"
+      },
+      "unkept": null
+    },
+    {
+      "template": "changed@1",
+      "field": "담당",
+      "accepted": 0,
+      "corrected": 0,
+      "rejected": 0,
+      "points": [],
+      "replay": {
+        "threshold": 0,
+        "precision": 0,
+        "promise": 0,
+        "promiseAnswered": 0,
+        "promiseOver": 0,
+        "answerRate": 0,
+        "answered": 0,
+        "lookups": 0,
+        "dependsOn": null
+      },
+      "whyNoReplay": null,
+      "closest": null,
+      "bySource": [],
+      "typing": null,
+      "coarse": null,
+      "similar": null,
+      "rechoosing": false,
+      "counting": {
+        "counting": "unprompted",
+        "checks": 0,
+        "countOnFrom": 0,
+        "rate": 0
+      },
+      "prior": null,
+      "unkept": {
+        "right": 0,
+        "judged": 0,
+        "target": 0
       }
     }
   ],

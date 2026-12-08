@@ -598,7 +598,7 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
                     Closest = _suggestions?.Report(c.Template, c.Field)?.Closest is { } closest
                         ? new FieldShortfall(closest.Precision, closest.AnswerRate, closest.Answered, closest.Lookups, Suggestions.TargetPrecision)
                         : null,
-                }).Select(Counted).Select(Prior).Select(Rechoosing)];
+                }).Select(Counted).Select(Prior).Select(Unkept).Select(Rechoosing)];
         }
         finally
         {
@@ -657,6 +657,11 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
             : _suggestions?.WhyPriorRefused(curve.Template, curve.Field) is { } refused
                 ? curve with { Prior = new FieldPrior(null, 0, null, refused) }
                 : curve;
+
+    /// <summary>A curve whose field's latest suggestions fell far short of the target, with how many were right.</summary>
+    private FieldCurve Unkept(FieldCurve curve) => _suggestions?.Unkept(curve.Template, curve.Field) is { } unkept
+        ? curve with { Unkept = new FieldUnkept(unkept.Right, unkept.Judged, unkept.TargetPrecision) }
+        : curve;
 
     /// <summary>What the field's precision was counted on when its strengths were last chosen; unchanged until they were.</summary>
     private FieldCurve Counted(FieldCurve curve) => _suggestions?.Report(curve.Template, curve.Field) is { } report

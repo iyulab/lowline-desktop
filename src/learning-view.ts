@@ -5,7 +5,7 @@ import { describeError } from './errors.js'
 import type { FieldCurve, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
 import { parsePresentations } from './events.js'
-import { currentRefs, revisedRef } from './template-revision.js'
+import { currentRefs, revisedRef, templateId } from './template-revision.js'
 import { host, vault, type VaultChanged, type VaultInfo } from './vault-client.js'
 import { SidecarUnavailable, syncVault, onVaultChanged } from './vault-snapshot.js'
 import type { WeeklyCountsReport } from './weekly-counts.js'
@@ -56,6 +56,17 @@ export class LlLearning extends LitElement {
     .secondary {
       color: var(--dc-color-text-secondary);
       font-variant-numeric: tabular-nums;
+    }
+    .unkept {
+      display: grid;
+      gap: var(--dc-space-1);
+      justify-items: start;
+      border-left: 3px solid var(--dc-color-warning);
+      padding-left: var(--dc-space-3);
+    }
+    .unkept p {
+      margin: 0;
+      max-width: 72ch;
     }
     p.replay {
       margin: 0;
@@ -225,13 +236,13 @@ export class LlLearning extends LitElement {
   /** How similar records did on replay where values settled alongside suggested nothing, and whether they are offered. */
   private renderSimilar(curve: FieldCurve) {
     if (!curve.similar) return nothing
-    return html`<p class="secondary similar">${strings.learningSimilar(curve.similar)}</p>`
+    return html`<p class="secondary similar">${strings.learningSimilar(curve.similar, !curve.unkept)}</p>`
   }
 
   /** How the field's class did on replay where its value was not suggested, when its template names a class. */
   private renderClass(curve: FieldCurve) {
     if (!curve.coarse) return nothing
-    return html`<p class="secondary class">${strings.learningClass(curve.coarse)}</p>`
+    return html`<p class="secondary class">${strings.learningClass(curve.coarse, !curve.unkept)}</p>`
   }
 
   private label(curve: FieldCurve): string {
@@ -307,6 +318,21 @@ export class LlLearning extends LitElement {
     return curve.prior ? html`<p class="secondary prior">${strings.learningPrior(curve.prior)}</p>` : nothing
   }
 
+  /** That the field's latest suggestions fell far short of the target, and the way to its template. Nothing is said otherwise. */
+  private renderUnkept(curve: FieldCurve) {
+    if (!curve.unkept) return nothing
+    return html`<div class="unkept">
+      <p><strong>${strings.learningUnkept(curve.unkept)}</strong></p>
+      <p class="secondary">${strings.learningUnkeptWhy}</p>
+      <dc-button
+        size="sm"
+        variant="secondary"
+        @click=${() => this.dispatchEvent(new CustomEvent('ll-open-template', { detail: { id: templateId(curve.template) }, bubbles: true, composed: true }))}
+        >${strings.learningUnkeptOpen}</dc-button
+      >
+    </div>`
+  }
+
   /** What the field's precision is counted on, and the checks that decide it. */
   private renderCounting(curve: FieldCurve) {
     const counting = curve.counting
@@ -322,9 +348,10 @@ export class LlLearning extends LitElement {
       return html`<section>
         <h2>${strings.learningTitle(this.names.get(curve.template) ?? curve.template, label)}</h2>
         <p class="message">${strings.learningUndecided}</p>
+        ${this.renderUnkept(curve)}
         <p class="secondary replay">
           ${curve.replay
-            ? strings.learningReplay(curve.replay)
+            ? strings.learningReplay(curve.replay, !curve.unkept)
             : this.noReplay(curve)}${curve.rechoosing ? ` ${strings.learningRechoosing}` : nothing}
         </p>
         ${this.renderCounting(curve)}${this.renderPrior(curve)}
@@ -347,9 +374,10 @@ export class LlLearning extends LitElement {
             html`<span class="secondary by-source">${strings.learningBySource(s.source, s.decided, s.accepted)}</span>`,
         )}
       </div>
+      ${this.renderUnkept(curve)}
       <p class="secondary replay">
         ${curve.replay
-          ? strings.learningReplay(curve.replay)
+          ? strings.learningReplay(curve.replay, !curve.unkept)
           : this.noReplay(curve)}${curve.rechoosing ? ` ${strings.learningRechoosing}` : nothing}
       </p>
       ${this.renderCounting(curve)}${this.renderPrior(curve)}

@@ -22,12 +22,21 @@ public sealed record CurvePoint(int N, string At, double Rate);
 /// A value entered while the field's suggestion was held back to check it is not a decision about a suggestion: it is in
 /// none of the counts above, and <see cref="Counting"/> says how checks bear on the field's precision. <see cref="Prior"/>:
 /// the prior the field is answered from while its own strengths do not stand, or why the template's could not be used.
+/// <see cref="Unkept"/>: the field's latest suggestions were right far less often than the target. Its absence says nothing:
+/// the field may be doing well, have too few suggestions to judge, or have changed in a way they do not show.
 /// </summary>
 public sealed record FieldCurve(
     string Template, string Field, int Accepted, int Corrected, int Rejected, IReadOnlyList<CurvePoint> Points,
     FieldReplay? Replay = null, string? WhyNoReplay = null, FieldShortfall? Closest = null,
     IReadOnlyList<SourceCount>? BySource = null, IReadOnlyList<TypedReplay>? Typing = null, ClassReplay? Coarse = null,
-    SimilarReplay? Similar = null, bool Rechoosing = false, FieldCounting? Counting = null, FieldPrior? Prior = null);
+    SimilarReplay? Similar = null, bool Rechoosing = false, FieldCounting? Counting = null, FieldPrior? Prior = null,
+    FieldUnkept? Unkept = null);
+
+/// <summary>
+/// Of a judgment field's last <see cref="Judged"/> suggestions that were taken, changed, or held back and checked, only
+/// <see cref="Right"/> were right, where its strengths are chosen to be right <see cref="Target"/> of the time.
+/// </summary>
+public sealed record FieldUnkept(int Right, int Judged, double Target);
 
 /// <summary>
 /// The prior a judgment field is answered from while its own strengths do not stand (front matter `lowline.prior`): where it

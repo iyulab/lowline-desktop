@@ -187,19 +187,23 @@ public sealed class ResponseContractTests
         // Fifteen documents that settle 담당 by 부서 and split 긴급 evenly; one with a 수량 that is not a number, one
         // of a template the vault does not have, and a suggestion for 담당 turned down on the first document.
         // And four documents of a template answered from a prior measured on a sample, one suggestion of it taken — and of
-        // one whose prior was measured on another score scale, which is not used.
+        // one whose prior was measured on another score scale, which is not used. And a hundred of one whose checks all came
+        // back wrong: its suggestions fell short.
         var prior = await TemplatePriorTests.SamplePrior();
         var stale = JsonNode.Parse(prior)!.AsObject();
         stale["scale"] = 99;
         var sampled = TemplatePriorTests.Decided(4, from: 200, template: "sampled@1");
         var refused = TemplatePriorTests.Decided(4, from: 300, template: "refused@1");
+        var changed = TemplatePriorTests.Decided(100, from: 400, template: "changed@1");
         var snapshot = new VaultSnapshot(
             [Intake, Faults, Handover, Chapters, Kinds, TemplatePriorTests.Carrying(Sampled, prior),
-                TemplatePriorTests.Carrying(Sampled with { Ref = "refused@1" }, stale.ToJsonString())],
-            [.. Enumerable.Range(1, 15).Select(Document), .. FaultReports(), .. Handovers(), .. ChapterReports(), .. KindRequests(), .. sampled, .. refused, new DocumentSnapshot("문서/옛.md", "gone@1", new Dictionary<string, JsonElement>())],
+                TemplatePriorTests.Carrying(Sampled with { Ref = "refused@1" }, stale.ToJsonString()),
+                Sampled with { Ref = "changed@1" }],
+            [.. Enumerable.Range(1, 15).Select(Document), .. FaultReports(), .. Handovers(), .. ChapterReports(), .. KindRequests(), .. sampled, .. refused, .. changed, new DocumentSnapshot("문서/옛.md", "gone@1", new Dictionary<string, JsonElement>())],
             [Event(0, "accept"), Event(1, "correct"), Event(2, "reject"),
                 new SuggestionEvent("2026-10-03T10:03:00.000Z", sampled[0].Identity, "담당", "accept", "장비", "sampled@1", "key"),
-                new SuggestionEvent("2026-10-03T10:04:00.000Z", refused[0].Identity, "담당", "correct", "장비", "refused@1", "key")]);
+                new SuggestionEvent("2026-10-03T10:04:00.000Z", refused[0].Identity, "담당", "correct", "장비", "refused@1", "key"),
+                .. changed.Select(d => new SuggestionEvent("2026-10-03T10:05:00.000Z", d.Identity, "담당", SuggestionMode.Check, "없는 담당", "changed@1", "check", 0.05))]);
         var ingest = await Post("/vault/ingest", snapshot);
         await factory.Services.GetRequiredService<VaultProjection>().ThresholdsSelected.WaitAsync(ct);
 

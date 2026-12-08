@@ -449,6 +449,12 @@ export interface FieldCurve {
    * `does-not-fit`: keyed on fields the template does not have · `unreadable`), the rest then empty. Absent when the template carries none for it.
    */
   prior?: { source?: string | null; records: number; promise?: number | null; refused?: 'scale' | 'does-not-fit' | 'unreadable' | null } | null
+  /**
+   * Of the field's last `judged` suggestions that were taken, changed, or held back and checked, only `right` were right —
+   * far under the `target` its strengths are chosen for. Absent or null says nothing: the field may be doing well, or have
+   * too few to judge.
+   */
+  unkept?: { right: number; judged: number; target: number } | null
   similar?: {
     threshold: number
     precision: number

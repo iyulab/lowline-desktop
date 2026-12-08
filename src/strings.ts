@@ -596,18 +596,24 @@ export const strings = {
       decided >= 10 ? ` (${Math.round((accepted / decided) * 100)}%)` : ''
     }`,
   // The replay also counts the fields memory left blank, which the curve does not.
-  learningReplay: (replay: Replayed) =>
+  // `kept` is false for a field whose latest suggestions fell far short: what to expect next is not said then.
+  learningReplay: (replay: Replayed, kept = true) =>
     `저장된 ${replay.lookups}건을 순서대로 다시 물으면 ${Math.round(replay.answerRate * 100)}%에 제안, 그중 ${Math.round(replay.precision * 100)}% 맞음` +
-    promiseTail(replay),
-  learningClass: (replay: Replayed) =>
+    (kept ? promiseTail(replay) : ''),
+  learningClass: (replay: Replayed, kept = true) =>
     `앞부분(분류): 값을 제안하지 못한 ${replay.lookups}건 중 ${Math.round(replay.answerRate * 100)}%에 분류를 제안, 그중 ${Math.round(replay.precision * 100)}% 맞음` +
-    promiseTail(replay),
+    (kept ? promiseTail(replay) : ''),
   // Similar records answer where values settled alongside did not — offered only once their promise rests on enough answers.
-  learningSimilar: (replay: Replayed & { offered: boolean; offeredFrom: number }) =>
+  learningSimilar: (replay: Replayed & { offered: boolean; offeredFrom: number }, kept = true) =>
     `비슷한 기록: 함께 확정된 값이 제안하지 못한 ${replay.lookups}건 중 ${Math.round(replay.answerRate * 100)}%에 제안, 그중 ${Math.round(replay.precision * 100)}% 맞음` +
     (replay.offered
-      ? promiseTail(replay)
+      ? (kept ? promiseTail(replay) : '')
       : ` — 약속이 기댄 제안이 ${Math.round(replay.promiseAnswered)}건으로 ${replay.offeredFrom}건이 안 되어, 비슷한 기록에서는 아직 제안하지 않습니다.`),
+  learningUnkept: ({ right, judged, target }: NonNullable<FieldCurve['unkept']>) =>
+    `최근 제안 ${judged}건 중 ${right}건만 맞았습니다 — 목표는 ${Math.round(target * 100)}%입니다.`,
+  learningUnkeptWhy:
+    '이 칸의 값이 뜻하는 바나 나누는 기준이 바뀌었으면 이렇게 됩니다. 드문 기록이 몰려도 이렇게 보일 수 있으니, 최근에 고친 값을 살펴보세요. 제안은 그대로 나옵니다 — 멈추려면 서식에서 이 칸의 제안을 끄세요.',
+  learningUnkeptOpen: '서식 열기',
   learningTyping: (typing: TypedReplay[]) =>
     typing.length === 0
       ? '칠 때: 앞 제안이 맞지 않은 기록을 앞에서부터 쳐 보아도 아직 목표만큼 맞히는 글자 수가 없어, 치는 동안에도 제안하지 않습니다.'

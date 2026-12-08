@@ -144,4 +144,27 @@ public sealed class CurvesTests
         Assert.InRange(replay.AnswerRate, 0, 1);
         Assert.True(replay.Precision >= Suggestions.TargetPrecision);
     }
+
+    [Theory]
+    [InlineData(100, 64, true)]
+    [InlineData(100, 65, false)] // the target less 0.15: not far enough under
+    [InlineData(99, 0, false)] // too few to judge
+    public async Task Says_when_a_fields_latest_suggestions_fell_far_short_of_the_target(int decided, int right, bool said)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Every other wrong one was held back and checked; the rest were shown and changed.
+        var documents = Enumerable.Range(0, decided).Select(i => new DocumentSnapshot($"문서/{i}.md", "intake@1",
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>($$"""{"부서": "영업", "담당": "{{(i < right ? "장비" : "총무")}}"}""")!,
+            Modified: i + 1)).ToList();
+        var events = documents.Select((d, i) => new SuggestionEvent(
+            $"2026-10-01T{i / 60:00}:{i % 60:00}:00.000Z", d.Identity, "담당", i < right ? "accept" : i % 2 == 0 ? "correct" : SuggestionMode.Check,
+            "장비", "intake@1", "key", i >= right && i % 2 != 0 ? 0.05 : null)).ToList();
+        await using var vault = new VaultProjection();
+        await vault.IngestAsync(new VaultSnapshot([Intake], documents, events), ct);
+
+        var curves = await vault.CurvesAsync(ct);
+
+        Assert.Equal(said ? new FieldUnkept(right, 100, Suggestions.TargetPrecision) : null, curves.Single(c => c.Field == "담당").Unkept);
+        Assert.Null(curves.Single(c => c.Field == "긴급").Unkept);
+    }
 }
