@@ -81,6 +81,20 @@ async function untilSidecarAnswers(app, ref, field, values, expected, timeoutMs 
 /** What is said under a field (its quiet notes, joined), and the value it offers to take — null when it offers none. */
 const saidUnder = (app, field) =>
   app.cdp.evaluate(`__e2e.all('[data-formdown-note="${field}"]').map((el) => el.textContent.replace(/\\s+/g, ' ').trim()).filter(Boolean).join(' | ')`)
+/**
+ * Waits until the sidecar has chosen the strengths of every judgment field of `ref` on the history it holds now: none is
+ * still pending or being chosen again. A suggestion read before that may rest on part of the history, or on strengths
+ * chosen before the rest of it arrived.
+ */
+async function untilStrengthsChosen(app, ref, timeoutMs = 120_000) {
+  const id = ref.split('@')[0]
+  await app.cdp.waitFor(
+    `(async () => { const curves = (await window.__TAURI_INTERNALS__.invoke('host_curves')).filter((c) => c.template?.startsWith(${JSON.stringify(`${id}@`)})); return curves.length > 0 && curves.every((c) => !c.rechoosing && c.whyNoReplay !== 'pending') })()`,
+    'the strengths chosen on the whole history',
+    { timeoutMs },
+  )
+}
+
 const offeredFor = (app, field) => app.cdp.evaluate(`__e2e.one('[data-formdown-note="${field}"] .formdown-suggestion')?.textContent ?? null`)
 
 export default {
@@ -484,6 +498,8 @@ export default {
       await app.newDocument(CODING)
       await app.cdp.waitFor(`__e2e.one('select[name="회사"]')?.value === ''`, 'an empty form')
       await untilSidecarAnswers(app, CODING.ref, '산업', { 회사: '은행' }, { value: '금융' })
+      // The industry answering is not enough: the occupation's strengths, chosen apart, may still rest on part of the table.
+      await untilStrengthsChosen(app, CODING.ref)
       await app.choose('select[name="회사"]', '은행')
       // The industry is shown; the occupation, still waiting on it, holds nothing back.
       await app.cdp.waitFor(`__e2e.one('[data-formdown-note="산업"] .formdown-suggestion')?.textContent === '금융'`, 'the industry offered', { timeoutMs: 60_000 })
