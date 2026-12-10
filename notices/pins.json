@@ -43,10 +43,6 @@
     "source": "https://raw.githubusercontent.com/dotnet/dotnet/0427b9abbead3fa64c6655eb4290c537397131fa/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.AI.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/extensions/c60d72e7973a90cd4e4300d9153e97b93315e4b7/LICENSE",
-    "sha256": "47f0ad8ba753eae5de6178291cd8f38bbb42d2368b177f8e11714ad17c701275"
-  },
   "sqlite-vec@0.1.7-alpha.2.1": {
     "source": "https://raw.githubusercontent.com/asg017/sqlite-vec/bdc336d1cf2a2222b6227784bd30c6631603279b/LICENSE-MIT",
     "sha256": "6ce72bbe12d975bd5286e5ab0a064c069693300c47bccbc57bec18485f1621ea"
@@ -109,68 +105,72 @@
     "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/efcore/LICENSE.txt",
     "sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
   },
-  "Microsoft.Extensions.DependencyInjection.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
-    "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
-  },
   "Google.GenAI@2.2.0": {
     "source": "https://raw.githubusercontent.com/googleapis/dotnet-genai/d388e083a6a4a7a9e4bcfa69a07090e66ed8e3bb/LICENSE",
     "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
   },
-  "Microsoft.Extensions.Caching.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.AI.Abstractions@11.1.0": {
+    "source": "https://raw.githubusercontent.com/dotnet/extensions/ec513f282588f3913b27da41b51bca01c333b3a7/LICENSE",
+    "sha256": "47f0ad8ba753eae5de6178291cd8f38bbb42d2368b177f8e11714ad17c701275"
+  },
+  "Microsoft.Extensions.DependencyInjection.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Caching.Memory@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Caching.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Configuration@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Caching.Memory@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Configuration.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Configuration@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Configuration.Binder@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Configuration.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.DependencyInjection@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Configuration.Binder@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Diagnostics.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.DependencyInjection@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.FileProviders.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Diagnostics.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Hosting.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.FileProviders.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Logging@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Hosting.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Logging.Abstractions@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Logging@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Options@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Logging.Abstractions@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "Microsoft.Extensions.Primitives@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Options@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   },
-  "System.Diagnostics.DiagnosticSource@11.0.0": {
-    "source": "https://raw.githubusercontent.com/dotnet/dotnet/297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f/src/runtime/LICENSE.TXT",
+  "Microsoft.Extensions.Primitives@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
+    "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+  },
+  "System.Diagnostics.DiagnosticSource@11.0.1": {
+    "source": "https://raw.githubusercontent.com/dotnet/dotnet/d203efbcc95e6e682202de9bfe890a1bfd20a3f9/src/runtime/LICENSE.TXT",
     "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
   }
 }

@@ -31,8 +31,8 @@
     <PackageReference Include="IronProw.IronHive" Version="0.25.0" />
     <PackageReference Include="IronProw.LMSupply" Version="0.25.0" />
     <PackageReference Include="LMSupply.Generator" Version="0.144.0" />
-    <PackageReference Include="FluxIndex.SDK" Version="0.110.0" />
-    <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.110.0" />
+    <PackageReference Include="FluxIndex.SDK" Version="0.110.1" />
+    <PackageReference Include="FluxIndex.Storage.SQLite" Version="0.110.1" />
     <PackageReference Include="TauriKit.Sidecar.Loopback.AspNetCore" Version="0.36.0" />
     <PackageReference Include="DesktopHost.Files" Version="0.9.1" />
     <PackageReference Include="Undoc" Version="0.31.0" />
