@@ -221,8 +221,9 @@ export default {
       await app.cdp.waitFor(`__e2e.one('select[name="담당"]')?.value === '장비'`, 'the document open')
       await app.click('summary', '비슷한 사례')
       const similar = await app.cdp.waitFor(
-        `(() => { const b = __e2e.all('.similar button').map((b) => b.textContent.replace(/\\s+/g, ' ').trim()); return b.length ? b : null })()`,
-        'the similar cases',
+        // Shown once the open template's judgment fields are known: before that a row has no field to name.
+        `(() => { const b = __e2e.all('.similar button'); return b.length && b.every((e) => e.querySelector('.judged')) ? b.map((e) => e.textContent.replace(/\\s+/g, ' ').trim()) : null })()`,
+        'the similar cases, with what each confirmed',
         { timeoutMs: 30_000 },
       )
       // Each with what it confirmed in the judgment field: evidence to read, not a suggestion.
