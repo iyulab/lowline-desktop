@@ -298,7 +298,10 @@ public sealed class Suggestions : IDisposable
     {
         var documents = vault.Documents.Where(d => !d.Conflicted).ToLookup(d => d.Template, StringComparer.Ordinal);
         var events = vault.Events ?? [];
+        // A suggestion made before its field's values came to mean what they mean now (lowline.learn-from) says nothing
+        // of the value the document holds now: a document moved to the revision now is settled as entered.
         var latest = events
+            .Where(e => !e.Unlearned)
             .GroupBy(e => (e.Doc, e.Field))
             .ToDictionary(g => g.Key, g => g.MaxBy(e => e.At, StringComparer.Ordinal)!);
         var templates = vault.Templates
@@ -427,7 +430,7 @@ public sealed class Suggestions : IDisposable
 
     /// <summary>
     /// What a document's record is made from: when it was saved, its values, which of its judgment fields another program
-    /// proposed, and its judgment fields' latest events — the same for a document unchanged since the last build.
+    /// proposed or are not learned from its revision, and its judgment fields' latest events — the same for a document unchanged since the last build.
     /// </summary>
     private static string Made(
         TemplateSnapshot template, DocumentSnapshot document, IReadOnlyDictionary<(string, string), SuggestionEvent> latest)
@@ -436,6 +439,7 @@ public sealed class Suggestions : IDisposable
         made.Append(document.Modified).Append('\u0001');
         foreach (var (field, value) in document.Values) made.Append(field).Append('\u0002').Append(value.GetRawText()).Append('\u0001');
         foreach (var field in document.Proposed ?? []) made.Append(field).Append('\u0003');
+        foreach (var field in document.Unlearned ?? []) made.Append(field).Append('\u0005');
         foreach (var field in template.Suggest!)
         {
             if (latest.GetValueOrDefault((document.Identity, field)) is { } e)
@@ -564,7 +568,8 @@ public sealed class Suggestions : IDisposable
     }
 
     /// <summary>
-    /// How each judgment field of a saved document was settled. A value another program proposed is filled in, not settled
+    /// How each judgment field of a saved document was settled. A value another program proposed, or one written before the
+    /// field is learned from (<see cref="DocumentSnapshot.Unlearned"/>), is filled in, not settled
     /// by a person (<see cref="Engine.SettlementKind.Fill"/>): it stays in the document, and memory neither learns it as a
     /// person's nor counts it. Otherwise the field's latest event says: a suggestion taken, changed, or turned down and
     /// another value written — of the engine's or of another program's. A field no event names was entered with nothing in
@@ -580,7 +585,8 @@ public sealed class Suggestions : IDisposable
         foreach (var field in template.Suggest!.Distinct(StringComparer.Ordinal))
         {
             if (!values.ContainsKey(field)) continue;
-            if (document.Proposed?.Contains(field) == true)
+            // Another program's value, or one written before the field's values came to mean what they mean now.
+            if (document.Proposed?.Contains(field) == true || document.Unlearned?.Contains(field) == true)
             {
                 settled[field] = Engine.SettlementKind.Fill;
                 continue;

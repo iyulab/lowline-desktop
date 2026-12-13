@@ -56,6 +56,23 @@ public sealed class CurvesTests
     }
 
     [Fact]
+    public void Does_not_count_what_was_decided_before_the_field_is_learned_from()
+    {
+        var events = new List<SuggestionEvent>
+        {
+            Event(0, "문서/1.md", "담당", "reject", source: "key") with { Unlearned = true },
+            Event(1, "문서/1.md", "담당", "correct", source: "key") with { Unlearned = true },
+            Event(2, "문서/2.md", "담당", "accept", source: "key"),
+        };
+
+        var curve = Curves.Compute(new VaultSnapshot([Intake], [Document("문서/1.md"), Document("문서/2.md")], events))
+            .Single(c => c.Field == "담당");
+
+        Assert.Equal((1, 0, 0), (curve.Accepted, curve.Corrected, curve.Rejected));
+        Assert.Equal([1.0], curve.Points.Select(p => p.Rate));
+    }
+
+    [Fact]
     public void Takes_each_rate_over_the_latest_decisions_in_order()
     {
         var kinds = new[] { "reject", "correct", "accept", "accept" };
@@ -167,4 +184,46 @@ public sealed class CurvesTests
         Assert.Equal(said ? new FieldUnkept(right, 100, Suggestions.TargetPrecision) : null, curves.Single(c => c.Field == "담당").Unkept);
         Assert.Null(curves.Single(c => c.Field == "긴급").Unkept);
     }
+
+    [Fact]
+    public async Task Says_nothing_of_suggestions_made_before_the_field_is_learned_from()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // The latest 100 suggestions fell far short, as above; then the template came to learn 담당 from a later revision
+        // than they were made under, and the same vault is read again with what it wrote marked.
+        var documents = Enumerable.Range(0, 100).Select(i => new DocumentSnapshot($"문서/{i}.md", "intake@1",
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>($$"""{"부서": "영업", "담당": "{{(i < 64 ? "장비" : "총무")}}"}""")!,
+            Modified: i + 1)).ToList();
+        var events = documents.Select((d, i) => new SuggestionEvent(
+            $"2026-10-01T{i / 60:00}:{i % 60:00}:00.000Z", d.Identity, "담당", i < 64 ? "accept" : "correct", "장비", "intake@1", "key")).ToList();
+        await using var vault = new VaultProjection();
+        await vault.IngestAsync(new VaultSnapshot([Intake], documents, events), ct);
+        Assert.NotNull((await vault.CurvesAsync(ct)).Single(c => c.Field == "담당").Unkept);
+
+        await vault.IngestAsync(new VaultSnapshot(
+            [Intake], [.. documents.Select(d => d with { Unlearned = ["담당"] })], [.. events.Select(e => e with { Unlearned = true })]), ct);
+        var curve = (await vault.CurvesAsync(ct)).Single(c => c.Field == "담당");
+
+        Assert.Null(curve.Unkept);
+        Assert.Empty(curve.Points);
+    }
+
+    [Fact]
+    public async Task Settles_a_document_moved_to_the_revision_now_as_entered_not_by_suggestions_made_before()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        // Every document was moved to the revision now and saved: what they hold is learned. The suggestions made under the
+        // earlier revision fell far short, but they say nothing of the values the documents hold now.
+        var documents = Enumerable.Range(0, 100).Select(i => new DocumentSnapshot($"문서/{i}.md", "intake@1",
+            JsonSerializer.Deserialize<Dictionary<string, JsonElement>>($$"""{"부서": "영업", "담당": "{{(i < 64 ? "장비" : "총무")}}"}""")!,
+            Modified: i + 1)).ToList();
+        var events = documents.Select((d, i) => new SuggestionEvent(
+            $"2026-10-01T{i / 60:00}:{i % 60:00}:00.000Z", d.Identity, "담당", i < 64 ? "accept" : "correct", "장비", "intake@1", "key",
+            Unlearned: true)).ToList();
+        await using var vault = new VaultProjection();
+        await vault.IngestAsync(new VaultSnapshot([Intake], documents, events), ct);
+
+        Assert.Null((await vault.CurvesAsync(ct)).Single(c => c.Field == "담당").Unkept);
+    }
 }
+

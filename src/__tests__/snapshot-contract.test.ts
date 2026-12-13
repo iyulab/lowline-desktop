@@ -23,6 +23,7 @@ lowline:
   suggest: [담당]
   coarse: { 담당: 1 }
   describe: [요청]
+  learn-from: { 담당: 2 }
   prior:
     담당: { scale: 1, keyFields: [부서], keyThreshold: 0.8, promises: { source: 견본 기록, records: 30, key: 0.9 } }
 ---
@@ -62,8 +63,8 @@ describe('the vault the sidecar is handed', () => {
     )
     const vault: VaultSnapshot = {
       templates: [template],
-      documents: [{ ...document, conflicted: true, outside: true, proposed: ['담당'] }],
-      events: [...events, ...checks],
+      documents: [{ ...document, conflicted: true, outside: true, proposed: ['담당'], unlearned: ['담당'] }],
+      events: [...events.map((e) => ({ ...e, unlearned: true as const })), ...checks],
     }
     await expect(JSON.stringify(vault, null, 2) + '\n').toMatchFileSnapshot('../../src-host/Lowline.Host.Tests/ui-snapshot.json')
   })

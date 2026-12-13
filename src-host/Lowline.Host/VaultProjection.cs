@@ -78,11 +78,13 @@ public sealed record TemplateSnapshot(
 /// <see cref="Proposed"/> names its fields holding a value another program wrote as a suggestion, not a person's
 /// decision: the value stays in the document, but suggestions do not learn from it. <see cref="Outside"/>: the app has
 /// never saved it — its values were written by another program — counted apart in <see cref="WeeklyCounts"/>, learned from
-/// all the same.
+/// all the same. <see cref="Unlearned"/> names its judgment fields its template learns from a later revision than the one it
+/// was written with (front matter <c>lowline.learn-from</c>, read by the UI): the value stays, but suggestions neither
+/// learn it nor count it.
 /// </summary>
 public sealed record DocumentSnapshot(
     string Path, string Template, IReadOnlyDictionary<string, JsonElement> Values, long? Modified = null, bool Conflicted = false,
-    string? Id = null, IReadOnlyList<string>? Proposed = null, bool Outside = false)
+    string? Id = null, IReadOnlyList<string>? Proposed = null, bool Outside = false, IReadOnlyList<string>? Unlearned = null)
 {
     /// <summary>What suggestions learned and events recorded about the document are keyed by.</summary>
     public string Identity => Id ?? Path;
@@ -97,11 +99,13 @@ public sealed record DocumentSnapshot(
 /// <c>proposed</c> — as the event file records it. <see cref="Prior"/> says where <see cref="Promise"/> was measured when that was on
 /// records kept elsewhere. <see cref="Value"/>, <see cref="Similarity"/>, <see cref="Typed"/>,
 /// <see cref="DecidedTyped"/> and <see cref="DecidedAt"/> are for <see cref="WeeklyCounts"/> alone — not learned from.
+/// <see cref="Unlearned"/>: its field is learned from a later revision of its template than the one it was made under
+/// (front matter <c>lowline.learn-from</c>, read by the UI) — it is not counted in how the field's suggestions fared.
 /// </summary>
 public sealed record SuggestionEvent(
     string At, string Doc, string Field, string Kind, string Suggested, string? Template = null, string? Source = null,
     double? Probability = null, double? Promise = null, string? ShownAt = null, JsonElement? Value = null, double? Similarity = null,
-    double? Typed = null, double? DecidedTyped = null, string? DecidedAt = null, string? Prior = null);
+    double? Typed = null, double? DecidedTyped = null, string? DecidedAt = null, string? Prior = null, bool Unlearned = false);
 
 /// <summary>
 /// Everything the sidecar knows about a vault: what the shell read and the UI parsed — templates,

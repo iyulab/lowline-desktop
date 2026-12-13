@@ -27,7 +27,7 @@ import {
   type FieldValues,
 } from './documents.js'
 import { documentId, newDocumentId, sharedIds } from './identity.js'
-import { currentRefs, revisedRef, templateId, templateVersion } from './template-revision.js'
+import { currentRefs, revisedRef, templateId, templateVersion, unlearnedFields } from './template-revision.js'
 import { describeError } from './errors.js'
 import { JudgmentController } from './judgment-controller.js'
 import { cellText, referenceTargets, type CaseHit, type DocumentSnapshot, type Suggestion, type TemplateSnapshot } from './projection.js'
@@ -951,6 +951,19 @@ export class LlDocuments extends LitElement {
     this.message = ''
   }
 
+  /**
+   * The judgment fields of a document written with an earlier revision than its template learns them from
+   * (`lowline.learn-from`): their values stay, but are not learned — until the document is moved to the revision now.
+   */
+  private renderUnlearned(draft: Draft) {
+    if (!draft.templateRef) return nothing
+    const template = this.vaultTemplates.find((t) => t.ref === draft.templateRef)
+    const fields = unlearnedFields(this.writtenWith ?? draft.templateRef, template?.learnFrom)
+    if (fields.length === 0) return nothing
+    const label = (name: string) => template?.fields.find((f) => f.name === name)?.label ?? name
+    return html`<p class="message">${strings.unlearnedHere(fields.map((f) => [label(f), template!.learnFrom![f]] as const))}</p>`
+  }
+
   /** Which fields of this template learn from confirmed documents — set on the template's page. */
   private renderJudgment() {
     if (this.judgment.unavailable) return html`<p class="message judgment" role="status">${strings.suggestionsUnavailable}</p>`
@@ -1257,6 +1270,7 @@ export class LlDocuments extends LitElement {
                 ? html`<p class="message">${strings.writtenWith(templateVersion(this.writtenWith), templateVersion(draft.templateRef))}</p>
                     <div class="bar"><dc-button size="sm" variant="secondary" @click=${this.reviseDocument}>${strings.reviseDocument}</dc-button></div>`
                 : nothing}
+              ${draft.kind === 'existing' ? this.renderUnlearned(draft) : nothing}
               ${this.renderJudgment()}
               ${keyed(
                 opened,

@@ -2,7 +2,7 @@
 // The UI parses (Formdown lives here); the sidecar projects. Neither re-reads the other's work.
 
 import { getSchema, parseFormdown, type FieldSuggest, type FormDownSchema } from '@formdown/core'
-import { documentFrontMatter, holdsValue, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
+import { documentFrontMatter, holdsValue, readLearnFrom, readPrior, saidOf, suggestFields, templateInfo } from './documents.js'
 import { documentId } from './identity.js'
 import { templateId } from './template-revision.js'
 import type { SuggestionEvent } from './events.js'
@@ -85,6 +85,11 @@ export interface TemplateSnapshot {
    */
   prior?: Record<string, Record<string, unknown>>
   /**
+   * For judgment fields whose values came to mean something else (front matter `lowline.learn-from`, see `readLearnFrom`):
+   * the revision they are learned from. The UI's to read — it marks what an earlier revision wrote (`unlearned`).
+   */
+  learnFrom?: Record<string, string>
+  /**
    * formdown's schema of exactly `fields`, in their order (`getSchema`): what the sidecar declares the template's columns
    * from — their types and headings — through Formbase's formdown adapter, so formdown's types have one reading.
    */
@@ -119,6 +124,11 @@ export interface DocumentSnapshot {
    * document and the table, but suggestions do not learn from it, and the field is not settled until a person decides it.
    */
   proposed?: string[]
+  /**
+   * Its judgment fields whose template learns them from a later revision than the one the document was written with
+   * (`lowline.learn-from`): the value stays in the document and the table, but suggestions neither learn it nor count it.
+   */
+  unlearned?: string[]
   /**
    * What other documents wrote for it before they named it by its id (`lowline.known-as`): a reference field holding one
    * of these names it (references.ts). The UI's to read — the sidecar is handed the ids.
@@ -165,8 +175,12 @@ export function templateSnapshot(source: string): TemplateSnapshot {
   const coarse = coarseFields(parsed.frontMatter?.data, fields, suggest, said)
   const describe = describeFields(parsed.frontMatter?.data, fields)
   const { prior } = readPrior(parsed.frontMatter?.data, suggest)
+  const { learnFrom } = readLearnFrom(parsed.frontMatter?.data, suggest)
   const schema = getSchema({ ...parsed, forms: unique })
-  return { ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), ...(prior ? { prior } : {}), schema }
+  return {
+    ref, fields, suggest, ...(coarse ? { coarse } : {}), ...(describe ? { describe } : {}), ...(prior ? { prior } : {}),
+    ...(learnFrom ? { learnFrom } : {}), schema,
+  }
 }
 
 /**

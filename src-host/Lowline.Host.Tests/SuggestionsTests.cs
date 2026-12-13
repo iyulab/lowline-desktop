@@ -230,6 +230,24 @@ public sealed class SuggestionsTests
     }
 
     [Fact]
+    public async Task Stops_learning_a_field_from_documents_written_before_its_template_learns_it_from()
+    {
+        // The vault learned 담당 from every document; then its template was raised to its next revision, learning 담당 from it
+        // (lowline.learn-from), and the same documents — written with the earlier one — are read again.
+        await using var vault = await Selected(new VaultSnapshot([Intake], Decided()));
+        Assert.Equal("장비", (await vault.SuggestAsync(new SuggestRequest("intake@1", "담당", Values("""{"요청": "기차 사과 1!", "부서": "영업"}""")), Ct))!.Value);
+
+        var revised = Intake with { Ref = "intake@2" };
+        await vault.IngestAsync(new VaultSnapshot([revised], [.. Decided().Select(d => d with { Template = "intake@2", Unlearned = ["담당"] })]), Ct);
+        await vault.ThresholdsSelected.WaitAsync(Ct);
+        var suggestion = await vault.SuggestAsync(new SuggestRequest("intake@2", "담당", Values("""{"요청": "기차 사과 1!", "부서": "영업"}""")), Ct);
+        var table = await vault.TableAsync("intake@2", Ct);
+
+        Assert.Equal(new Suggestion(null, "abstain", null, Abstention.NoHistory, Confirmed: 0, Replay: NotYet(30)), suggestion);
+        Assert.Equal(30, table!.Rows.Count); // the values stay in the documents
+    }
+
+    [Fact]
     public async Task A_proposed_value_does_not_outweigh_what_people_confirmed()
     {
         // People settled 영업 → 장비; another program proposed 총무 for 영업 in more documents since.

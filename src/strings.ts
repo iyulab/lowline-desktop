@@ -366,6 +366,12 @@ export const strings = {
             ? `lowline.prior의 "${p.name}"은(는) 이 서식의 판단 칸이 아니라 쓰이지 않습니다 — 견본 기록에서 잰 문턱은 제안 받는 칸에만 씁니다.`
           : p.kind === 'old-prior'
             ? `lowline.prior의 "${p.name}"은(는) 옛 꼴이라 쓰지 않습니다 — 점수 눈금(scale)이 적혀 있지 않습니다. 견본 기록에서 다시 잰 것으로 바꾸거나 지우세요.`
+          : p.kind === 'unknown-learn-from'
+            ? `lowline.learn-from의 "${p.name}"은(는) 이 서식의 판단 칸이 아니라 쓰이지 않습니다 — 새 판부터 배우는 것은 제안 받는 칸에만 적습니다.`
+          : p.kind === 'invalid-learn-from'
+            ? p.name
+              ? `lowline.learn-from의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 그 칸을 배우기 시작할 판을 적습니다(예: ${p.name}: 4).`
+              : `lowline.learn-from을 읽을 수 없어 쓰지 않습니다 — 판단 칸 이름 아래에 배우기 시작할 판을 적습니다(예: { 담당: 4 }).`
           : p.kind === 'invalid-prior'
             ? p.name
               ? `lowline.prior의 "${p.name}"을(를) 읽을 수 없어 쓰지 않습니다 — 견본 기록에서 잰 문턱과 그 약속(promises)이 함께 있어야 합니다.`
@@ -612,8 +618,29 @@ export const strings = {
   learningUnkept: ({ right, judged, target }: NonNullable<FieldCurve['unkept']>) =>
     `최근 제안 ${judged}건 중 ${right}건만 맞았습니다 — 목표는 ${Math.round(target * 100)}%입니다.`,
   learningUnkeptWhy:
-    '이 칸의 값이 뜻하는 바나 나누는 기준이 바뀌었으면 이렇게 됩니다. 드문 기록이 몰려도 이렇게 보일 수 있으니, 최근에 고친 값을 살펴보세요. 제안은 그대로 나옵니다 — 멈추려면 서식에서 이 칸의 제안을 끄세요.',
+    '이 칸의 값이 뜻하는 바나 나누는 기준이 바뀌었으면 이렇게 됩니다. 드문 기록이 몰려도 이렇게 보일 수 있으니, 최근에 고친 값을 살펴보세요. 제안은 그대로 나옵니다 — 뜻이 바뀌었으면 다음 판부터 새로 배우게 하고, 멈추려면 서식에서 이 칸의 제안을 끄세요.',
   learningUnkeptOpen: '서식 열기',
+  learningRelearn: '다음 판부터 새로 배우기',
+  learningRelearnAsk: (template: string, field: string, next: string) =>
+    `서식 «${template}»을 ${next}판으로 올리고, «${field}»은(는) ${next}판으로 쓴 문서부터 배웁니다.`,
+  learningRelearnWhat: (field: string, leaving: number, now: string) =>
+    leaving === 0
+      ? `«${field}»에 값이 있는 문서가 아직 없어 빠지는 것은 없습니다.`
+      : `지금까지 ${now}판 이하로 쓴 문서 ${leaving.toLocaleString('ko-KR')}건의 «${field}» 값은 그대로 두고 배우지도, 맞은 비율에 세지도 않습니다. 같은 문서의 다른 칸은 전처럼 배웁니다. 새 기록이 쌓일 때까지 이 칸의 제안은 멈춥니다. 서식 원문에서 이 줄을 지우면 되돌아갑니다.`,
+  learningRelearnPreview: (now: string, next: string, field: string) => `version: ${now} → ${next}\nlowline:\n  learn-from: { ${field}: ${next} }`,
+  learningRelearnGo: (next: string) => `${next}판으로 올리고 새로 배우기`,
+  learningRelearnSaving: (next: string) => `${next}판으로 쓰는 중…`,
+  learningRelearnRetry: '다시 쓰기',
+  learningRelearnFailed: (reason: string) => `서식 파일을 쓰지 못해 판은 올라가지 않았고 배운 것도 그대로입니다.${reason ? ` ${reason}` : ''}`,
+  learningRelearnNoFile: '이 서식의 파일을 찾지 못했습니다',
+  learningRelearnNoNext: (field: string) =>
+    `이 서식의 판이 숫자가 아니라 다음 판을 만들 수 없습니다 — 서식 원문에서 판을 올리고 앞부분 lowline.learn-from에 «${field}»과(와) 그 판을 적어 주세요.`,
+  learningSince: (revision: string, field: string, learned: number) =>
+    learned === 0
+      ? `${revision}판부터 새로 배우는 중 — 아직 ${revision}판으로 쓴 문서가 없어 «${field}»에서 배운 것이 없습니다.`
+      : `${revision}판부터 새로 배우는 중 — ${revision}판으로 쓴 문서 ${learned.toLocaleString('ko-KR')}건의 «${field}»을(를) 배웠습니다.`,
+  learningSinceLeft: (field: string, unlearned: number) =>
+    `앞 판 문서 ${unlearned.toLocaleString('ko-KR')}건의 «${field}» 값은 배우지 않습니다. 앞 판 문서를 열어 지금 판으로 옮겨 저장하면 그 값은 지금 뜻으로 배웁니다. 서식 원문에서 learn-from 줄을 지우면 되돌아갑니다.`,
   learningTyping: (typing: TypedReplay[]) =>
     typing.length === 0
       ? '칠 때: 앞 제안이 맞지 않은 기록을 앞에서부터 쳐 보아도 아직 목표만큼 맞히는 글자 수가 없어, 치는 동안에도 제안하지 않습니다.'
@@ -636,6 +663,8 @@ export const strings = {
   learningAt: '시각',
   learningShare: '제안이 나온 칸 중 맞은 비율',
   suggestion: '제안',
+  unlearnedHere: (fields: readonly (readonly [string, string])[]) =>
+    `${fields.map(([field, revision]) => `«${field}»은(는) ${revision}판부터`).join(', ')} 새로 배웁니다 — 이 문서의 그 값은 그대로 두고 배우지 않습니다. 지금 판으로 옮겨 저장하면 지금 뜻의 값으로 배웁니다.`,
   writtenWith: (version: string, now: string) => `이 문서는 서식 ${version}판으로 쓰였습니다(지금 ${now}판). 값과 배운 것은 이 서식의 것으로 이어집니다 — 본문도 지금 판으로 옮길 수 있습니다.`,
   reviseDocument: '지금 판으로 옮기기',
   revised: '지금 판으로 옮겼습니다',

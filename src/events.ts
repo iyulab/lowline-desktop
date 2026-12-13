@@ -64,6 +64,11 @@ export interface SuggestionEvent {
    * apart from this vault's own. Only beside a `promise`; absent for one measured here.
    */
   prior?: string
+  /**
+   * Not in the file: set as the vault is read when the event's field is learned from a later revision of its template
+   * than the one it was made under (`lowline.learn-from`) — it is not counted in how the field's suggestions fared.
+   */
+  unlearned?: true
 }
 
 /** The promise an event records for a suggestion, with where it was measured if not here. */

@@ -218,4 +218,37 @@ export default {
     }
     await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '주문')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
   },
+
+  async 'learns a field anew from the revision its template names, and says so where it is learned and where it is not'(app, vault) {
+    const RELEARN = { name: '재배정 접수', ref: 'relearn@2', path: '서식/재배정 접수.fd.md' }
+    const body = '# 재배정\n\n요청: ___@요청\n\n@부서: [select options="영업,개발"]\n\n@담당: [select options="장비,인사"]\n'
+    // Written by hand: 담당 came to mean something else at revision 2, and every document was written with revision 1.
+    const source = `---\nid: relearn\nversion: 2\nlowline:\n  suggest: [담당]\n  learn-from: { 담당: 2 }\n---\n${body}`
+    const files = [join(vault, RELEARN.path), ...Array.from({ length: 6 }, (_, i) => join(vault, '문서', `재배정-${i + 1}.md`))]
+    await writeFile(files[0], source)
+    for (const [i, file] of files.slice(1).entries())
+      await writeFile(file, `---\ntemplate: relearn@1\n요청: 요청 ${i + 1}\n부서: ${i % 2 ? '개발' : '영업'}\n담당: ${i % 2 ? '인사' : '장비'}\n---\n${body}`)
+    try {
+      await app.tabOf(RELEARN, '서식', { timeoutMs: 30_000 })
+      await app.learning()
+      const since = `__e2e.all('ll-learning').map((l) => l.shadowRoot.textContent.replace(/\\s+/g, ' ')).join(' ')`
+      await app.cdp.waitFor(`/2판부터 새로 배우는 중 — 아직 2판으로 쓴 문서가 없어 «담당»에서 배운 것이 없습니다/.test(${since})`, 'the field learned anew', { timeoutMs: 30_000 })
+      assert.match(await app.cdp.evaluate(since), /앞 판 문서 6건의 «담당» 값은 배우지 않습니다/)
+
+      // A document of the earlier revision keeps its value and says it is not learned there.
+      await app.openDocument(RELEARN, '재배정-1')
+      await app.cdp.waitFor(
+        `__e2e.all('p.message').some((p) => /«담당»은\\(는\\) 2판부터 새로 배웁니다 — 이 문서의 그 값은 그대로 두고 배우지 않습니다/.test(p.textContent))`,
+        'the line on the earlier document',
+        { timeoutMs: 30_000 },
+      )
+      assert.equal(await app.cdp.evaluate(`__e2e.one('select[name="담당"]')?.value`), '장비', 'the value stays')
+      assert.match(await readFile(files[1], 'utf8'), /template: relearn@1/, 'the file is left as it was')
+      await app.noAlert()
+      await app.learning()
+    } finally {
+      for (const file of files) await rm(file, { force: true })
+    }
+    await app.cdp.waitFor(`!__e2e.one('button.item:not(.group-toggle)', '재배정 접수')`, 'the template gone from the sidebar', { timeoutMs: 30_000 })
+  },
 }

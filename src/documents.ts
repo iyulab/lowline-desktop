@@ -66,6 +66,31 @@ export function readPrior(
   return Object.keys(prior).length > 0 ? { prior, problems } : { problems }
 }
 
+/**
+ * The revision each judgment field is learned from (front matter `lowline.learn-from`): a document written with an
+ * earlier revision keeps its value in that field, but suggestions neither learn it nor count it — the field's values
+ * came to mean something else from that revision on. A revision is written as in `version` (a number or a text). A
+ * name that is not a judgment field, or a revision that is not a number or a text, is a problem and is not used.
+ */
+export function readLearnFrom(
+  data: Record<string, unknown> | undefined,
+  judged: readonly string[],
+): { learnFrom?: Record<string, string>; problems: Extract<TemplateProblem, { kind: 'unknown-learn-from' | 'invalid-learn-from' }>[] } {
+  const lowline = data?.lowline
+  const named = typeof lowline === 'object' && lowline !== null ? (lowline as Record<string, unknown>)['learn-from'] : undefined
+  if (named === undefined || named === null) return { problems: [] }
+  if (typeof named !== 'object' || Array.isArray(named)) return { problems: [{ kind: 'invalid-learn-from', name: '' }] }
+  const learnFrom: Record<string, string> = {}
+  const problems: Extract<TemplateProblem, { kind: 'unknown-learn-from' | 'invalid-learn-from' }>[] = []
+  for (const [name, value] of Object.entries(named as Record<string, unknown>)) {
+    if (!judged.includes(name)) problems.push({ kind: 'unknown-learn-from', name })
+    else if ((typeof value !== 'number' || !Number.isFinite(value)) && (typeof value !== 'string' || value.trim() === ''))
+      problems.push({ kind: 'invalid-learn-from', name })
+    else learnFrom[name] = String(value).trim()
+  }
+  return Object.keys(learnFrom).length > 0 ? { learnFrom, problems } : { problems }
+}
+
 /** A field's value: text, a list of texts (checkbox group), or a boolean (single checkbox). */
 export type FieldValue = string | string[] | boolean
 export type FieldValues = Record<string, FieldValue>
@@ -455,6 +480,8 @@ export type TemplateProblem =
   | { kind: 'unknown-prior'; name: string }
   | { kind: 'invalid-prior'; name: string }
   | { kind: 'old-prior'; name: string }
+  | { kind: 'unknown-learn-from'; name: string }
+  | { kind: 'invalid-learn-from'; name: string }
   | { kind: 'stray-values'; name: string; count: number }
   | { kind: 'shared-id'; id: string; names: string[] }
   | { kind: 'unknown-reference'; field: string; target: string }
@@ -686,5 +713,6 @@ export function templateProblems(source: string): TemplateProblem[] {
   }
   const judged = suggestFields(parsed.frontMatter?.data, parsed.forms, saidOf(parsed.forms))
   problems.push(...readPrior(parsed.frontMatter?.data, judged).problems)
+  problems.push(...readLearnFrom(parsed.frontMatter?.data, judged).problems)
   return problems
 }

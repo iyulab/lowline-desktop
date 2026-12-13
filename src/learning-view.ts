@@ -5,7 +5,8 @@ import { describeError } from './errors.js'
 import type { FieldCurve, TemplateSnapshot } from './projection.js'
 import { strings } from './strings.js'
 import { parsePresentations } from './events.js'
-import { currentRefs, revisedRef, templateId } from './template-revision.js'
+import { currentRefs, revisedRef, templateId, templateVersion } from './template-revision.js'
+import { holding, learnFromNext, learnedSince } from './learn-from.js'
 import { host, vault, type VaultChanged, type VaultInfo } from './vault-client.js'
 import { SidecarUnavailable, syncVault, onVaultChanged } from './vault-snapshot.js'
 import type { WeeklyCountsReport } from './weekly-counts.js'
@@ -64,9 +65,43 @@ export class LlLearning extends LitElement {
       border-left: 3px solid var(--dc-color-warning);
       padding-left: var(--dc-space-3);
     }
-    .unkept p {
+    .unkept p,
+    .since p,
+    .relearn p {
       margin: 0;
       max-width: 72ch;
+    }
+    .since {
+      display: grid;
+      gap: var(--dc-space-1);
+      justify-items: start;
+      border-left: 3px solid var(--dc-color-accent);
+      padding-left: var(--dc-space-3);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--dc-space-2);
+    }
+    .relearn {
+      display: grid;
+      gap: var(--dc-space-2);
+      max-width: 640px;
+      padding: var(--dc-space-3);
+      border: 1px solid var(--dc-color-border);
+      border-radius: var(--dc-radius-md);
+      background: var(--dc-color-surface-raised);
+    }
+    .relearn pre {
+      margin: 0;
+      padding: var(--dc-space-2);
+      border-radius: var(--dc-radius-sm);
+      background: var(--dc-color-surface);
+      font: var(--dc-font-size-sm) / 1.5 var(--dc-font-mono);
+      white-space: pre-wrap;
+    }
+    .relearn .error {
+      color: var(--dc-color-danger);
     }
     p.replay {
       margin: 0;
@@ -154,6 +189,11 @@ export class LlLearning extends LitElement {
   @state() private counts?: WeeklyCountsReport
   @state() private copied: 'no' | 'yes' | 'failed' = 'no'
   @state() private error = ''
+  /** The templates' files, by reference: learning a field anew writes its template's. */
+  @state() private paths = new Map<string, string>()
+  @state() private documents: { template: string; values: Record<string, unknown>; unlearned?: string[] }[] = []
+  /** The field being learned anew from its template's next revision — asked, being written, or failed to write. */
+  @state() private relearn?: { template: string; field: string; phase: 'ask' | 'saving' | 'failed'; reason?: string }
 
   private unlisten?: Promise<UnlistenFn>
   private following?: ReturnType<typeof setTimeout>
@@ -182,6 +222,8 @@ export class LlLearning extends LitElement {
       const counts = await host.weeklyCounts(shown)
       this.templates = synced.templates
       this.names = synced.names
+      this.paths = new Map(synced.templateItems.map((t) => [t.ref, t.path]))
+      this.documents = synced.documents
       this.counts = counts
       this.copied = 'no'
       this.curves = await host.curves()
@@ -318,18 +360,87 @@ export class LlLearning extends LitElement {
     return curve.prior ? html`<p class="secondary prior">${strings.learningPrior(curve.prior)}</p>` : nothing
   }
 
-  /** That the field's latest suggestions fell far short of the target, and the way to its template. Nothing is said otherwise. */
+  /**
+   * That the field's latest suggestions fell far short of the target, the way to learn it anew from the template's next
+   * revision, and the way to its template. Nothing is said otherwise.
+   */
   private renderUnkept(curve: FieldCurve) {
     if (!curve.unkept) return nothing
+    const open = this.relearn?.template === curve.template && this.relearn.field === curve.field
     return html`<div class="unkept">
-      <p><strong>${strings.learningUnkept(curve.unkept)}</strong></p>
-      <p class="secondary">${strings.learningUnkeptWhy}</p>
-      <dc-button
-        size="sm"
-        variant="secondary"
-        @click=${() => this.dispatchEvent(new CustomEvent('ll-open-template', { detail: { id: templateId(curve.template) }, bubbles: true, composed: true }))}
-        >${strings.learningUnkeptOpen}</dc-button
-      >
+        <p><strong>${strings.learningUnkept(curve.unkept)}</strong></p>
+        <p class="secondary">${strings.learningUnkeptWhy}</p>
+        <div class="actions">
+          <dc-button
+            size="sm"
+            variant="secondary"
+            aria-expanded=${open ? 'true' : 'false'}
+            ?disabled=${this.relearn?.phase === 'saving'}
+            @click=${() => (this.relearn = open ? undefined : { template: curve.template, field: curve.field, phase: 'ask' })}
+            >${strings.learningRelearn}</dc-button
+          >
+          <dc-button size="sm" variant="secondary" @click=${() => this.openTemplate(curve)}>${strings.learningUnkeptOpen}</dc-button>
+        </div>
+      </div>
+      ${open ? this.renderRelearn(curve) : nothing}`
+  }
+
+  private openTemplate(curve: FieldCurve) {
+    this.dispatchEvent(new CustomEvent('ll-open-template', { detail: { id: templateId(curve.template) }, bubbles: true, composed: true }))
+  }
+
+  /**
+   * Before anything is written: what learning the field from the template's next revision leaves out, and the template's
+   * front matter as it will be written — or, for a revision that is not a whole number, how to write it by hand.
+   */
+  private renderRelearn(curve: FieldCurve) {
+    const relearn = this.relearn!
+    const label = this.label(curve)
+    const now = templateVersion(curve.template)
+    const next = /^\d+$/.test(now) ? String(Number(now) + 1) : undefined
+    if (next === undefined) return html`<div class="relearn"><p>${strings.learningRelearnNoNext(label)}</p></div>`
+    const leaving = holding(curve.template, curve.field, this.documents)
+    const saving = relearn.phase === 'saving'
+    return html`<div class="relearn" aria-busy=${saving ? 'true' : 'false'}>
+      <p>${strings.learningRelearnAsk(this.names.get(curve.template) ?? curve.template, label, next)}</p>
+      <p class="secondary">${strings.learningRelearnWhat(label, leaving, now)}</p>
+      <pre>${strings.learningRelearnPreview(now, next, curve.field)}</pre>
+      ${relearn.phase === 'failed' ? html`<p class="error" role="alert">${strings.learningRelearnFailed(relearn.reason ?? '')}</p>` : nothing}
+      <div class="actions">
+        <dc-button size="sm" variant="primary" ?disabled=${saving} @click=${() => void this.learnAnew(curve)}
+          >${saving ? strings.learningRelearnSaving(next) : relearn.phase === 'failed' ? strings.learningRelearnRetry : strings.learningRelearnGo(next)}</dc-button
+        >
+        <dc-button size="sm" variant="secondary" ?disabled=${saving} @click=${() => (this.relearn = undefined)}>${strings.cancel}</dc-button>
+      </div>
+    </div>`
+  }
+
+  /** Writes the template once: its next revision, learning the field from it. The vault's change reloads the view. */
+  private async learnAnew(curve: FieldCurve) {
+    const path = this.paths.get(curve.template)
+    this.relearn = { template: curve.template, field: curve.field, phase: 'saving' }
+    try {
+      if (path === undefined) throw new Error(strings.learningRelearnNoFile)
+      const source = await vault.read(path)
+      const next = learnFromNext(source, curve.field)
+      if (next === undefined) throw new Error(strings.learningRelearnNoFile)
+      await vault.writeIfUnchanged(path, source, next.source)
+      this.relearn = undefined
+      await this.load()
+    } catch (e) {
+      this.relearn = { template: curve.template, field: curve.field, phase: 'failed', reason: describeError(e) }
+    }
+  }
+
+  /** A field its template learns from a later revision than some of its documents: from which, and what is left out. */
+  private renderSince(curve: FieldCurve) {
+    const revision = this.templates.find((t) => t.ref === curve.template)?.learnFrom?.[curve.field]
+    if (revision === undefined) return nothing
+    const { learned, unlearned } = learnedSince(curve.template, curve.field, this.documents)
+    return html`<div class="since">
+      <p><strong>${strings.learningSince(revision, this.label(curve), learned)}</strong></p>
+      <p class="secondary">${strings.learningSinceLeft(this.label(curve), unlearned)}</p>
+      <dc-button size="sm" variant="secondary" @click=${() => this.openTemplate(curve)}>${strings.learningUnkeptOpen}</dc-button>
     </div>`
   }
 
@@ -348,7 +459,7 @@ export class LlLearning extends LitElement {
       return html`<section>
         <h2>${strings.learningTitle(this.names.get(curve.template) ?? curve.template, label)}</h2>
         <p class="message">${strings.learningUndecided}</p>
-        ${this.renderUnkept(curve)}
+        ${this.renderSince(curve)}${this.renderUnkept(curve)}
         <p class="secondary replay">
           ${curve.replay
             ? strings.learningReplay(curve.replay, !curve.unkept)
@@ -374,7 +485,7 @@ export class LlLearning extends LitElement {
             html`<span class="secondary by-source">${strings.learningBySource(s.source, s.decided, s.accepted)}</span>`,
         )}
       </div>
-      ${this.renderUnkept(curve)}
+      ${this.renderSince(curve)}${this.renderUnkept(curve)}
       <p class="secondary replay">
         ${curve.replay
           ? strings.learningReplay(curve.replay, !curve.unkept)

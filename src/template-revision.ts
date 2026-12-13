@@ -38,6 +38,23 @@ function later(a: string, b: string): boolean {
   return a.localeCompare(b, undefined, { numeric: true }) > 0
 }
 
+/**
+ * Whether a reference was written with a revision earlier than `revision` — numbers compared as numbers, anything
+ * else as text. A reference with no revision is earlier than any.
+ */
+export function writtenBefore(ref: string, revision: string): boolean {
+  const version = templateVersion(ref)
+  return version.trim() === '' || later(revision, version)
+}
+
+/**
+ * The judgment fields a document or an event written as `written` is not learned from, by its template's
+ * `lowline.learn-from`: those whose revision to learn from is later than the one it was written with.
+ */
+export function unlearnedFields(written: string, learnFrom: Readonly<Record<string, string>> | undefined): string[] {
+  return Object.entries(learnFrom ?? {}).flatMap(([field, revision]) => (writtenBefore(written, revision) ? [field] : []))
+}
+
 /** The template a reference belongs to in the vault: its id's template now, or the reference itself when none has it. */
 export function revisedRef(ref: string, current: ReadonlyMap<string, string>): string {
   return current.get(templateId(ref)) ?? ref

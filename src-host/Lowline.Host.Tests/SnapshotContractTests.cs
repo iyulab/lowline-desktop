@@ -18,6 +18,7 @@ public sealed class SnapshotContractTests
         [typeof(TemplateSnapshot)] = new()
         {
             ["describe"] = "which fields say what a document means, shown beside it where a reference field offers it; not learned from",
+            ["learnFrom"] = "the revision a judgment field is learned from; the UI reads it, marking what an earlier revision wrote (unlearned)",
         },
         [typeof(TemplateField)] = new()
         {

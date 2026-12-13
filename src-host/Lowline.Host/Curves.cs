@@ -149,7 +149,9 @@ public static class Curves
             .GroupBy(d => d.Identity, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First().Template, StringComparer.Ordinal);
         // An event names its template; older ones are placed through their document, if it is still there.
+        // An event made before its field's values came to mean what they mean now is not counted (lowline.learn-from).
         var decided = (vault.Events ?? [])
+            .Where(e => !e.Unlearned)
             .Select(e => (Event: e, Template: e.Template ?? templateOf.GetValueOrDefault(e.Doc)))
             .Where(x => x.Template is not null)
             .ToLookup(x => (Template: x.Template!, x.Event.Field), x => x.Event);

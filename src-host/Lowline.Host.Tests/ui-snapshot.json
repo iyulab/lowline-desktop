@@ -90,6 +90,9 @@
           "field": "담당"
         }
       },
+      "learnFrom": {
+        "담당": "2"
+      },
       "schema": {
         "요청": {
           "type": "textarea",
@@ -200,6 +203,9 @@
       "outside": true,
       "proposed": [
         "담당"
+      ],
+      "unlearned": [
+        "담당"
       ]
     }
   ],
@@ -224,7 +230,8 @@
       "typed": 0,
       "decidedTyped": 0,
       "promise": 0.9,
-      "prior": "견본 기록"
+      "prior": "견본 기록",
+      "unlearned": true
     },
     {
       "at": "2026-10-03T00:00:10.000Z",

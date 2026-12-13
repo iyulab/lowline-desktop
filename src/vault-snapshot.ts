@@ -2,7 +2,7 @@
 
 import { TemplateError } from './documents.js'
 import { parseEvents, type SuggestionEvent } from './events.js'
-import { currentRefs, revisedRef } from './template-revision.js'
+import { currentRefs, revisedRef, unlearnedFields } from './template-revision.js'
 import { documentSnapshot, templateSnapshot, type DocumentSnapshot, type TemplateSnapshot } from './projection.js'
 import { ReadCache } from './read-cache.js'
 import { knownDocuments, withKnownReferences } from './references.js'
@@ -165,12 +165,20 @@ async function readNow(): Promise<ReadVault> {
   // A document or event of an earlier revision belongs to its template as it is now: its files say the
   // revision they were written with, and are left as they are.
   const current = currentRefs(templates)
+  // A field whose template learns it from a later revision than a document or an event was written with keeps its value,
+  // but is neither learned nor counted there.
+  const learnFrom = new Map(templates.flatMap((t) => (t.learnFrom ? [[t.ref, t.learnFrom] as const] : [])))
   const documents: DocumentSnapshot[] = []
+  const writtenOf = new Map<string, string>()
   documentEntries.forEach((entry, i) => {
     const read = documentValues[i]
     if (!read) return
     const template = revisedRef(read.template, current)
-    const document = { ...read, template, ...(template !== read.template ? { writtenWith: read.template } : {}) }
+    writtenOf.set(read.id, read.template)
+    const unlearned = unlearnedFields(read.template, learnFrom.get(template))
+    const document = {
+      ...read, template, ...(template !== read.template ? { writtenWith: read.template } : {}), ...(unlearned.length > 0 ? { unlearned } : {}),
+    }
     documents.push(conflicted.has(entry.path) ? { ...document, conflicted: true } : document)
   })
   // A reference field written as text before it named documents is read as the document known as that text: the table,
@@ -181,7 +189,13 @@ async function readNow(): Promise<ReadVault> {
     const values = withKnownReferences(document.values, referring.get(document.template), known)
     if (values !== document.values) documents[i] = { ...document, values }
   })
-  const events = eventValues.flatMap((parsed) => parsed ?? []).map((e) => (e.template ? { ...e, template: revisedRef(e.template, current) } : e))
+  const events = eventValues.flatMap((parsed) => parsed ?? []).map((e) => {
+    // An event names the revision it was made under; one from before events named it is placed through its document.
+    const written = e.template ?? writtenOf.get(e.doc)
+    const template = written === undefined ? undefined : revisedRef(written, current)
+    const unlearned = written !== undefined && template !== undefined && unlearnedFields(written, learnFrom.get(template)).includes(e.field)
+    return { ...e, ...(e.template ? { template: revisedRef(e.template, current) } : {}), ...(unlearned ? { unlearned: true as const } : {}) }
+  })
   return { templates, names, templateItems, documents, documentEntries: listed[1], events }
 }
 
