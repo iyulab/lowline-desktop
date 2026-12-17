@@ -74,6 +74,50 @@ public sealed class SourceFilesTests
         }
     }
 
+    [Fact]
+    public void Reads_an_hwpx_form_with_its_table_and_not_the_tables_caption_as_a_row()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.hwpx");
+        File.WriteAllBytes(path, MinimalHwpx("물품 청구서", "표 1. 청구 내역", [["일련번호", "품명", "청구량"], ["1", "", ""], ["2", "", ""], ["3", "", ""]]));
+        try
+        {
+            var reply = SourceFiles.Read(new SourceFileRequest(path));
+            Assert.True(reply.Ok, reply.Failure);
+            Assert.Contains("물품 청구서", reply.Markdown);
+            Assert.DoesNotContain(reply.Markdown!.Split('\n'), l => l.StartsWith('|') && l.Contains("청구 내역"));
+            Assert.Equal([["일련번호", "품명", "청구량"]], SourceFiles.RepeatedRows(reply.Markdown!));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>An HWPX document holding a heading and one captioned table of <paramref name="rows"/>.</summary>
+    private static byte[] MinimalHwpx(string heading, string caption, string[][] rows)
+    {
+        static string Paragraph(string inner) => $"<hp:p id=\"0\" paraPrIDRef=\"0\" styleIDRef=\"0\"><hp:run charPrIDRef=\"0\">{inner}</hp:run></hp:p>";
+        static string Text(string text) => Paragraph($"<hp:t>{System.Security.SecurityElement.Escape(text)}</hp:t>");
+        var table = $"<hp:tbl id=\"1\" rowCnt=\"{rows.Length}\" colCnt=\"{rows[0].Length}\">"
+            + $"<hp:caption side=\"TOP\"><hp:subList>{Text(caption)}</hp:subList></hp:caption>"
+            + string.Concat(rows.Select((r, y) => "<hp:tr>" + string.Concat(r.Select((c, x) =>
+                $"<hp:tc><hp:subList>{Text(c)}</hp:subList><hp:cellAddr colAddr=\"{x}\" rowAddr=\"{y}\"/><hp:cellSpan colSpan=\"1\" rowSpan=\"1\"/></hp:tc>")) + "</hp:tr>"))
+            + "</hp:tbl>";
+        return Zip(new()
+        {
+            ["mimetype"] = "application/hwp+zip",
+            ["META-INF/container.xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ocf:container xmlns:ocf=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
+                + "<ocf:rootfiles><ocf:rootfile full-path=\"Contents/content.hpf\" media-type=\"application/hwpml-package+xml\"/></ocf:rootfiles></ocf:container>",
+            ["Contents/content.hpf"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><opf:package xmlns:opf=\"http://www.idpf.org/2007/opf/\"><opf:manifest>"
+                + "<opf:item id=\"header\" href=\"Contents/header.xml\" media-type=\"application/xml\"/>"
+                + "<opf:item id=\"section0\" href=\"Contents/section0.xml\" media-type=\"application/xml\"/></opf:manifest>"
+                + "<opf:spine><opf:itemref idref=\"header\"/><opf:itemref idref=\"section0\"/></opf:spine></opf:package>",
+            ["Contents/header.xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><hh:head xmlns:hh=\"http://www.hancom.co.kr/hwpml/2011/head\" version=\"1.4\" secCnt=\"1\"/>",
+            ["Contents/section0.xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><hs:sec xmlns:hs=\"http://www.hancom.co.kr/hwpml/2011/section\" "
+                + "xmlns:hp=\"http://www.hancom.co.kr/hwpml/2011/paragraph\">" + Text(heading) + Paragraph(table) + "</hs:sec>",
+        });
+    }
+
     /// <summary>A workbook of one sheet holding <paramref name="rows"/>, every cell a string written in place.</summary>
     internal static byte[] MinimalXlsx(string[][] rows)
     {
