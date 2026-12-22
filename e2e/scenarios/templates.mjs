@@ -468,7 +468,7 @@ export default {
       const local = await app.cdp.evaluate(`${panel}.textContent`)
       assert.match(local, /이 컴퓨터 밖으로 나가지 않습니다/, 'what is sent stays here')
       assert.match(local, /Hugging Face.*GitHub/s, 'where getting a model fetches from')
-      assert.equal(await app.cdp.evaluate(`${panel}.querySelector('dc-select[aria-label="모델"]').value`), 'gguf:qwen3-default', 'the recommended model')
+      assert.equal(await app.cdp.evaluate(`${panel}.querySelector('dc-select[aria-label="모델"]').value`), 'gguf:basic', 'the recommended model')
       assert.equal(await app.cdp.evaluate(`${panel}.querySelector('dc-button[variant="primary"]').disabled`), true, 'nothing ready to keep')
       await app.choose('dc-select[aria-label="어디에 있는 모델인가요"]', 'custom')
       assert.match(await app.cdp.evaluate(`${panel}.textContent`), /이 주소의 서버로만 갑니다/, 'where what is sent goes')
