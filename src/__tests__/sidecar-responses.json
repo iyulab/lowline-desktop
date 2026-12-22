@@ -811,7 +811,7 @@
   ],
   "localPrepare": [
     {
-      "model": "gguf:qwen3-balanced",
+      "model": "gguf:balanced",
       "phase": "starting",
       "getting": null,
       "received": null,
@@ -819,7 +819,7 @@
       "failure": null
     },
     {
-      "model": "gguf:qwen3-balanced",
+      "model": "gguf:balanced",
       "phase": "getting",
       "getting": "model",
       "received": 0,
@@ -827,7 +827,7 @@
       "failure": null
     },
     {
-      "model": "gguf:qwen3-fast",
+      "model": "gguf:entry",
       "phase": "failed",
       "getting": null,
       "received": null,
@@ -839,14 +839,14 @@
     {
       "models": [
         {
-          "id": "gguf:qwen3-default",
+          "id": "gguf:basic",
           "name": "Qwen 3.5 4B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
           "recommended": true
         },
         {
-          "id": "gguf:qwen3-balanced",
+          "id": "gguf:balanced",
           "name": "Qwen 3.5 9B Instruct",
           "sizeBytes": 0,
           "downloaded": false,
@@ -865,14 +865,14 @@
     {
       "models": [
         {
-          "id": "gguf:qwen3-default",
+          "id": "gguf:basic",
           "name": "Qwen 3.5 4B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
           "recommended": true
         },
         {
-          "id": "gguf:qwen3-balanced",
+          "id": "gguf:balanced",
           "name": "Qwen 3.5 9B Instruct",
           "sizeBytes": 0,
           "downloaded": false,
@@ -880,7 +880,7 @@
         }
       ],
       "progress": {
-        "model": "gguf:qwen3-balanced",
+        "model": "gguf:balanced",
         "phase": "getting",
         "getting": "model",
         "received": 0,
@@ -891,14 +891,14 @@
     {
       "models": [
         {
-          "id": "gguf:qwen3-default",
+          "id": "gguf:basic",
           "name": "Qwen 3.5 4B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
           "recommended": true
         },
         {
-          "id": "gguf:qwen3-balanced",
+          "id": "gguf:balanced",
           "name": "Qwen 3.5 9B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
@@ -906,7 +906,7 @@
         }
       ],
       "progress": {
-        "model": "gguf:qwen3-balanced",
+        "model": "gguf:balanced",
         "phase": "ready",
         "getting": null,
         "received": null,
@@ -917,14 +917,14 @@
     {
       "models": [
         {
-          "id": "gguf:qwen3-default",
+          "id": "gguf:basic",
           "name": "Qwen 3.5 4B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
           "recommended": true
         },
         {
-          "id": "gguf:qwen3-balanced",
+          "id": "gguf:balanced",
           "name": "Qwen 3.5 9B Instruct",
           "sizeBytes": 0,
           "downloaded": true,
@@ -932,7 +932,7 @@
         }
       ],
       "progress": {
-        "model": "gguf:qwen3-default",
+        "model": "gguf:basic",
         "phase": "failed",
         "getting": null,
         "received": null,

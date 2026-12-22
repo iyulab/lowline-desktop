@@ -25,13 +25,23 @@ export const DEFAULT_SETTINGS: Settings = { checkForUpdates: true, outboundToldO
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : null)
 
-/** A model setting as written, or null when any part of it cannot be used. */
+/** What a release up to 0.6.0 wrote for a model it runs on this computer, and the name the same model has now. */
+const RENAMED_LOCAL_MODELS: Readonly<Record<string, string>> = {
+  'gguf:qwen3-default': 'gguf:basic',
+  'gguf:qwen3-balanced': 'gguf:balanced',
+}
+
+/**
+ * A model setting as written, or null when any part of it cannot be used. A model on this computer written under its
+ * old name is read under its new one, and so written with the next change of any setting.
+ */
 function modelFrom(written: unknown): ModelSettings | null {
   if (typeof written !== 'object' || written === null) return null
   const { preset, baseUrl, model } = written as Record<string, unknown>
   const p = text(preset)
   const m = text(model)
-  return p && m ? { preset: p, baseUrl: text(baseUrl), model: m } : null
+  if (!p || !m) return null
+  return { preset: p, baseUrl: text(baseUrl), model: p === 'local' ? (RENAMED_LOCAL_MODELS[m] ?? m) : m }
 }
 
 /** The settings as written, over the defaults: a missing or unreadable file, or an unreadable setting, is the default. */

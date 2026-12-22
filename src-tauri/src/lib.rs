@@ -1550,7 +1550,7 @@ id: t
     #[test]
     fn hands_the_sidecar_a_question_with_the_key_read_here() {
         let request: ChatQuery = serde_json::from_value(serde_json::json!({
-            "preset": "local", "baseUrl": null, "model": "gguf:qwen3-default",
+            "preset": "local", "baseUrl": null, "model": "gguf:basic",
             "template": "@원인: [select options=\"부품,설정\"]", "question": "지난달 원인 상위 2개?"
         }))
         .unwrap();
@@ -1558,11 +1558,11 @@ id: t
             serde_json::from_str(&chat_query_body(&request, None)).unwrap();
         assert!(body["apiKey"].is_null());
         assert_eq!(body["question"], "지난달 원인 상위 2개?");
-        assert_eq!(body["model"], "gguf:qwen3-default");
+        assert_eq!(body["model"], "gguf:basic");
         assert_eq!(body["referred"], serde_json::json!([])); // no field refers to another template's documents
 
         let referring: ChatQuery = serde_json::from_value(serde_json::json!({
-            "preset": "local", "baseUrl": null, "model": "gguf:qwen3-default",
+            "preset": "local", "baseUrl": null, "model": "gguf:basic",
             "template": "@고객 -> customer: [select]", "question": "서울 고객 문의 수?",
             "referred": [{ "name": "고객.지역", "type": "select", "options": ["서울", "부산"] }]
         }))
@@ -1573,7 +1573,7 @@ id: t
         assert_eq!(body["referring"], serde_json::json!([])); // no template's documents refer to this one's
 
         let referred_to: ChatQuery = serde_json::from_value(serde_json::json!({
-            "preset": "local", "baseUrl": null, "model": "gguf:qwen3-default",
+            "preset": "local", "baseUrl": null, "model": "gguf:basic",
             "template": "상호: ___@상호", "question": "문의가 많은 고객?",
             "referring": [{ "name": "문의", "via": ["고객"], "columns": [{ "name": "고객", "type": "select", "options": [] }] }]
         }))
@@ -1586,7 +1586,7 @@ id: t
     #[test]
     fn hands_the_sidecar_text_to_read_records_from_with_the_key_read_here() {
         let request: ChatExtract = serde_json::from_value(serde_json::json!({
-            "preset": "local", "baseUrl": null, "model": "gguf:qwen3-default",
+            "preset": "local", "baseUrl": null, "model": "gguf:basic",
             "template": "@요청자: [text]", "text": "김민수 님 요청"
         }))
         .unwrap();
@@ -1594,7 +1594,7 @@ id: t
             serde_json::from_str(&chat_extract_body(&request, Some("k"))).unwrap();
         assert_eq!(body["apiKey"], "k");
         assert!(body["baseUrl"].is_null());
-        assert_eq!(body["model"], "gguf:qwen3-default");
+        assert_eq!(body["model"], "gguf:basic");
         assert_eq!(body["text"], "김민수 님 요청");
         assert_eq!(body["template"], "@요청자: [text]");
     }

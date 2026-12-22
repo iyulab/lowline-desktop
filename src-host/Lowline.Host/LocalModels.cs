@@ -105,7 +105,7 @@ public sealed class LocalModels(ILocalGenerators generators) : IAsyncDisposable
     /// The models offered, the recommended first: 4B or more (smaller ones, measured, seldom wrote a template that
     /// parsed), without a known instruction-following problem, and small enough for an office PC.
     /// </summary>
-    public static readonly IReadOnlyList<string> Offered = ["gguf:qwen3-default", "gguf:qwen3-balanced"];
+    public static readonly IReadOnlyList<string> Offered = ["gguf:basic", "gguf:balanced"];
 
     /// <summary>A reply is long enough for a whole template of a few dozen fields.</summary>
     public const int MaxOutputTokens = 2048;

@@ -162,7 +162,7 @@ public sealed class ResponseContractTests
         // The models on this computer are a stand-in whose fetch holds until let go, and whose recommended model will not start.
         var lmsupply = (LocalModelsTests.StandIn)factory.Services.GetRequiredService<ILocalGenerators>();
         lmsupply.Gate = new TaskCompletionSource();
-        lmsupply.Fails["gguf:qwen3-default"] = new InvalidOperationException("llama-server exited");
+        lmsupply.Fails["gguf:basic"] = new InvalidOperationException("llama-server exited");
 
         // The models offered once getting one ready reaches `phase`, after doing `then`.
         async Task<JsonNode> LocalView(string phase, Func<Task>? then = null)
@@ -177,12 +177,12 @@ public sealed class ResponseContractTests
             }
         }
         var idle = JsonNode.Parse(await client.GetStringAsync("/model/local", ct))!;
-        var started = await Post("/model/local/prepare", new { model = "gguf:qwen3-balanced" });
+        var started = await Post("/model/local/prepare", new { model = "gguf:balanced" });
         var getting = await LocalView("getting");
-        var again = await Post("/model/local/prepare", new { model = "gguf:qwen3-balanced" });
+        var again = await Post("/model/local/prepare", new { model = "gguf:balanced" });
         var ready = await LocalView("ready", then: () => { lmsupply.Gate!.SetResult(); return Task.CompletedTask; });
-        var localChat = await Post("/chat/author", new { preset = "local", model = "gguf:qwen3-balanced", template = "# 접수", turns = new[] { new { role = "user", text = "칸을 넣어 줘" } } });
-        var failed = await LocalView("failed", then: () => Post("/model/local/prepare", new { model = "gguf:qwen3-default" }));
+        var localChat = await Post("/chat/author", new { preset = "local", model = "gguf:balanced", template = "# 접수", turns = new[] { new { role = "user", text = "칸을 넣어 줘" } } });
+        var failed = await LocalView("failed", then: () => Post("/model/local/prepare", new { model = "gguf:basic" }));
 
         // Fifteen documents that settle 담당 by 부서 and split 긴급 evenly; one with a 수량 that is not a number, one
         // of a template the vault does not have, and a suggestion for 담당 turned down on the first document.
@@ -277,7 +277,7 @@ public sealed class ResponseContractTests
             // The models on this computer — one here, one not — as getting the one not here ready goes: before, while it is
             // fetched, once it runs; and as the recommended one will not start. Asking to get one ready answers where that
             // stands: started, already on its way, or refused for a model not offered.
-            ["localPrepare"] = new JsonArray(started, again, await Post("/model/local/prepare", new { model = "gguf:qwen3-fast" })),
+            ["localPrepare"] = new JsonArray(started, again, await Post("/model/local/prepare", new { model = "gguf:entry" })),
             ["localModels"] = new JsonArray(idle, getting, ready, failed),
             // The words the UI branches on, every one the sidecar can send — not only those this vault happens to draw.
             ["words"] = new JsonObject

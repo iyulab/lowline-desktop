@@ -35,6 +35,16 @@ describe('settings', () => {
     })
   })
 
+  it('read a model on this computer under the name it has now, and leave a model of the same name elsewhere alone', () => {
+    const read = (preset: string, model: string) => settingsFrom(JSON.stringify({ model: { preset, baseUrl: null, model } })).model?.model
+    expect(read('local', 'gguf:qwen3-default')).toBe('gguf:basic')
+    expect(read('local', 'gguf:qwen3-balanced')).toBe('gguf:balanced')
+    expect(read('local', 'gguf:balanced')).toBe('gguf:balanced')
+    expect(read('custom', 'gguf:qwen3-default')).toBe('gguf:qwen3-default')
+    const old = '{"model":{"preset":"local","baseUrl":null,"model":"gguf:qwen3-default"}}'
+    expect(JSON.parse(settingsText(settingsFrom(old), old)).model.model).toBe('gguf:basic')
+  })
+
   it('have no model when what was written of it cannot be used, and keep the rest', () => {
     for (const model of ['"ollama"', '{"preset":"ollama"}', '{"model":"m"}', '{"preset":" ","model":"m"}', '{"preset":1,"model":"m"}']) {
       const read = settingsFrom(`{"checkForUpdates":false,"model":${model}}`)

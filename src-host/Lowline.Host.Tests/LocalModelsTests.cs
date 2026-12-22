@@ -11,8 +11,8 @@ public sealed class LocalModelsTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Recommended = "gguf:qwen3-default";
-    private const string Larger = "gguf:qwen3-balanced";
+    private const string Recommended = "gguf:basic";
+    private const string Larger = "gguf:balanced";
 
     /// <summary>
     /// LMSupply as a test sees it: which models are here, what each load was allowed to fetch, which loads fail, and
@@ -179,12 +179,12 @@ public sealed class LocalModelsTests
         local.Prepare(Recommended);
         var failed = await Settled(local, Recommended);
         var chat = await ChatAuthoring.ReplyAsync(Ask(Recommended), local, TimeSpan.FromSeconds(20), Ct);
-        var unknown = local.Prepare("gguf:qwen3-fast");
+        var unknown = local.Prepare("gguf:entry");
 
         Assert.Equal(new LocalModelProgress(Recommended, "failed", Failure: ModelFailure.NotStarted), failed);
         Assert.Equal((false, ModelFailure.NotStarted), (chat.Ok, chat.Failure));
         Assert.Equal(ModelFailure.Invalid, unknown.Failure);
-        Assert.DoesNotContain(lmsupply.Loads, l => l.Model == "gguf:qwen3-fast");
+        Assert.DoesNotContain(lmsupply.Loads, l => l.Model == "gguf:entry");
     }
 
     [Fact]

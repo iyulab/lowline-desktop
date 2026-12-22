@@ -49,7 +49,7 @@ public sealed class ChatExtractionTests
         var lmsupply = new LocalModelsTests.StandIn { Reply = "```json\n[{\"요청자\": \"김민수\"}]\n```" };
         await using var local = new LocalModels(lmsupply);
 
-        var reply = await ChatExtraction.ReplyAsync(new ChatExtractRequest(ChatAuthoring.LocalPreset, null, null, "gguf:qwen3-default", Template, Pasted), local, TimeSpan.FromSeconds(20), Ct);
+        var reply = await ChatExtraction.ReplyAsync(new ChatExtractRequest(ChatAuthoring.LocalPreset, null, null, "gguf:basic", Template, Pasted), local, TimeSpan.FromSeconds(20), Ct);
 
         Assert.True(reply.Ok);
         Assert.Contains("김민수", reply.Text);
@@ -72,7 +72,7 @@ public sealed class ChatExtractionTests
         var lmsupply = new LocalModelsTests.StandIn { Reply = "```json\n{\"groupBy\": [\"긴급도\"]}\n```" };
         await using var local = new LocalModels(lmsupply);
 
-        var reply = await ChatQuery.ReplyAsync(new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:qwen3-default", Template, "긴급도별로 몇 건?"), local, TimeSpan.FromSeconds(20), Ct);
+        var reply = await ChatQuery.ReplyAsync(new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:basic", Template, "긴급도별로 몇 건?"), local, TimeSpan.FromSeconds(20), Ct);
 
         Assert.True(reply.Ok);
         var asked = lmsupply.Loaded.Single().Asked;
@@ -84,7 +84,7 @@ public sealed class ChatExtractionTests
         Assert.Contains("unanswerable", asked[0].Content);
         Assert.Contains("@긴급도: [radio options=\"낮음,보통,높음\"]", asked[0].Content);
         Assert.Equal("긴급도별로 몇 건?", asked[1].Content);
-        Assert.False((await ChatQuery.ReplyAsync(new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:qwen3-default", Template, " "), local, TimeSpan.FromSeconds(20), Ct)).Ok);
+        Assert.False((await ChatQuery.ReplyAsync(new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:basic", Template, " "), local, TimeSpan.FromSeconds(20), Ct)).Ok);
         // No field refers to another template's documents: nothing is said about them.
         Assert.DoesNotContain("다른 서식의 문서를 가리키는 칸", asked[0].Content);
     }
@@ -97,7 +97,7 @@ public sealed class ChatExtractionTests
         ReferredColumn[] referred = [new("고객.지역", "select", ["서울", "부산"]), new("고객.등록일", "date"), new("고객.이름", "text")];
 
         var reply = await ChatQuery.ReplyAsync(
-            new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:qwen3-default", "@고객 -> customer: [select]", "지역별 문의 수?", referred),
+            new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:basic", "@고객 -> customer: [select]", "지역별 문의 수?", referred),
             local, TimeSpan.FromSeconds(20), Ct);
 
         Assert.True(reply.Ok);
@@ -118,7 +118,7 @@ public sealed class ChatExtractionTests
         ReferringTemplate[] referring = [new("문의", ["고객"], [new("고객", "select"), new("분류", "select", ["배송", "반품"]), new("고객.지역", "select", ["서울", "부산"])])];
 
         var reply = await ChatQuery.ReplyAsync(
-            new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:qwen3-default", "상호: ___@상호", "문의가 많은 고객?", Referring: referring),
+            new ChatQueryRequest(ChatAuthoring.LocalPreset, null, null, "gguf:basic", "상호: ___@상호", "문의가 많은 고객?", Referring: referring),
             local, TimeSpan.FromSeconds(20), Ct);
 
         Assert.True(reply.Ok);
