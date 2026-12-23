@@ -372,12 +372,17 @@ export default {
     const file = join(vault, GUIDE.path)
     await writeFile(
       file,
-      '---\nid: guide\nversion: 1\n---\n# 안내\n\n작성 전에 [사내 규정](https://example.com/) 을 확인하세요.\n\n<a href="https://example.org/" target="_blank">새 창 안내</a> · [담당자](mailto:desk@example.com) · <a href="file:///C:/Windows/notepad.exe">프로그램</a>\n\n요청: ___@요청\n',
+      '---\nid: guide\nversion: 1\n---\n# 안내\n\n작성 전에 [사내 규정](https://example.com/) 을 확인하세요.\n\n<a href="https://example.org/">글자 링크</a> · [담당자](mailto:desk@example.com) · [프로그램](file:///C:/Windows/notepad.exe)\n\n요청: ___@요청\n',
     )
     await app.newDocument(GUIDE)
     await app.cdp.waitFor(`__e2e.one('[data-field-name="요청"]')?.textContent === ''`, 'an empty form', { timeoutMs: 30_000 })
     await app.fill('[data-field-name="요청"]', '저장 안 한 입력')
     const page = await app.cdp.evaluate('location.href')
+    // A link written as HTML is text, not a link. One that asks for a window of its own is put beside the others here.
+    assert.ok(await app.cdp.evaluate(`__e2e.one('a', '담당자').parentElement.textContent.includes('<a href="https://example.org/">글자 링크</a>')`), 'the HTML as text')
+    await app.cdp.evaluate(
+      `__e2e.one('a', '담당자').parentElement.append(Object.assign(document.createElement('a'), { href: 'https://example.org/', target: '_blank', textContent: '새 창 안내' })), true`,
+    )
     const told = (address) =>
       app.cdp.waitFor(`__e2e.all('p.notice').map((p) => p.textContent.trim()).find((t) => t.includes(${JSON.stringify(address)}))`, `what became of ${address}`)
     const stays = async (what) => {
