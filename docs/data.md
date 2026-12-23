@@ -31,6 +31,8 @@ When something fails, an error report is written to the `reports` folder in the 
 
 A release build sends the reports written since its last send on the next launch, over the operating system's TLS and certificate store. A launch deletes the files of earlier launches whose reports were all sent, and, while the folder holds more than 1 MiB, the oldest of the rest — never the file a running launch is still writing. Before sending, each report is checked again against what the app declares a report may carry; one that holds anything else is not sent. A build made without somewhere to send them — every development build — sends nothing.
 
+What receives the reports, Microsoft Azure's Application Insights, works out a city, region and country from the address the connection comes from and stores them with the report for its 90 days. The address itself is not stored. The counts below ask it not to, and carry no location.
+
 ## Counts of suggestions
 
 Off unless the person turns it on under 정보 (About). While it is on, each finished week is sent once, the next time a vault is opened: for each judgment field, how many suggestions this device showed, how many were accepted, corrected and rejected, and the same by where the suggestion came from, how similar its record was and how many characters were typed — numbers, with forms and fields as numbers of their own. Only weeks that began after it was turned on are sent, and a week not sent for eight weeks is let go.
