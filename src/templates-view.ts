@@ -1101,7 +1101,7 @@ export class LlTemplates extends LitElement {
               ${this.renderFields(revision.edits)}
               <h3>${strings.preview}</h3>
               <div class="preview">
-                <formdown-ui .content=${this.source} .words=${formWords}></formdown-ui>
+                <formdown-ui body-html="escape" .content=${this.source} .words=${formWords}></formdown-ui>
               </div>
             </section>
             ${this.chatting

@@ -320,6 +320,11 @@ export default {
     await app.cdp.evaluate(`new Promise((resolve) => setTimeout(resolve, 200))`)
     assert.ok((await source()).endsWith('\n___'))
 
+    // HTML in the body — a template may come from someone else — is shown as text in the preview, not rendered.
+    await app.cdp.insertText('\n\n<mark>가린 안내</mark>')
+    await app.cdp.waitFor(`__e2e.all('p').some((p) => p.textContent.includes('<mark>가린 안내</mark>'))`, 'the HTML as text')
+    assert.equal(await app.cdp.evaluate(`__e2e.all('mark').length`), 0, 'the HTML is not rendered')
+
     // As it was, for the scenarios after this one.
     await app.cdp.evaluate(`(() => { const t = __e2e.one('textarea'); t.focus(); t.select(); return true })()`)
     await app.cdp.insertText(before)

@@ -1275,6 +1275,7 @@ export class LlDocuments extends LitElement {
               ${keyed(
                 opened,
                 html`<formdown-ui
+                body-html="escape"
                 .words=${formWords}
                 .content=${contentOf(draft)}
                 .data=${guard([this.opened, this.applied], () => this.initialValues)}
