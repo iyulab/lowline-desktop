@@ -378,10 +378,12 @@ export default {
     await app.cdp.waitFor(`__e2e.one('[data-field-name="요청"]')?.textContent === ''`, 'an empty form', { timeoutMs: 30_000 })
     await app.fill('[data-field-name="요청"]', '저장 안 한 입력')
     const page = await app.cdp.evaluate('location.href')
-    // A link written as HTML is text, not a link. One that asks for a window of its own is put beside the others here.
+    // A link written as HTML is text, not a link. One that asks for a window of its own is put over the page, which
+    // does not draw it again and take it away.
     assert.ok(await app.cdp.evaluate(`__e2e.one('a', '담당자').parentElement.textContent.includes('<a href="https://example.org/">글자 링크</a>')`), 'the HTML as text')
     await app.cdp.evaluate(
-      `__e2e.one('a', '담당자').parentElement.append(Object.assign(document.createElement('a'), { href: 'https://example.org/', target: '_blank', textContent: '새 창 안내' })), true`,
+      `(() => { const a = Object.assign(document.createElement('a'), { id: 'new-window', href: 'https://example.org/', target: '_blank', textContent: '새 창 안내' })
+        Object.assign(a.style, { position: 'fixed', top: '50%', left: '50%', zIndex: 9999, background: 'white' }); document.body.append(a); return true })()`,
     )
     const told = (address) =>
       app.cdp.waitFor(`__e2e.all('p.notice').map((p) => p.textContent.trim()).find((t) => t.includes(${JSON.stringify(address)}))`, `what became of ${address}`)
@@ -401,6 +403,7 @@ export default {
       assert.match(await told(address), saying)
       await stays(link)
     }
+    await app.cdp.evaluate(`document.querySelector('#new-window').remove(), true`)
     // Leaving the app another way than by a click is still refused by the window, and said.
     await app.cdp.evaluate(`location.href = 'https://example.net/'`)
     assert.match(await told('https://example.net/'), /^링크는 Lowline 창에서 열지 않습니다\./)
