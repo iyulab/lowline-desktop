@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing } from 'lit'
 import { customElement, property, query, state } from 'lit/decorators.js'
 import '@iyulab/chat-components/dist/utilities/icons.js'
+import '@iyulab/chat-components/code-highlighting'
 import '@iyulab/chat-components/dist/components/message/UMessage.js'
 import '@iyulab/chat-components/dist/components/prompt/UPrompt.js'
 import '@iyulab/chat-components/dist/components/blocks/UMarkedBlock.js'
