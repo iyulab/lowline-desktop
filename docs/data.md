@@ -31,7 +31,7 @@ When something fails, an error report is written to the `reports` folder in the 
 
 A release build sends the reports written since its last send on the next launch, over the operating system's TLS and certificate store. A launch deletes the files of earlier launches whose reports were all sent, and, while the folder holds more than 1 MiB, the oldest of the rest — never the file a running launch is still writing. Before sending, each report is checked again against what the app declares a report may carry; one that holds anything else is not sent. A build made without somewhere to send them — every development build — sends nothing.
 
-What receives the reports, Microsoft Azure's Application Insights, works out a city, region and country from the address the connection comes from and stores them with the report for its 90 days. The address itself is not stored. The counts below ask it not to, and carry no location.
+What receives the reports, Microsoft Azure's Application Insights, keeps them for 90 days. Left to itself it works out a city, region and country from the address the connection comes from and stores them with a report; the address itself is not stored. From 0.7.1 each report asks it not to, as the counts below do, and carries no location. A report from 0.7.0 or earlier does not ask.
 
 ## Counts of suggestions
 
