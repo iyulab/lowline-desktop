@@ -107,6 +107,12 @@ public static class Abstention
     public const string Undecided = "undecided";
 
     /// <summary>
+    /// A value the field must not miss (Formdown's <c>suggest:must-catch</c>) was settled before alongside one of the values
+    /// this document holds, so nothing is offered in its place. The value itself is not said: naming it would suggest it.
+    /// </summary>
+    public const string MustCatch = "must-catch";
+
+    /// <summary>
     /// The field is settled together with others (Formdown's <c>suggest:together</c>) and one of them, still empty, has no
     /// suggestion: shown alone, the sure one would lead the person deciding the unsure one.
     /// </summary>
@@ -770,9 +776,12 @@ public sealed class Suggestions : IDisposable
                 SourceOf(proposal),
                 Promise: proposal.Promise,
                 Prior: proposal.Prior)
-            : proposal?.Abstain == Engine.Abstain.Together
-                ? new Suggestion(null, SuggestionMode.Abstain, null, Abstention.Together)
-                : Abstain(request.Template, request.Field);
+            : proposal?.Abstain switch
+            {
+                Engine.Abstain.Together => new Suggestion(null, SuggestionMode.Abstain, null, Abstention.Together),
+                Engine.Abstain.MustCatch => new Suggestion(null, SuggestionMode.Abstain, null, Abstention.MustCatch),
+                _ => Abstain(request.Template, request.Field),
+            };
         return Task.FromResult<Suggestion?>(suggestion);
     }
 

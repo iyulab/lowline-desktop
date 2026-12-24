@@ -386,6 +386,9 @@ export const strings = {
       ? `함께 정하는 칸이 아직 확실하지 않아 비웠습니다.`
       : reason === 'checked-together'
       ? `이번에는 이 칸을 제안 없이 직접 정해 주세요.`
+      : reason === 'must-catch'
+      ? // The value is not named: naming it would suggest it.
+        `놓치면 안 되는 값이 비슷한 기록에서 정해진 적이 있어 비웠습니다. 직접 정해 주세요.`
       : reason === 'no-history' || (!reason && learned === 0)
       ? `확정한 문서가 아직 없어 제안하지 않습니다. 저장할 때마다 배웁니다.` + (replay ? ` ${waitsFor(replay)}` : '')
       : (reason === 'undecided'

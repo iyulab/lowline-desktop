@@ -440,6 +440,26 @@ public sealed class SuggestionsTests
     }
 
     [Fact]
+    public async Task A_field_left_blank_for_a_value_it_must_not_miss_says_so_without_naming_it()
+    {
+        var watched = Templates.Of("watched@1",
+        [
+            new TemplateField("요청", "textarea"),
+            new TemplateField("부서", "text"),
+            new TemplateField("담당", "select", Suggest: new FieldSuggestion(MustCatch: ["장비"])),
+        ], Suggest: ["담당"]);
+        // Ninety settled by their department, and one of the 개발 ones settled as the value not to miss.
+        var suggestions = await Suggestions.BuildAsync(new VaultSnapshot([watched], [
+            .. Enumerable.Range(0, 90).Select(i => new DocumentSnapshot($"문서/{i}.md", "watched@1",
+                Values($$"""{"요청": "{{Words[i % 10]}} {{Words[i / 10 % 10]}} {{i}}", "부서": "{{Departments[i % 3]}}", "담당": "{{(i == 45 + Array.IndexOf(Departments, "개발") ? "장비" : Owners[Departments[i % 3]] == "장비" ? "시설" : Owners[Departments[i % 3]])}}"}"""),
+                Modified: i))]), Ct);
+        await suggestions.ApplyAsync(await suggestions.SelectThresholdsAsync(Ct), Ct);
+
+        Assert.Equal(new Suggestion(null, SuggestionMode.Abstain, null, Abstention.MustCatch),
+            await suggestions.SuggestAsync(new SuggestRequest("watched@1", "담당", Values("""{"요청": "전혀 다른 요청", "부서": "개발"}""")), Ct));
+    }
+
+    [Fact]
     public async Task A_field_settled_together_with_one_drawn_to_check_it_is_held_back_with_it_and_is_not_a_check()
     {
         // 담당 and 승인 are settled together, and 부서 decides both: when 승인 is drawn to be checked and shown nothing,

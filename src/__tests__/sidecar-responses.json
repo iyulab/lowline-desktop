@@ -954,6 +954,7 @@
       "no-history",
       "below-target",
       "undecided",
+      "must-catch",
       "together",
       "checked-together"
     ],

@@ -495,9 +495,10 @@ export interface TypedReplay {
 /**
  * Why a judgment field got no suggestion: `no-history` — nothing confirmed yet; `below-target` — the values settled
  * alongside the observed ones have not yet shown, replaying its history, that they are right often enough;
- * `undecided` — they have, and this document's observed values settle none.
+ * `undecided` — they have, and this document's observed values settle none; `must-catch` — a value the field must not
+ * miss was settled before alongside one of them.
  */
-export type Abstention = 'no-history' | 'below-target' | 'undecided' | 'together' | 'checked-together'
+export type Abstention = 'no-history' | 'below-target' | 'undecided' | 'must-catch' | 'together' | 'checked-together'
 
 /** A document found by the words of its values: where it is, its template, its matching text, how well it matched. */
 export interface CaseHit {
