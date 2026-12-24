@@ -628,7 +628,7 @@ public sealed class Suggestions : IDisposable
     /// into view to the save that confirmed it; the draft has one save time, so each field's reach is placed that far
     /// before the latest save of the document.
     /// </summary>
-    private static string? Account(
+    private static Engine.Draft? Account(
         DocumentSnapshot document, IReadOnlyDictionary<string, Engine.SettlementKind> settled,
         IReadOnlyDictionary<string, double> checks, IReadOnlyDictionary<(string, string), SuggestionEvent> latest)
     {
@@ -642,38 +642,35 @@ public sealed class Suggestions : IDisposable
             tracks.Add((field, e, held, took));
         }
         if (tracks.Count == 0) return null;
-        var fields = new JsonObject();
-        foreach (var (field, e, held, took) in tracks)
+        var draft = new Engine.Draft();
+        foreach (var (field, e, held, _) in tracks)
         {
             var other = e.Source == SuggestionSource.Proposed;
-            var answer = new JsonObject
+            var proposal = new Engine.Proposal
             {
-                ["value"] = e.Suggested,
-                ["origin"] = other ? "other" : "decider",
-                ["fit"] = e.Source == SuggestionMode.Coarse ? "prefix" : "exact",
-            };
-            var track = new JsonObject();
-            if (held) { track["held"] = e.Probability; track["withheld"] = answer; }
-            else { track["shown"] = answer; track["declined"] = false; }
-            if (!other && e.Source switch { SuggestionMode.Key => "key", SuggestionMode.Memory => "similar", _ => null } is { } layer)
-                track["layer"] = layer;
-            if (!other && e.Promise is { } promise)
-            {
-                track["promise"] = promise;
+                Field = field,
+                Suggestion = new Engine.Suggestion(
+                    e.Suggested, other ? "other" : "decider", e.Source == SuggestionMode.Coarse ? "prefix" : "exact"),
+                Layer = e.Source switch
+                {
+                    SuggestionMode.Key => Engine.Layer.Key,
+                    SuggestionMode.Memory => Engine.Layer.Similar,
+                    _ => null,
+                },
+                Promise = other ? null : e.Promise,
                 // Measured on records kept elsewhere: the record keeps it apart from the vault's own promises.
-                if (e.Prior is { Length: > 0 } prior) track["prior"] = prior;
-            }
-            fields[field] = track;
+                Prior = e.Prior is { Length: > 0 } prior ? prior : null,
+            };
+            if (held) draft.Hold(proposal, checks[field]);
+            else draft.Show(proposal);
         }
-        var anchor = tracks.Where(t => t.Took is not null).Select(t => Instant(t.Event.At)).Max();
-        if (anchor is { } saveAt)
+        if (tracks.Where(t => t.Took is not null).Select(t => Instant(t.Event.At)).Max() is { } saveAt)
         {
+            draft.SaveAt(saveAt);
             foreach (var (field, _, _, took) in tracks)
-                if (took is { } ms && saveAt - ms >= 0) fields[field]!["at"] = saveAt - ms;
+                if (took is { } ms && saveAt - ms >= 0) draft.Reach(field, saveAt - ms);
         }
-        var account = new JsonObject { ["opened"] = new JsonObject(), ["fields"] = fields };
-        if (anchor is { } at) account["saved_at"] = at;
-        return account.ToJsonString();
+        return draft;
     }
 
     /// <summary>A time as the event files write it, in milliseconds since the Unix epoch; null when it is absent or unreadable.</summary>
