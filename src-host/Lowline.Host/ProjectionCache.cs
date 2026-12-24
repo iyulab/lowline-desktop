@@ -384,8 +384,9 @@ internal sealed class ProjectionCache : IAsyncDisposable
         records = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var document in RecordFold.Latest(stream))
         {
-            if (document.IsRetirement || document.Key is not { } key) continue;
-            records[key.Value] = Fingerprint(JsonNode.Parse(document.Body!.Root.GetRawText())!);
+            // A retirement has no body, and neither has a document whose content was erased.
+            if (document.Body is not { } body || document.Key is not { } key) continue;
+            records[key.Value] = Fingerprint(JsonNode.Parse(body.Root.GetRawText())!);
         }
         _records[name] = records;
         return records;
