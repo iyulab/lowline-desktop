@@ -8,8 +8,8 @@ const packs = bundledPacks()
 const byId = (id: string) => packs.find((p) => p.id === id)!
 
 describe('the sample packs the app carries', () => {
-  it('are four, each with its templates', () => {
-    expect(packs.map((p) => p.id).sort()).toEqual(['equipment-faults', 'supply-requests', 'visit-counseling', 'work-requests'])
+  it('are five, each with its templates', () => {
+    expect(packs.map((p) => p.id).sort()).toEqual(['equipment-faults', 'supply-requests', 'tariff-classification', 'visit-counseling', 'work-requests'])
     for (const pack of packs) {
       expect(pack.title).not.toBe(pack.id)
       expect(pack.templates.length).toBeGreaterThan(0)
@@ -231,9 +231,19 @@ describe('a pack opened from a folder', () => {
 })
 
 describe('the app packs in the gallery', () => {
-  it('stand in the order their pack.json gives, so their groups read work, equipment, counseling', () => {
-    expect(packs.map((p) => p.id)).toEqual(['work-requests', 'supply-requests', 'equipment-faults', 'visit-counseling'])
-    expect([...new Set(packs.map((p) => p.group))]).toEqual(['업무', '설비', '상담'])
+  it('stand in the order their pack.json gives, so their groups read work, equipment, counseling, trade', () => {
+    expect(packs.map((p) => p.id)).toEqual(['work-requests', 'supply-requests', 'equipment-faults', 'visit-counseling', 'tariff-classification'])
+    expect([...new Set(packs.map((p) => p.group))]).toEqual(['업무', '설비', '상담', '무역'])
+  })
+})
+
+describe('the tariff chapters the classification pack carries', () => {
+  const chapters = byId('tariff-classification').records.map((r) => documentFrontMatter(r.source).values as Record<string, string>)
+
+  it('are every chapter but the reserved one, each named', () => {
+    const numbers = Array.from({ length: 97 }, (_, i) => String(i + 1).padStart(2, '0')).filter((n) => n !== '77')
+    expect(chapters.map((c) => c.류).sort()).toEqual(numbers)
+    expect(chapters.every((c) => c.이름.length > 0)).toBe(true)
   })
 })
 
