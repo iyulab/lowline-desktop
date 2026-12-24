@@ -412,7 +412,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -1919,7 +1919,7 @@ dependencies = [
  "jni-sys 0.4.1",
  "log",
  "simd_cesu8",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "windows-link 0.100.0",
 ]
 
@@ -1984,7 +1984,7 @@ dependencies = [
  "jsonptr",
  "serde",
  "serde_json",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2239,7 +2239,7 @@ dependencies = [
  "objc2-ui-kit",
  "png",
  "serde",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "windows-sys 0.61.2",
 ]
 
@@ -2754,7 +2754,7 @@ dependencies = [
  "objc2-osa-kit",
  "serde",
  "serde_json",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -3046,7 +3046,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0"
 dependencies = [
  "libredox",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -3571,9 +3571,9 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "siphasher"
-version = "1.0.5"
+version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e"
+checksum = "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5"
 
 [[package]]
 name = "slab"
@@ -3881,7 +3881,7 @@ dependencies = [
  "tauri-runtime",
  "tauri-runtime-wry",
  "tauri-utils",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "tokio",
  "tray-icon",
  "url",
@@ -3930,16 +3930,16 @@ dependencies = [
  "sha2",
  "syn 2.0.119",
  "tauri-utils",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "uuid",
  "walkdir",
 ]
 
 [[package]]
 name = "tauri-kit-credentials"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "281b56d2a8530bcbe5849573cb82916c9fa95e8523c91e9d920e74a4d3869034"
+checksum = "d2f2a1e85e2fc23317bf961cf1c572ab5f81b8d86212b6ff00ca05fd65d05848"
 dependencies = [
  "apple-native-keyring-store",
  "keyring-core",
@@ -3949,9 +3949,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-diagnostics"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e4be4fc3f30b3672a1b505331588eb5d5955d41cdc23a0581672386f93a7ae8"
+checksum = "532122c7a54c6bbdbbecd19e6cf65b58e85f7acacb3af7e80a5e26eda1c39e17"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -3965,9 +3965,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-dialog"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "612b5bc4daf2ce63b1cf68fee73b2667c9df71eef8095cb27f2ad53d1f4f1717"
+checksum = "063454e67939e0f943db03ba150cdbceff26eef72e891a18274c79e278d5fb62"
 dependencies = [
  "serde",
  "serde_json",
@@ -3976,9 +3976,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-fs"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4256ebc1f34affeff0a3f83efb484b63388b11e11fb76d9c070a2b44fa9eea1b"
+checksum = "cf8dafc19eeb11ab0836c1348b2dfbdd5d13a6706851e378aad3382a5b85b0b6"
 dependencies = [
  "dunce",
  "libc",
@@ -3988,9 +3988,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-sidecar"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "144411b832d50cbbc54d81ba05c6c1d9d0a933dcf91c7d240cb515b47b55cc1d"
+checksum = "ecb9b414addc5411cd1789d6baa0cbd43990a1d771840549ce0d0b697fffb3c0"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -4002,9 +4002,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-state"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9f281dc31c62ee35e2792a62d7971f4ee3a0184c31fec9580cfba89e464c863"
+checksum = "a4e3eb3a405d34ad782f31283db8f704321aba780f1799de872f0362d4ea9c38"
 dependencies = [
  "getrandom 0.4.4",
  "serde",
@@ -4014,9 +4014,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-update"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f23863f7d5a1ec83d393be0cd5b6ff7938950faa7a69f5e9baf1f373ca7299f1"
+checksum = "ac64ee392ae0d7a700a5a2ae3f63abe65ac429e470a929ee0b532416d21dd044"
 dependencies = [
  "serde",
  "serde_json",
@@ -4025,9 +4025,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-watch"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "38c2f7698e6af72b5ffc374cf10b60062be8a5b8c3cdf409d17020cf9f798069"
+checksum = "ee9e952aaf9ae74e67a3a69801ce03beacab61dbcda1069db2f1d8d0e303f1bc"
 dependencies = [
  "notify",
  "tauri-kit-fs",
@@ -4035,9 +4035,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-kit-webview"
-version = "0.36.1"
+version = "0.36.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "11d32b2ad7d0346990ea88231bfdd8dea1c05e156f3302e65205ab3f99e46760"
+checksum = "8fe2c9ab4ce36a2a67a7f19051a9cc0845f25fd77338b2c86bcf549770b7302a"
 dependencies = [
  "block2",
  "objc2",
@@ -4095,7 +4095,7 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tauri-plugin-fs",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "url",
 ]
 
@@ -4118,7 +4118,7 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tauri-utils",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "toml",
  "url",
 ]
@@ -4139,7 +4139,7 @@ dependencies = [
  "serde_json",
  "tauri",
  "tauri-plugin",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "url",
  "windows",
  "zbus",
@@ -4171,7 +4171,7 @@ dependencies = [
  "tauri",
  "tauri-plugin",
  "tempfile",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "time",
  "tokio",
  "url",
@@ -4197,7 +4197,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tauri-utils",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "url",
  "webkit2gtk",
  "webview2-com",
@@ -4258,7 +4258,7 @@ dependencies = [
  "serde_json",
  "serde_with",
  "swift-rs",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "toml",
  "url",
  "urlpattern",
@@ -4310,11 +4310,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.23"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9db61b622b9f55b89547fe01fd3aa62b9a706d134861ddb1756ee1ddab6749e2"
+checksum = "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6"
 dependencies = [
- "thiserror-impl 2.0.23",
+ "thiserror-impl 2.0.24",
 ]
 
 [[package]]
@@ -4330,9 +4330,9 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.23"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "647b465dac7ed29b9fc76840e98499e8923b0a8f4c559590c8a5aead4a78422b"
+checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4572,7 +4572,7 @@ dependencies = [
  "objc2-foundation",
  "png",
  "serde",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "windows-sys 0.61.2",
 ]
 
@@ -4977,7 +4977,7 @@ version = "0.39.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b3a07132775117d6065853d9d1178157b8c90e228de47129d6bce2c7edebedfb"
 dependencies = [
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "windows",
  "windows-core",
 ]
@@ -5422,7 +5422,7 @@ dependencies = [
  "sha2",
  "soup3",
  "tao-macros",
- "thiserror 2.0.23",
+ "thiserror 2.0.24",
  "url",
  "webkit2gtk",
  "webkit2gtk-sys",

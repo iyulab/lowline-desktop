@@ -33,10 +33,10 @@
     "versions": "tauri-kit-dev versions --config versions.config.mjs"
   },
   "dependencies": {
-    "@formdown/core": "^0.31.0",
-    "@formdown/ui": "^0.31.0",
-    "@iyulab/chat-components": "^0.31.0",
-    "@iyulab/components": "^4.0.0",
+    "@formdown/core": "^0.31.1",
+    "@formdown/ui": "^0.31.1",
+    "@iyulab/chat-components": "^0.32.0",
+    "@iyulab/components": "^4.1.0",
     "@iyulab/desktop-compact": "^0.18.1",
     "@iyulab/desktop-patterns": "^0.13.2",
     "@tauri-apps/api": "^2.12.5",
