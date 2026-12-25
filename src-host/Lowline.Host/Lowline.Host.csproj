@@ -37,7 +37,7 @@
     <PackageReference Include="DesktopHost.Files" Version="0.9.2" />
     <PackageReference Include="Undoc" Version="0.34.0" />
     <PackageReference Include="Unhwp" Version="0.26.0" />
-    <PackageReference Include="Unpdf" Version="0.61.0" />
+    <PackageReference Include="Unpdf" Version="0.63.0" />
   </ItemGroup>
 
 </Project>
