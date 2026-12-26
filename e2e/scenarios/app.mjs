@@ -116,6 +116,15 @@ export default {
     await app.cdp.waitFor(`(() => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el?.type === 'search' })()`, 'the find box focused')
     await app.noAlert()
 
+    // Pressed in the same turn as the tab, before the shell can have answered with the list: the box is there to go to.
+    await app.tabOf(INTAKE, '표')
+    await app.cdp.evaluate(`(() => {
+      __e2e.one('button[role="tab"]', '문서').click()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true }))
+    })()`)
+    await app.cdp.waitFor(`(() => { let el = document.activeElement; while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement; return el?.type === 'search' })()`, 'the find box focused while the list is read')
+    await app.noAlert()
+
     // Where there is no template to start a document of, the shortcut says so instead of doing nothing.
     await app.learning()
     await ctrl('n')

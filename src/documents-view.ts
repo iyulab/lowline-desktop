@@ -4,6 +4,7 @@ import { formdownTheme } from './formdown-theme.js'
 import { words as formWords } from '@formdown/core/words/ko'
 import { desktopMedia } from '@iyulab/desktop-patterns/breakpoints'
 import '@iyulab/desktop-patterns/list-detail'
+import type { DcInput } from '@iyulab/desktop-compact/input'
 import { guard } from 'lit/directives/guard.js'
 import { keyed } from 'lit/directives/keyed.js'
 import {
@@ -235,6 +236,8 @@ export class LlDocuments extends LitElement {
 
   /** This template's documents, their conflict copies included. */
   @state() private documents: VaultEntry[] = []
+  /** The list of this template's documents has been read; until then, none in it says nothing of there being any. */
+  @state() private listRead = false
   @state() private draft?: Draft
   /**
    * Values handed to the form when a draft opens; the form owns them after that. Lit
@@ -335,6 +338,7 @@ export class LlDocuments extends LitElement {
     if (changed.has('scope') && before !== undefined && before?.ref !== this.scope?.ref) {
       this.reset()
       this.draft = undefined
+      this.listRead = false
       void this.refresh()
     }
     // Asked to open a document, or start one, while already showing. The first is opened as the view connects.
@@ -393,6 +397,7 @@ export class LlDocuments extends LitElement {
       const read = await readVault()
       const templateOf = new Map(read.documents.map((d) => [d.path, d.template]))
       this.documents = newestFirst(documentsOf(read.documentEntries, templateOf, this.scope?.ref ?? null, new Set(read.names.keys())))
+      this.listRead = true
       this.templateNames = read.names
       this.currentRefs = currentRefs(read.templates)
       this.templatePaths = new Map(read.templateItems.map((t) => [t.ref, t.path]))
@@ -690,9 +695,11 @@ export class LlDocuments extends LitElement {
     buttons[to].focus()
   }
 
-  /** Puts the cursor in the box that finds documents, if there are any to find; the app's Ctrl+F calls this. */
-  focusFinder() {
-    this.renderRoot.querySelector<HTMLElement>('nav dc-input')?.focus()
+  /** Puts the cursor in the box that finds documents, unless there are none to find; the app's Ctrl+F calls this. */
+  async focusFinder() {
+    const finder = this.renderRoot.querySelector<DcInput>('nav dc-input')
+    await finder?.updateComplete // it takes the cursor once it is drawn
+    finder?.focus()
   }
 
   /**
@@ -1148,7 +1155,7 @@ export class LlDocuments extends LitElement {
     const tabStop = this.tabStop(listed.map((l) => l.entry.path))
     const conflictLabel = conflictLabels(this.documents, '.md')
     return html`<dp-list-detail ?detail-open=${!!draft || this.importing}>
-      <nav slot="list" aria-label=${strings.navDocuments}>
+      <nav slot="list" aria-label=${strings.navDocuments} aria-busy=${this.listRead ? 'false' : 'true'}>
         ${this.scope
           ? html`<div class="new">
               <dc-button size="sm" variant="secondary" @click=${() => this.leaveFor(() => this.startNew(this.scope!.path))}
@@ -1157,7 +1164,7 @@ export class LlDocuments extends LitElement {
               <dc-button size="sm" variant="ghost" @click=${() => this.leaveFor(() => this.startImport())}>${strings.import}</dc-button>
             </div>`
           : nothing}
-        ${this.documents.length > 0
+        ${this.documents.length > 0 || !this.listRead
           ? html`<dc-input
               size="sm"
               type="search"
@@ -1191,7 +1198,9 @@ export class LlDocuments extends LitElement {
               ${this.valueSearch === 'searching' ? strings.documentsSearching : strings.documentsSearchFailed}
             </p>`}
         ${this.documents.length === 0
-          ? html`<p class="message">${strings.noDocuments}</p>`
+          ? this.listRead
+            ? html`<p class="message">${strings.noDocuments}</p>`
+            : nothing
           : listed.length === 0
             ? this.valueSearch === 'searching'
               ? nothing
