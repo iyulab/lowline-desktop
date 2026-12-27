@@ -93,6 +93,30 @@ public sealed class SourceFilesTests
         }
     }
 
+    [Fact]
+    public void Leaves_a_reviewers_remark_and_name_out_of_a_word_form()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.docx");
+        File.WriteAllBytes(path, MinimalDocx("물품 청구서", [["품명", "청구량"]], remark: ("검토자", "이 칸은 빼는 게 어떨까요")));
+        try
+        {
+            // The parser does read the remark; it is this reader that leaves it out.
+            using (var document = Undoc.UndocDocument.ParseFile(path))
+            {
+                Assert.Contains("이 칸은 빼는 게", document.ToMarkdown(new Undoc.MarkdownOptions { IncludeComments = true }));
+            }
+            var reply = SourceFiles.Read(new SourceFileRequest(path));
+            Assert.True(reply.Ok, reply.Failure);
+            Assert.Contains("물품 청구서", reply.Markdown);
+            Assert.DoesNotContain("이 칸은 빼는 게", reply.Markdown);
+            Assert.DoesNotContain("검토자", reply.Markdown);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>An HWPX document holding a heading and one captioned table of <paramref name="rows"/>.</summary>
     private static byte[] MinimalHwpx(string heading, string caption, string[][] rows)
     {
@@ -158,25 +182,36 @@ public sealed class SourceFilesTests
         return bytes.ToArray();
     }
 
-    /// <summary>A Word document holding a heading and one table of <paramref name="rows"/> — the least a blank form is.</summary>
-    internal static byte[] MinimalDocx(string heading, string[][] rows)
+    /// <summary>A Word document holding a heading and one table of <paramref name="rows"/> — the least a blank form is — with a
+    /// reviewer's <paramref name="remark"/> on the heading, when given.</summary>
+    internal static byte[] MinimalDocx(string heading, string[][] rows, (string By, string Text)? remark = null)
     {
         static string Escape(string text) => System.Security.SecurityElement.Escape(text);
         static string Paragraph(string text) => $"<w:p><w:r><w:t xml:space=\"preserve\">{Escape(text)}</w:t></w:r></w:p>";
         var table = "<w:tbl><w:tblPr><w:tblBorders><w:insideH w:val=\"single\"/><w:insideV w:val=\"single\"/></w:tblBorders></w:tblPr>"
             + string.Concat(rows.Select(r => "<w:tr>" + string.Concat(r.Select(c => $"<w:tc>{Paragraph(c)}</w:tc>")) + "</w:tr>"))
             + "</w:tbl>";
-        return Zip(new()
+        Dictionary<string, string> parts = new()
         {
             ["[Content_Types].xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
                 + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
                 + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
-                + "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>",
+                + "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
+                + (remark is null ? "" : "<Override PartName=\"/word/comments.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml\"/>") + "</Types>",
             ["_rels/.rels"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
                 + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>",
             ["word/document.xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>"
-                + Paragraph(heading) + table + "</w:body></w:document>",
-        });
+                + (remark is null ? Paragraph(heading) : $"<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>{Escape(heading)}</w:t></w:r><w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r></w:p>")
+                + table + "</w:body></w:document>",
+        };
+        if (remark is { } r)
+        {
+            parts["word/_rels/document.xml.rels"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+                + "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments\" Target=\"comments.xml\"/></Relationships>";
+            parts["word/comments.xml"] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><w:comments xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">"
+                + $"<w:comment w:id=\"0\" w:author=\"{Escape(r.By)}\">{Paragraph(r.Text)}</w:comment></w:comments>";
+        }
+        return Zip(parts);
     }
 
     [Fact]

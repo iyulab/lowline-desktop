@@ -32,7 +32,9 @@ public static class SourceFileFailure
 /// <summary>
 /// Blank forms as they are handed out — HWP, HWPX, PDF, Word and Excel files — read into Markdown, so the chat that writes templates
 /// can draft one from the form's own fields, rows and choices. The file is read here; what is read from it, and its name, go
-/// with the chat's messages to the model the person chose — the file itself goes nowhere.
+/// with the chat's messages to the model the person chose — the file itself goes nowhere. Remarks reviewers left on a
+/// document's text, and their names, are no part of the form and are left out; a note on a worksheet's cell is read, as it
+/// often says what to fill in there.
 /// </summary>
 public static class SourceFiles
 {
@@ -56,7 +58,8 @@ public static class SourceFiles
             markdown = extension switch
             {
                 "pdf" => Pdf(request.Path),
-                "docx" or "xlsx" => Office(request.Path),
+                "docx" => Office(request.Path, comments: false),
+                "xlsx" => Office(request.Path, comments: true),
                 _ => Hwp(request.Path),
             };
         }
@@ -112,13 +115,13 @@ public static class SourceFiles
     static string Hwp(string path)
     {
         using var document = UnhwpDocument.ParseFile(path);
-        return document.ToMarkdown(new Unhwp.MarkdownOptions());
+        return document.ToMarkdown(new Unhwp.MarkdownOptions { IncludeComments = false });
     }
 
-    static string Office(string path)
+    static string Office(string path, bool comments)
     {
         using var document = UndocDocument.ParseFile(path);
-        return document.ToMarkdown(new Undoc.MarkdownOptions());
+        return document.ToMarkdown(new Undoc.MarkdownOptions { IncludeComments = comments });
     }
 
     static string Pdf(string path)
