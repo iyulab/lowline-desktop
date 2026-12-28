@@ -197,4 +197,49 @@ public sealed class ProjectionCacheTests : IDisposable
         }
         Assert.False(Directory.Exists(Path.GetDirectoryName(file)));
     }
+
+    [Fact]
+    public async Task Text_removed_from_the_vault_leaves_the_bytes_of_its_cache_files()
+    {
+        const string removed = "removed-words-5317";
+        var kept = Document("문서/b.md", """{"제목": "둘"}""");
+        string[] files;
+        await using (var vault = new VaultProjection(_directory))
+        {
+            files = [vault.CacheFileOf(""), vault.CasesFileOf("")];
+            await vault.IngestAsync(new VaultSnapshot([Note], [Document("문서/a.md", $$"""{"제목": "{{removed}}"}"""), kept]), Ct);
+            await vault.CasesIndexed;
+        }
+        // What the check below looks for is there to be found while the document is.
+        Assert.All(files, file => Assert.True(Holds(file, removed), file));
+
+        await using (var vault = new VaultProjection(_directory))
+        {
+            await vault.IngestAsync(new VaultSnapshot([Note], [kept]), Ct);
+            await vault.CasesIndexed;
+        }
+
+        Assert.All(Directory.GetFiles(_directory), file => Assert.False(Holds(file, removed), file));
+    }
+
+    [Fact]
+    public async Task Cache_files_of_an_earlier_make_are_removed_and_the_chosen_thresholds_stay()
+    {
+        await using var vault = new VaultProjection(_directory);
+        var stem = Path.GetFileName(vault.ThresholdsFileOf("")).Replace(".thresholds.json", "");
+        var another = new string('a', 32);
+        string[] earlier = [$"{stem}.db", $"{stem}.db-wal", $"{stem}.cases.db", $"{stem}.cases.db.manifest.json", $"{another}.db"];
+        string[] stay = [$"{stem}.thresholds.json", "notes.db"];
+        foreach (var name in earlier.Concat(stay)) await File.WriteAllTextAsync(Path.Combine(_directory, name), "{}", Ct);
+
+        await vault.IngestAsync(new VaultSnapshot([Note], [Document("문서/a.md", """{"제목": "가"}""")]), Ct);
+        await vault.CasesIndexed;
+
+        Assert.All(earlier, name => Assert.False(File.Exists(Path.Combine(_directory, name)), name));
+        Assert.All(stay, name => Assert.True(File.Exists(Path.Combine(_directory, name)), name));
+        Assert.True(File.Exists(vault.CacheFileOf("")));
+    }
+
+    private static bool Holds(string file, string text) =>
+        File.ReadAllBytes(file).AsSpan().IndexOf(System.Text.Encoding.UTF8.GetBytes(text)) >= 0;
 }

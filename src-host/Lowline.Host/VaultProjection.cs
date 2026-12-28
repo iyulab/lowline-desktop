@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Formbase.Core.Primitives;
 using Formbase.Core.Query;
 using Formbase.Core.Schema;
@@ -214,7 +215,7 @@ public sealed record ProjectionQuery(string Template, IReadOnlyList<ColumnFilter
 /// Where projection caches live, one file per vault. Without one they live in a temporary directory for as
 /// long as this projection.
 /// </param>
-public sealed class VaultProjection(string? cacheDirectory = null, HostFailures? failures = null) : IAsyncDisposable
+public sealed partial class VaultProjection(string? cacheDirectory = null, HostFailures? failures = null) : IAsyncDisposable
 {
     /// <summary>The setting that names the cache directory.</summary>
     public const string CacheVariable = "LOWLINE_HOST_CACHE";
@@ -288,11 +289,33 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
         : cacheDirectory;
 
     /// <summary>
+    /// Which make of cache file this is, part of the file's name. Files of an earlier make are removed, not read:
+    /// they were written before removed text was overwritten, and may still hold what a person deleted.
+    /// </summary>
+    private const string Generation = ".2";
+
+    /// <summary>
     /// The cache file of the vault at <paramref name="vault"/> (its root, as the shell names it): named by a
     /// hash of the root, so moving a vault starts a new cache and nothing of the path shows in the name.
     /// </summary>
-    public string CacheFileOf(string vault) => Path.Combine(CacheDirectory,
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(vault.Normalize(NormalizationForm.FormC))))[..32].ToLowerInvariant() + ".db");
+    public string CacheFileOf(string vault) => StemOf(vault) + Generation + ".db";
+
+    private string StemOf(string vault) => Path.Combine(CacheDirectory,
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(vault.Normalize(NormalizationForm.FormC))))[..32].ToLowerInvariant());
+
+    /// <summary>Removes the cache and index files of an earlier make, of every vault. The chosen thresholds stay.</summary>
+    private void DeleteEarlierCaches()
+    {
+        foreach (var file in Directory.EnumerateFiles(CacheDirectory).Where(f => EarlierCache().IsMatch(Path.GetFileName(f))).ToList())
+        {
+            // One another process holds open is left for the next launch.
+            try { File.Delete(file); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    [GeneratedRegex(@"^[0-9a-f]{32}(\.cases)?\.db(-wal|-shm|-journal|\.manifest\.json)?$")]
+    private static partial Regex EarlierCache();
 
     public bool Indexed => _templates is not null;
 
@@ -312,10 +335,10 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
     public Task<int> CasesIndexed { get; private set; } = Task.FromResult(0);
 
     /// <summary>The chosen thresholds of the vault at <paramref name="vault"/>, beside its projection cache.</summary>
-    public string ThresholdsFileOf(string vault) => Path.ChangeExtension(CacheFileOf(vault), ".thresholds.json");
+    public string ThresholdsFileOf(string vault) => StemOf(vault) + ".thresholds.json";
 
     /// <summary>The text index file of the vault at <paramref name="vault"/>, beside its projection cache.</summary>
-    public string CasesFileOf(string vault) => Path.ChangeExtension(CacheFileOf(vault), ".cases.db");
+    public string CasesFileOf(string vault) => StemOf(vault) + Generation + ".cases.db";
 
     /// <summary>Brings the projection, suggestions and curves up to this snapshot of an unnamed vault.</summary>
     public Task<IngestResult> IngestAsync(VaultSnapshot vault, CancellationToken cancellationToken) =>
@@ -355,6 +378,7 @@ public sealed class VaultProjection(string? cacheDirectory = null, HostFailures?
             if (_cache is null)
             {
                 Directory.CreateDirectory(CacheDirectory);
+                DeleteEarlierCaches();
                 _cache = await ProjectionCache.OpenAsync(CacheFileOf(root), cancellationToken);
                 _cases = CaseIndex.Open(CasesFileOf(root));
                 _vault = root;

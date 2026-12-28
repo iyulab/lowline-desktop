@@ -135,6 +135,11 @@ internal sealed class ProjectionCache : IAsyncDisposable
             }
             foreach (var key in records.Keys.Where(k => !present.ContainsKey(k)))
                 changes.Add((IntakeDocument.Retire(RecordKey.Create(key)), key, null));
+            // The store keeps every version it was given; a cache has no use for one the vault no longer says, and a person
+            // who deleted words expects them gone. Erased before the new version goes in: a run cut short in between
+            // finds the record without content and appends it again.
+            foreach (var (_, key, _) in changes.Where(c => records.ContainsKey(c.Key)))
+                await _engine.EraseAsync(type, ErasureTarget.Of(RecordKey.Create(key)), "no longer in the vault", cancellationToken);
             foreach (var batch in changes.Chunk(BatchSize))
             {
                 await _engine.AcceptManyAsync(type, [.. batch.Select(c => c.Intake)], cancellationToken);
