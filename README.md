@@ -9,6 +9,8 @@ Lowline is a desktop app for the forms you fill again and again — inspections,
 - **Suggestions that learn from confirmation** — fill in the observed fields and candidate values are suggested for the judgment fields; start typing into one and it narrows to values that begin with what you typed. People confirm; confirmations become the basis for later suggestions.
 - **Honest about what it does not know** — a field it cannot suggest for says why beside it: too few confirmed documents yet, or nothing in this one that settles it. The learning view shows how often its suggestions were taken as offered, field by field.
 
+Background article: [Input screens that learn as they are used](https://research.iyulab.com/en/technology/lowline/) ([한국어](https://research.iyulab.com/technology/lowline/))
+
 > Status: early development. Windows builds are published on [lowline-releases](https://github.com/iyulab/lowline-releases/releases/latest).
 
 ## How it works
