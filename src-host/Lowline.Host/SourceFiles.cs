@@ -126,7 +126,7 @@ public static class SourceFiles
 
     static string Pdf(string path)
     {
-        using var document = UnpdfDocument.ParseFile(path, new ParseOptions());
+        using var document = UnpdfDocument.ParseFile(path, new Unpdf.ParseOptions());
         return document.ToMarkdown(new Unpdf.MarkdownOptions());
     }
 }

@@ -496,6 +496,7 @@ export default {
       assert.deepEqual((await settingsNow()).model, { preset: 'custom', baseUrl: `http://127.0.0.1:${server.address().port}/v1`, model: 'large-8b' })
       const chat = `__e2e.all('ll-chat-panel')[0]?.shadowRoot`
       await app.cdp.waitFor(`${chat}?.textContent.includes('large-8b') && !!${chat}.querySelector('u-prompt')`, 'the chat on the model kept')
+      await app.cdp.waitFor(`${chat}.activeElement?.localName === 'u-prompt'`, 'the caret in the chat as it opens')
 
       // Asked in words; the draft is checked, asked again once, tidied, and put into the editor unsaved.
       const before = await app.value('textarea')

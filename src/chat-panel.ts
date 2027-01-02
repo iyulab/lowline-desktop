@@ -212,7 +212,9 @@ export class LlChatPanel extends LitElement {
   /** Each task's conversation, kept while the other is shown. */
   @state() private logs: Record<Mode, Shown[]> = { author: [], ask: [] }
   @state() private writing = false
-  @query('u-prompt') private prompt?: HTMLElement & { value?: string }
+  @query('u-prompt') private prompt?: HTMLElement & { value?: string; updateComplete?: Promise<unknown> }
+  /** The box the caret was last put in, so that it is put there once. */
+  private focused: HTMLElement | null = null
   /** Bumped by every message and by stopping: a reply to an older one is let go. */
   private asked = 0
   /** The blank form the person handed the chat, sent with every request of the conversation once picked. */
@@ -427,6 +429,10 @@ export class LlChatPanel extends LitElement {
 
   /** A new line, or the line being written, is shown: the conversation scrolls to its end, as a chat does. */
   protected updated(changed: Map<string, unknown>) {
+    // Opened to write in: the caret goes to the box when it comes, and stays wherever the person puts it after.
+    const prompt = this.prompt ?? null
+    if (prompt && prompt !== this.focused) void prompt.updateComplete?.then(() => prompt.focus())
+    this.focused = prompt
     if (changed.has('logs') || changed.has('writing') || changed.has('mode')) {
       // After the messages inside have laid themselves out.
       requestAnimationFrame(() => {
