@@ -191,6 +191,11 @@ export class LlDocuments extends LitElement {
       box-sizing: border-box;
     }
     /* When the column is narrow the status goes to a line of its own; a heading or a button never breaks. */
+    /* A long meaning — a code's exclusions — scrolls, so the fields after it stay near. */
+    formdown-ui::part(chosen-description) {
+      max-height: 10rem;
+      overflow-y: auto;
+    }
     .new-references {
       display: flex;
       flex-direction: column;

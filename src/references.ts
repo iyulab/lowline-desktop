@@ -122,11 +122,14 @@ export interface ReferenceChoice {
 
 /**
  * What a document's describing fields say, as one line: a field's value alone when the template names one, each as
- * `label: value` joined by ` · ` when it names more; fields left blank are left out. Undefined when none says anything.
+ * `label: value` joined by ` · ` when it names more; fields left blank, or holding the name
+ * the document is called by, are left out. Undefined when none says anything.
  */
 function described(document: DocumentSnapshot, template: TemplateSnapshot | undefined): string | undefined {
   const fields = (template?.describe ?? []).flatMap((name) => {
     const text = cellText(document.values[name]).trim()
+    // A name the document is already called by — «01 가» of a code and its name — is not said again beside it.
+    if (` ${fileName(document.path, '.md')}`.endsWith(` ${text}`)) return []
     const field = template!.fields.find((f) => f.name === name)
     return text ? [{ label: field?.label ?? name, text }] : []
   })

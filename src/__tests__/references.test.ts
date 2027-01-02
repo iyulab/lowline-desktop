@@ -178,6 +178,14 @@ describe('referenceChoices with a template that says which fields describe its d
     expect(choices['분류'][0].description).toBe('정의: 살아 있는 것 · 쓰지 않을 때: 가공한 것')
     expect(choices['분류'][1]).toEqual({ value: 'k-2', label: '02 나' })
   })
+
+  it('does not say again the name a document is called by, and keeps a short value that only happens to be in it', () => {
+    const called = (정의: string, 제외: string): DocumentSnapshot[] => [{ path: '문서/01 가.md', id: 'k-1', template: 'kind@1', values: { 정의, 제외 } }]
+    const of = (...values: [string, string]) => referenceChoices(record, [kind(['정의', '제외']), record], called(...values), names, {})['분류'][0].description
+    expect(of('가', '가공한 것')).toBe('쓰지 않을 때: 가공한 것')
+    expect(of('1', '가공한 것')).toBe('정의: 1 · 쓰지 않을 때: 가공한 것')
+    expect(of('가', '')).toBeUndefined()
+  })
 })
 
 describe('a reference field holding a text written before it named documents', () => {
