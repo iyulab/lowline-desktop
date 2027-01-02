@@ -259,6 +259,8 @@ export default {
     await app.cdp.waitFor(`__e2e.one('select[name="담당"]')?.value === '총무'`, 'the proposed 담당 taken')
     await app.click('[data-formdown-note="우선"] .formdown-decline', '거절')
     await app.cdp.waitFor(`!__e2e.one('[data-formdown-note="우선"] .formdown-suggestion')`, 'the proposed 우선 set aside')
+    // Writing in another field decides nothing about 분야, which the file holds only as proposed.
+    await app.fill('[data-field-name="요청"]', '프린터가 종이를 또 씹어요')
     const before = (await events(vault)).length
     await app.click('dc-button', '저장')
     await app.status('저장했습니다')

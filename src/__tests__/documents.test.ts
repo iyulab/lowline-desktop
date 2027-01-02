@@ -13,6 +13,7 @@ import {
   fieldValues,
   newDocument,
   separateDocument,
+  shownValues,
   setDocumentId,
   optionsText,
   setOptions,
@@ -656,5 +657,25 @@ describe('what a document is known as', () => {
     const separate = documentFrontMatter(separateDocument(saved, 'c-2'))
     expect(separate).toMatchObject({ id: 'c-2', values: { 이름: '가나상사' } })
     expect(separate.knownAs).toBeUndefined()
+  })
+})
+
+describe('the values a form is handed', () => {
+  const template = '---\nid: t\nversion: 1\n---\n@제목: [text]\n\n@구분: [radio options="일반,긴급" value="일반"]\n\n@요일: [checkbox options="월,화,수" value="월,수"]\n'
+
+  it('start a new document with the defaults its template writes, under what it is started with', () => {
+    expect(shownValues(templateBody(template), {}, false)).toEqual({ 구분: '일반', 요일: ['월', '수'] })
+    expect(shownValues(templateBody(template), { 구분: '긴급' }, false)).toEqual({ 구분: '긴급', 요일: ['월', '수'] })
+  })
+
+  it('leave a field empty that a saved document holds no value for, rather than bring its default back', () => {
+    const saved = newDocument(template, { 제목: '가', 구분: '', 요일: ['화'] }, 'd1')
+    const { values } = documentFrontMatter(saved)
+    expect(shownValues(saved, fieldValues(values), true)).toEqual({ 제목: '가', 구분: '', 요일: ['화'] })
+  })
+
+  it('leave a field empty whose value another program only proposed, though the front matter holds it', () => {
+    const proposed = newDocument(template, { 제목: '가', 구분: '긴급', 요일: ['화'] }, 'd2', { 구분: '메일 분류기' })
+    expect(shownValues(proposed, { 제목: '가', 요일: ['화'] }, true)).toEqual({ 제목: '가', 구분: '', 요일: ['화'] })
   })
 })

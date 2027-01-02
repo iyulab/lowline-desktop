@@ -19,6 +19,7 @@ import {
   separateDocument,
   setDocumentId,
   settleProposed,
+  shownValues,
   templateBody,
   templateInfo,
   updateDocument,
@@ -599,7 +600,7 @@ export class LlDocuments extends LitElement {
       const templateSource = await vault.read(templatePath)
       if (asked !== this.asked) return
       const { ref } = templateInfo(templateSource)
-      this.setValues(values)
+      this.setValues(shownValues(templateBody(templateSource), values, false))
       this.initialValues = this.values
       this.draft = { kind: 'new', templateSource, templateRef: ref }
       this.opened++
@@ -635,7 +636,7 @@ export class LlDocuments extends LitElement {
       const draft: Draft = { kind: 'existing', path, id: documentId(path, id), source, templateRef, ...(filled ? { filled } : {}) }
       const read = withKnownReferences(fieldValues(values), this.drawnTemplate(draft), this.known)
       // A value another program only proposed is offered in its field, not filled in.
-      this.setValues(this.judgment.opened(templateRef, read, proposed))
+      this.setValues(shownValues(contentOf(draft), this.judgment.opened(templateRef, read, proposed), true))
       this.initialValues = this.values
       this.draft = draft
       this.writtenWith = template !== templateRef && template !== undefined ? template : undefined

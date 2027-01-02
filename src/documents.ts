@@ -3,7 +3,7 @@
 // which template it came from (`template: <id>@<version>`), its own id (`lowline.id`, see
 // `identity.ts`) and the value of each field. `template` and `lowline` are not field values.
 
-import { formatOptions, parseFormdown, parseOptionList, readFrontMatter, setFieldAttribute, updateFrontMatter, type FieldSuggest } from '@formdown/core'
+import { defaultValue, formatOptions, getSchema, parseFormdown, parseOptionList, readFrontMatter, setFieldAttribute, updateFrontMatter, type FieldSuggest } from '@formdown/core'
 import { templateId } from './template-revision.js'
 
 /** What each field says of suggesting its value, by name, as Formdown read its `suggest:*` attributes. */
@@ -162,6 +162,22 @@ export function fieldValues(data: Record<string, unknown>): FieldValues {
     else values[name] = String(value)
   }
   return values
+}
+
+/**
+ * The values a form drawn from `content` is handed, so that it shows what the document holds. Formdown draws the default
+ * a field writes (`value="…"`, or its value in the front matter) where it is handed nothing. A new document starts with
+ * those defaults; one that exists (`held`) shows a field it holds no value for as empty — emptied by a person, or held
+ * back because another program only proposed it.
+ */
+export function shownValues(content: string, values: FieldValues, held: boolean): FieldValues {
+  const shown = { ...values }
+  for (const [name, field] of Object.entries(getSchema(content))) {
+    if (field.value === undefined || name in values) continue
+    if (held) shown[name] = ''
+    else Object.assign(shown, fieldValues({ [name]: defaultValue(field) }))
+  }
+  return shown
 }
 
 /** A field left empty: no value, empty text, or no item picked. */
